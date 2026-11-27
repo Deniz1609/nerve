@@ -1,0 +1,17 @@
+{
+  "name": "NERVE",
+  "short_name": "NERVE",
+  "description": "A thumb-dodging roguelite: rise from the dead, dodge bullets and lasers, and bring down the fourteen fallen kings of Kenem.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120c22",
+  "theme_color": "#120c22",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

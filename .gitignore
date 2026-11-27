@@ -1,0 +1,6 @@
+# only the web game goes online
+desktop/
+README.md
+STORE.md
+.claude/
+.hamza_report.json

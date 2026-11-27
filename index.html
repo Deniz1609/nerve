@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NERVE</title>
+<meta name="description" content="A thumb-dodging roguelite: dodge bullets and lasers, strike bosses with swords, catch companions and chase legendary perks.">
+<meta name="theme-color" content="#120c22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NERVE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="bg"></canvas>
+  <canvas id="game"></canvas>
+  <div id="flash"></div>
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-l"><div class="hearts" id="hHearts"></div><div class="shieldtag" id="hShield"></div></div>
+      <div class="hud-mid" id="hMid"></div>
+      <div class="hud-right"><div class="money" id="hMoney"></div><button class="pausebtn" id="hPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button></div>
+    </div>
+    <div id="bossbar"><div class="bn" id="bbName"></div><div class="hpbar" id="bbBar"><i class="lag" id="bbLag"></i><i class="hp" id="bbHp"></i></div></div>
+    <div id="score"><span class="cbox" id="sChips">0</span><span class="x">×</span><span class="mbox" id="sMult">1</span></div>
+    <div id="perkrow"></div>
+  </div>
+  <div id="boxmsg"></div>
+  <div id="pausebar"><button class="btn ghost" data-a="settings">Settings</button><button class="btn ghost" data-a="abandon">Quit run</button></div>
+  <div id="screen"></div>
+  <div id="modal"></div>
+  <div id="toast"></div>
+</div>
+<noscript>NERVE needs JavaScript to run.</noscript>
+<script src="js/core.js"></script>
+<script src="js/lore.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script src="js/casino.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
