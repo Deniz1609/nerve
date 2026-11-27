@@ -1,6 +1,6 @@
 'use strict';
 // =====================================================================
-// NERVE - art: bosses, critters, heart skins, overworld map (all drawn in code)
+// HEART SOULS - art: bosses, critters, heart skins, overworld map (all drawn in code)
 // Every boss draws centred on (0,0); `s` is roughly the head width in px.
 // st = { t, hurt (0..1), blink, angry, attack (0..1), lx, ly (look dir -1..1) }
 // =====================================================================
@@ -490,7 +490,7 @@ function mapStatic(w, h, worldIdx, nodes, links, seed) {
   _mapCache.key = key; _mapCache.cv = cv; _mapCache.ry = ry; _mapCache.rw = rw;
   return cv;
 }
-const NODE_LABEL = { shop: 'Shop', casino: 'Bonus room', camp: 'Campfire', secret: '???' };
+const NODE_LABEL = { casino: "Gambler’s den", secret: "???" };
 const MAP_BG = {};
 function mapBg(i) { if (!MAP_BG[i]) { const im = new Image(); im.decoding = 'async'; im.src = `art/bg/${String(i + 1).padStart(2, '0')}.webp`; MAP_BG[i] = im; } return MAP_BG[i]; }
 // the painting is shown whole (a square), centred; the leftover space shows a blurred, darkened copy
@@ -509,61 +509,87 @@ function mapBackdrop(w, h, worldIdx) {
   const v = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .75); v.addColorStop(0, 'rgba(6,4,12,0)'); v.addColorStop(1, 'rgba(6,4,12,.45)'); c.fillStyle = v; c.fillRect(0, 0, w, h);
   _mapCache.key = key; _mapCache.cv = cv; return cv;
 }
+// a bonfire: a sword driven into a mound of ash and bone, burning when lit
+function drawBonfire(c, x, y, r, lit, t) {
+  c.save(); c.translate(x, y);
+  if (lit) { const g = c.createRadialGradient(0, -r * .2, 1, 0, -r * .2, r * 2.6); g.addColorStop(0, 'rgba(255,150,60,.55)'); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, -r * .2, r * 2.6, 0, TAU); c.fill(); }
+  c.fillStyle = 'rgba(0,0,0,.5)'; c.beginPath(); c.ellipse(0, r * .55, r * 1.1, r * .32, 0, 0, TAU); c.fill();
+  c.fillStyle = lit ? '#3a2a22' : '#2a2624'; c.beginPath(); c.ellipse(0, r * .4, r * .95, r * .38, 0, 0, TAU); c.fill(); // ash mound
+  c.fillStyle = lit ? '#6a4a3a' : '#4a4440'; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI + .2; c.beginPath(); c.arc(Math.cos(a) * r * .6, r * .4 - Math.sin(a) * r * .12, r * .1, 0, TAU); c.fill(); }
+  // the coiled sword
+  c.save(); c.rotate(.08); c.fillStyle = '#7a7470'; c.strokeStyle = '#0a0806'; c.lineWidth = Math.max(1, r * .06);
+  c.beginPath(); c.moveTo(-r * .08, r * .35); c.lineTo(-r * .1, -r * .7); c.lineTo(0, -r * .9); c.lineTo(r * .1, -r * .7); c.lineTo(r * .08, r * .35); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#4a3a2a'; c.fillRect(-r * .32, -r * .78, r * .64, r * .1); c.strokeRect(-r * .32, -r * .78, r * .64, r * .1);
+  c.fillRect(-r * .06, -r * 1.12, r * .12, r * .34); c.restore();
+  if (lit) {
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const fx = (i - 3) * r * .16, fl = .6 + .4 * Math.sin(t * (9 + i) + i * 1.7), h = r * (.6 + .5 * fl) * (1 - Math.abs(i - 3) * .14);
+      c.fillStyle = i % 2 ? `rgba(255,140,40,${(.55 * fl).toFixed(2)})` : `rgba(255,210,120,${(.45 * fl).toFixed(2)})`;
+      c.beginPath(); c.moveTo(fx - r * .14, r * .3); c.quadraticCurveTo(fx - r * .1, r * .3 - h * .6, fx + Math.sin(t * 6 + i) * r * .08, r * .3 - h); c.quadraticCurveTo(fx + r * .12, r * .3 - h * .5, fx + r * .14, r * .3); c.closePath(); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+  }
+  c.restore();
+}
 function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
   const t = state.t, tint = WORLDS[worldIdx].tint;
   const bd = mapBackdrop(w, h, worldIdx);
-  if (bd) c.drawImage(bd, 0, 0, w, h); else { c.fillStyle = '#120c1e'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(244,234,213,.5)'; c.font = '700 13px system-ui'; c.textAlign = 'center'; c.fillText('Loading the map...', w / 2, h / 2); }
+  if (bd) c.drawImage(bd, 0, 0, w, h); else { c.fillStyle = '#0e0b09'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(230,220,203,.5)'; c.font = 'italic 13px Georgia,serif'; c.textAlign = 'center'; c.fillText('The road appears...', w / 2, h / 2); }
+  c.fillStyle = 'rgba(8,6,5,.22)'; c.fillRect(0, 0, w, h); // a little darker, for the serious tone
   const nodeR = clamp(Math.min(w, h) * .05, 14, 23);
-  // routes painted in the artwork: show which ones are open, walked or still ahead
   c.lineCap = 'round'; c.lineJoin = 'round';
+  const near = (lk) => { const a = nodes[lk.a]; return state.token && Math.hypot(state.token.x - a.px, state.token.y - a.py) < 3; };
   for (const lk of links) {
     const pts = lk.pts.map((p) => mapPt(w, h, p));
-    const done = state.walked.has(lk.a + '>' + lk.b), a = nodes[lk.a], next = state.avail.includes(lk.b) && state.token && Math.hypot(state.token.x - a.px, state.token.y - a.py) < 3;
+    const done = state.walked.has(lk.a + '>' + lk.b), next = state.avail.includes(lk.b) && (near(lk) || state.done.has(lk.a));
     const line = (col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.stroke(); };
-    if (done) { line('rgba(10,7,18,.35)', 6); line('rgba(255,255,255,.75)', 2.5); }
-    else if (next) { line('rgba(10,7,18,.45)', 7); c.setLineDash([3, 8]); c.lineDashOffset = -t * 22; line('rgba(71,240,189,1)', 4); c.setLineDash([]); }
-    else { c.setLineDash([1, 7]); line('rgba(244,234,213,.45)', 2.5); c.setLineDash([]); }
-  }  // nodes
+    if (done) { line('rgba(5,4,3,.4)', 6); line('rgba(230,210,170,.6)', 2); }
+    else if (next) { line('rgba(5,4,3,.5)', 7); c.setLineDash([3, 8]); c.lineDashOffset = -t * 22; line('rgba(240,150,70,1)', 3.5); c.setLineDash([]); }
+    else { c.setLineDash([1, 7]); line('rgba(230,220,203,.38)', 2.5); c.setLineDash([]); }
+  }
   for (const n of nodes) {
-    const avail = state.avail.includes(n.id), done = state.done.has(n.id), sel = state.sel === n.id;
-    const r = nodeR * (n.type === 'level' && n.k === 5 ? 1.45 : n.type === 'level' && n.k === 4 ? 1.2 : n.type === 'level' ? 1.08 : 1) * (sel ? 1.08 : 1);
-    const base = n.type === 'level' ? (n.k === 5 ? '#ff4060' : n.k === 4 ? '#ffc23d' : '#f4ead5') :
-      n.type === 'shop' ? '#ffc23d' : n.type === 'casino' ? '#a57cff' : n.type === 'vault' ? shade(RHEX[n.rar], -.25) : n.type === 'secret' ? '#2a1a3a' : '#ff8a3d';
-    if (avail) { c.save(); c.shadowColor = sel ? '#ffc23d' : '#47f0bd'; c.shadowBlur = 16; const pr = r + 6 + Math.sin(t * 5) * 2.5; c.strokeStyle = sel ? '#ffc23d' : '#47f0bd'; c.lineWidth = 3; c.beginPath(); c.arc(n.px, n.py, pr, 0, TAU); c.stroke(); c.restore(); }
-    E(c, n.px, n.py + r * .35, r * 1.05, r * .55, 'rgba(10,7,18,.6)'); // pedestal shadow
-    E(c, n.px, n.py + 3, r, r, shade(done ? shade(base, -.45) : base, -.35), 3);
-    const fill = done ? shade(base, -.45) : base;
-    const gg = c.createRadialGradient(n.px - r * .35, n.py - r * .4, r * .1, n.px, n.py, r); gg.addColorStop(0, shade(fill, .25)); gg.addColorStop(1, fill);
-    c.fillStyle = gg; c.beginPath(); c.arc(n.px, n.py, r, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
-    const port = n.type === 'level' ? nodePortrait(n.boss) : null;
-    if (port) {
-      c.save(); c.beginPath(); c.arc(n.px, n.py, r - 2.5, 0, TAU); c.clip(); c.fillStyle = 'rgba(10,7,18,.55)'; c.fillRect(n.px - r, n.py - r, r * 2, r * 2);
-      if (done) c.globalAlpha = .45; c.drawImage(port, n.px - r * 1.15, n.py - r * 1.15, r * 2.3, r * 2.3); c.restore();
-      // level number badge
-      const bx = n.px - r * .78, by = n.py + r * .7; E(c, bx, by, 8.5, 8.5, n.k === 5 ? '#ff4060' : '#f4ead5', 2);
-      c.fillStyle = INK; c.font = '900 10px "Arial Black",system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n.k === 5 ? '★' : String(n.k), bx, by + .5);
-    } else {
-      c.save(); c.translate(n.px, n.py);
-      const gname = n.type === 'level' ? (n.k === 5 ? 'castle' : 'shield') : n.type === 'shop' ? 'bag' : n.type === 'casino' ? 'dice' : n.type === 'vault' ? 'star' : n.type === 'secret' ? 'skull' : 'fire';
-      const sc = r * 1.25 / 24; c.scale(sc, sc); c.translate(-12, -12);
-      c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = n.type === 'secret' ? '#ff4060' : (done ? 'rgba(244,234,213,.55)' : INK);
-      if (n.type !== 'vault') c.stroke(glyph(gname)); c.restore();
-      if (n.type === 'vault') { c.save(); if (done) c.globalAlpha = .45; drawPrize(c, n.px, n.py, r * .52, n.rar, t); c.restore(); }
+    const avail = state.avail.includes(n.id) || state.back.includes(n.id) || (n.id === state.at && (n.type === 'fire' || n.type === 'merchant')), done = state.done.has(n.id), sel = state.sel === n.id;
+    const r = nodeR * (n.type === 'level' && n.k === 5 ? 1.45 : n.type === 'level' && n.k === 4 ? 1.2 : n.type === 'level' ? 1.08 : n.type === 'fire' ? 1.1 : 1) * (sel ? 1.08 : 1);
+    if (avail) { c.save(); c.shadowColor = sel ? '#d9ab4c' : '#e8792b'; c.shadowBlur = 14; const pr = r + 6 + Math.sin(t * 4) * 2; c.strokeStyle = sel ? '#d9ab4c' : 'rgba(240,150,70,.9)'; c.lineWidth = 2; c.beginPath(); c.arc(n.px, n.py, pr, 0, TAU); c.stroke(); c.restore(); }
+    if (state.blood === n.id) { const p = .6 + .4 * Math.sin(t * 3); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(n.px, n.py, 2, n.px, n.py, r * 2.4); g.addColorStop(0, `rgba(220,30,30,${(.7 * p).toFixed(2)})`); g.addColorStop(1, 'rgba(160,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(n.px, n.py, r * 2.4, 0, TAU); c.fill(); c.restore(); }
+    if (n.type === 'fire') { drawBonfire(c, n.px, n.py + r * .1, r, state.lit.has(n.id), t); }
+    else if (n.type === 'merchant') { E(c, n.px, n.py + r * .4, r, r * .5, 'rgba(5,4,3,.55)'); if (typeof drawMerchant === 'function') drawMerchant(c, n.px, n.py - r * .05, r * .82, t); }
+    else {
+      const base = n.type === 'level' ? (n.k === 5 ? '#6a1a1a' : n.k === 4 ? '#5a4a2a' : '#3a342e') : n.type === 'casino' ? '#3a2a4a' : n.type === 'vault' ? shade(RHEX[n.rar], -.55) : '#1a1014';
+      E(c, n.px, n.py + r * .35, r * 1.05, r * .55, 'rgba(5,4,3,.6)');
+      const fill = done ? shade(base, -.4) : base;
+      const gg = c.createRadialGradient(n.px - r * .35, n.py - r * .4, r * .1, n.px, n.py, r); gg.addColorStop(0, shade(fill, .2)); gg.addColorStop(1, fill);
+      c.fillStyle = gg; c.beginPath(); c.arc(n.px, n.py, r, 0, TAU); c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#0a0806'; c.stroke();
+      c.lineWidth = 1; c.strokeStyle = n.type === 'level' && n.k === 5 ? 'rgba(217,171,76,.8)' : 'rgba(200,170,110,.45)'; c.beginPath(); c.arc(n.px, n.py, r - 2.5, 0, TAU); c.stroke();
+      const port = n.type === 'level' ? nodePortrait(n.boss) : null;
+      if (port) {
+        c.save(); c.beginPath(); c.arc(n.px, n.py, r - 3, 0, TAU); c.clip(); c.fillStyle = 'rgba(5,4,3,.6)'; c.fillRect(n.px - r, n.py - r, r * 2, r * 2);
+        c.filter = done ? 'grayscale(1) brightness(.5)' : 'saturate(.75) brightness(.9)'; c.drawImage(port, n.px - r * 1.15, n.py - r * 1.15, r * 2.3, r * 2.3); c.filter = 'none'; c.restore();
+        const bx = n.px - r * .78, by = n.py + r * .7; E(c, bx, by, 8, 8, n.k === 5 ? '#6a1a1a' : '#2a2420', 1.5);
+        c.fillStyle = n.k === 5 ? '#d9ab4c' : '#e6dccb'; c.font = '700 10px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n.k === 5 ? '♛' : ['I', 'II', 'III', 'IV'][n.k - 1], bx, by + .5);
+      } else {
+        c.save(); c.translate(n.px, n.py);
+        const gname = n.type === 'casino' ? 'dice' : n.type === 'vault' ? 'star' : 'skull';
+        const sc = r * 1.2 / 24; c.scale(sc, sc); c.translate(-12, -12);
+        c.lineWidth = 2; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = n.type === 'secret' ? '#c0303a' : (done ? 'rgba(230,220,203,.4)' : '#e6dccb');
+        if (n.type !== 'vault') c.stroke(glyph(gname)); c.restore();
+        if (n.type === 'vault') { c.save(); if (done) c.globalAlpha = .4; drawPrize(c, n.px, n.py, r * .5, n.rar, t); c.restore(); }
+      }
     }
-    if (n.type === 'level' && n.k === 5) { c.fillStyle = '#ffc23d'; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.moveTo(n.px - r * .5, n.py - r * .9); c.lineTo(n.px - r * .55, n.py - r * 1.35); c.lineTo(n.px - r * .25, n.py - r * 1.12); c.lineTo(n.px, n.py - r * 1.45); c.lineTo(n.px + r * .25, n.py - r * 1.12); c.lineTo(n.px + r * .55, n.py - r * 1.35); c.lineTo(n.px + r * .5, n.py - r * .9); c.closePath(); c.fill(); c.stroke(); }
-    if (done) { c.fillStyle = '#47f0bd'; c.beginPath(); c.arc(n.px + r * .75, n.py - r * .75, 6.5, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
-      c.beginPath(); c.moveTo(n.px + r * .75 - 3, n.py - r * .75); c.lineTo(n.px + r * .75 - .5, n.py - r * .75 + 2.5); c.lineTo(n.px + r * .75 + 3.5, n.py - r * .75 - 2.5); c.stroke(); }
-    // name tag under every spot
-    const label = n.type === 'level' ? BOSSES[n.boss].name.replace(/^The /, '') : n.type === 'vault' ? RAR[n.rar] + ' prize' : NODE_LABEL[n.type] || '';
-    if (label && (avail || sel || n.type === 'level')) {
-      c.font = '800 10px system-ui,sans-serif'; const tw = c.measureText(label).width + 10, lx = clamp(n.px, tw / 2 + 2, w - tw / 2 - 2), ly = n.py + r + 9;
-      c.fillStyle = sel ? '#ffc23d' : 'rgba(10,7,18,.78)'; c.beginPath(); c.roundRect(lx - tw / 2, ly - 7, tw, 14, 7); c.fill();
-      c.fillStyle = sel ? INK : avail ? '#f4ead5' : 'rgba(244,234,213,.6)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, lx, ly + .5);
+    if (n.type === 'level' && n.k === 5) { c.fillStyle = '#b8903a'; c.strokeStyle = '#0a0806'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(n.px - r * .5, n.py - r * .9); c.lineTo(n.px - r * .55, n.py - r * 1.35); c.lineTo(n.px - r * .25, n.py - r * 1.12); c.lineTo(n.px, n.py - r * 1.45); c.lineTo(n.px + r * .25, n.py - r * 1.12); c.lineTo(n.px + r * .55, n.py - r * 1.35); c.lineTo(n.px + r * .5, n.py - r * .9); c.closePath(); c.fill(); c.stroke(); }
+    if (done && n.type === 'level') { c.strokeStyle = 'rgba(200,40,40,.85)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(n.px - r * .45, n.py - r * .45); c.lineTo(n.px + r * .45, n.py + r * .45); c.moveTo(n.px + r * .45, n.py - r * .45); c.lineTo(n.px - r * .45, n.py + r * .45); c.stroke(); }
+    const label = n.type === 'level' ? BOSSES[n.boss].name.replace(/^The /, '') : n.type === 'vault' ? RAR[n.rar] + ' prize' : n.type === 'fire' ? 'Bonfire' : n.type === 'merchant' ? 'Merchant' : NODE_LABEL[n.type] || '';
+    if (label && (avail || sel || n.type === 'level' || n.type === 'fire' || n.type === 'merchant')) {
+      c.font = '600 10px Georgia,"Palatino Linotype",serif'; const tw = c.measureText(label).width + 12, lx = clamp(n.px, tw / 2 + 2, w - tw / 2 - 2), ly = n.py + r + 10;
+      c.fillStyle = sel ? 'rgba(217,171,76,.95)' : 'rgba(8,6,5,.82)'; c.beginPath(); c.roundRect(lx - tw / 2, ly - 7, tw, 14, 2); c.fill();
+      if (!sel) { c.strokeStyle = 'rgba(200,170,110,.3)'; c.lineWidth = .8; c.stroke(); }
+      c.fillStyle = sel ? '#0a0806' : avail ? '#e6dccb' : 'rgba(230,220,203,.55)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, lx, ly + .5);
     }
   }
-  // ambient motes in the area's colour
+  // embers drift over the map
   c.fillStyle = tint;
-  for (let i = 0; i < 16; i++) { const s = i * 97.13, x = (Math.sin(s) * .5 + .5) * w + Math.sin(t * .7 + s) * 14, y = (Math.cos(s * 1.7) * .5 + .5) * h + Math.cos(t * .5 + s) * 10; c.globalAlpha = .25 + .5 * Math.abs(Math.sin(t * 1.8 + s)); c.beginPath(); c.arc(x, y, 1.6, 0, TAU); c.fill(); }
-  c.globalAlpha = 1;  // player token
-  if (state.token) { const k = state.token, bob = Math.sin(t * 6) * 3; E(c, k.x, k.y - nodeR - 2, 9, 3.5, 'rgba(0,0,0,.35)'); drawHeartSkin(c, k.x, k.y - nodeR - 12 + bob, 20, settings.skin, t); }
+  for (let i = 0; i < 16; i++) { const s = i * 97.13, x = (Math.sin(s) * .5 + .5) * w + Math.sin(t * .7 + s) * 14, y = (Math.cos(s * 1.7) * .5 + .5) * h + Math.cos(t * .5 + s) * 10; c.globalAlpha = .2 + .4 * Math.abs(Math.sin(t * 1.8 + s)); c.beginPath(); c.arc(x, y, 1.4, 0, TAU); c.fill(); }
+  c.globalAlpha = 1;
+  if (state.token) { const k = state.token, bob = Math.sin(t * 6) * 3; E(c, k.x, k.y - nodeR - 2, 9, 3.5, 'rgba(0,0,0,.4)'); drawHeartSkin(c, k.x, k.y - nodeR - 12 + bob, 20, settings.skin, t); }
 }

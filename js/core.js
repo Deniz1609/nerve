@@ -114,90 +114,155 @@ const Snd = (() => {
     const g = ac.createGain(); g.gain.setValueAtTime(o.vol || .2, t); g.gain.exponentialRampToValueAtTime(.0001, t + o.dur);
     s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + o.dur + .03);
   }
-  const BPM = 104;
-  let S16 = 60 / BPM / 4, area = -1;
-  const SONGS = {
-    menu: [[45, 57, 60, 64], [41, 53, 57, 60], [48, 55, 60, 64], [43, 55, 59, 62]],
-    casino: [[50, 57, 62, 66], [47, 54, 59, 62], [43, 55, 59, 62], [45, 57, 61, 64]],
-  };
-  // every area has its own theme: tempo, key, scale, chord loop, lead voice and beat
+  let S16 = .15, area = -1, king = -1, rage = 0;
+  // every area has its own map theme: tempo, key, scale, chord loop, lead voice and beat
   const SC = { pen: [0, 2, 4, 7, 9], lyd: [0, 2, 4, 6, 7, 9, 11], min: [0, 2, 3, 5, 7, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10], mix: [0, 2, 4, 5, 7, 9, 10],
     phd: [0, 1, 4, 5, 7, 8, 10], hm: [0, 2, 3, 5, 7, 8, 11], ins: [0, 1, 5, 7, 8], who: [0, 2, 4, 6, 8, 10] };
   const THEMES = [
-    { bpm: 84, root: 50, sc: 'pen', prog: [0, 3, 4, 2], lead: 'bell', beat: 'soft', dens: .45 },        // Red Thread Pass: mountain wind
-    { bpm: 100, root: 53, sc: 'lyd', prog: [0, 1, 4, 3], lead: 'marimba', beat: 'shaker', dens: .6 },   // Glass Serpent: jungle
-    { bpm: 76, root: 45, sc: 'min', prog: [0, 5, 3, 6], lead: 'sine', beat: 'pulse', dens: .35 },       // Last Aperture: space
-    { bpm: 96, root: 50, sc: 'dor', prog: [0, 6, 3, 0], lead: 'organ', beat: 'waltz', bar: 12, dens: .5 }, // Chapel of Moths
-    { bpm: 96, root: 52, sc: 'mix', prog: [0, 6, 3, 0], lead: 'pluck', beat: 'gallop', dens: .55 },     // Gilded Sink: dusty western
-    { bpm: 92, root: 48, sc: 'min', prog: [0, 5, 6, 4], lead: 'sine', beat: 'waves', bar: 12, dens: .45 }, // Drowned Beacon: storm sea
-    { bpm: 88, root: 50, sc: 'phd', prog: [0, 1, 0, 6], lead: 'pluck', beat: 'frame', dens: .55 },      // Eclipsed Throne
-    { bpm: 72, root: 45, sc: 'hm', prog: [0, 3, 4, 0], lead: 'organ', beat: 'soft', dens: .4 },         // Organ Below
-    { bpm: 98, root: 52, sc: 'ins', prog: [0, 3, 1, 4], lead: 'koto', beat: 'taiko', dens: .5 },        // Lantern King
-    { bpm: 118, root: 50, sc: 'dor', prog: [0, 3, 6, 4], lead: 'pluck', beat: 'drive', dens: .6 },      // Thunder Nest
-    { bpm: 104, root: 45, sc: 'hm', prog: [0, 3, 4, 0], lead: 'harpsi', beat: 'march', dens: .65 },     // Black Rook
-    { bpm: 70, root: 46, sc: 'who', prog: [0, 1, 0, 2], lead: 'sine', beat: 'drip', dens: .3 },         // Moth-Tithe Fen
-    { bpm: 78, root: 49, sc: 'min', prog: [0, 5, 2, 6], lead: 'bell', beat: 'soft', dens: .4 },         // Wolfglass Vigil
-    { bpm: 86, root: 52, sc: 'mix', prog: [0, 6, 4, 0], lead: 'pluck', beat: 'frame', bar: 12, dens: .5 }, // Misbound Abbey
+    { bpm: 76, root: 50, sc: 'min', prog: [0, 3, 4, 2], lead: 'bell', beat: 'soft', dens: .4 },        // Red Thread Pass
+    { bpm: 84, root: 53, sc: 'dor', prog: [0, 1, 4, 3], lead: 'pluck', beat: 'soft', dens: .45 },      // Glass Serpent
+    { bpm: 70, root: 45, sc: 'min', prog: [0, 5, 3, 6], lead: 'sine', beat: 'pulse', dens: .35 },       // Last Aperture
+    { bpm: 84, root: 50, sc: 'dor', prog: [0, 6, 3, 0], lead: 'organ', beat: 'waltz', bar: 12, dens: .45 }, // Chapel of Moths
+    { bpm: 80, root: 52, sc: 'phd', prog: [0, 6, 3, 0], lead: 'pluck', beat: 'soft', dens: .45 },       // Gilded Sink
+    { bpm: 80, root: 48, sc: 'min', prog: [0, 5, 6, 4], lead: 'sine', beat: 'waves', bar: 12, dens: .4 }, // Drowned Beacon
+    { bpm: 78, root: 50, sc: 'phd', prog: [0, 1, 0, 6], lead: 'pluck', beat: 'frame', dens: .45 },      // Eclipsed Throne
+    { bpm: 66, root: 45, sc: 'hm', prog: [0, 3, 4, 0], lead: 'organ', beat: 'soft', dens: .35 },        // Organ Below
+    { bpm: 82, root: 52, sc: 'ins', prog: [0, 3, 1, 4], lead: 'koto', beat: 'soft', dens: .45 },        // Lantern King
+    { bpm: 90, root: 50, sc: 'dor', prog: [0, 3, 6, 4], lead: 'pluck', beat: 'pulse', dens: .45 },      // Thunder Nest
+    { bpm: 84, root: 45, sc: 'hm', prog: [0, 3, 4, 0], lead: 'harpsi', beat: 'soft', dens: .45 },       // Black Rook
+    { bpm: 64, root: 46, sc: 'who', prog: [0, 1, 0, 2], lead: 'sine', beat: 'drip', dens: .3 },         // Moth-Tithe Fen
+    { bpm: 70, root: 49, sc: 'min', prog: [0, 5, 2, 6], lead: 'bell', beat: 'soft', dens: .35 },        // Wolfglass Vigil
+    { bpm: 74, root: 52, sc: 'hm', prog: [0, 6, 4, 0], lead: 'organ', beat: 'frame', bar: 12, dens: .4 }, // Misbound Abbey
   ];
-  // a fixed melody per area (two phrases, played A A B A)
-  THEMES.forEach((T, a) => {
-    let s = a * 1103 + 7; const r = () => ((s = (s * 48271) % 2147483647) / 2147483647), L = T.bar || 16;
-    T.mel = [0, 1].map(() => Array.from({ length: L }, (_, i) => (i % 2 === 0 || r() < .3) && r() < T.dens + (i % 4 === 0 ? .3 : 0) ? Math.floor(r() * 7) - 1 : null));
+  const rng = (seed) => { let s = seed; return () => ((s = (s * 48271) % 2147483647) / 2147483647); };
+  const melody = (seed, L, dens, span = 7) => { const r = rng(seed); return [0, 1].map(() => Array.from({ length: L }, (_, i) => (i % 2 === 0 || r() < .3) && r() < dens + (i % 4 === 0 ? .3 : 0) ? Math.floor(r() * span) - 1 : null)); };
+  THEMES.forEach((T, a) => { T.mel = melody(a * 1103 + 7, T.bar || 16, T.dens); });
+  // the regular bosses of a chapter all share one driving battle theme, built from the chapter's own key
+  const BATTLE_PROG = [[0, 5, 3, 4], [0, 3, 4, 0], [0, 6, 5, 4], [0, 5, 6, 4], [0, 3, 6, 4], [0, 1, 6, 4]];
+  const BATTLE = THEMES.map((T, a) => {
+    const r = rng(a * 7907 + 3), sc = { pen: 'min', lyd: 'dor', mix: 'dor', who: 'who', ins: 'ins' }[T.sc] || T.sc;
+    // a catchy riff: a 16-step motif with a strong pulse, answered by a variation
+    const mot = Array.from({ length: 16 }, (_, i) => ([0, 3, 6, 8, 10, 12, 14].includes(i) || r() < .18) ? Math.floor(r() * 6) - 1 : null);
+    const ans = mot.map((n, i) => i >= 8 && n != null ? n + (i % 4 === 0 ? 2 : -1) : n);
+    return { bpm: Math.round(clamp(T.bpm * 1.55, 118, 148)), root: T.root - 2, sc, prog: BATTLE_PROG[a % BATTLE_PROG.length], lead: ['brass', 'strings', 'brass', 'bell'][a % 4], mot, ans };
   });
+  // every king has a theme of their own; index 14 is the secret bosses' theme
+  const KTH = [
+    { bpm: 132, root: 45, sc: 'min', prog: [0, 5, 6, 4], lead: 'brass', perc: 'war', ost: 'gallop' },
+    { bpm: 108, root: 50, sc: 'hm', prog: [0, 3, 4, 0], lead: 'bell', perc: 'tick', ost: 'arp' },
+    { bpm: 92, root: 43, sc: 'who', prog: [0, 1, 0, 2], lead: 'choir', perc: 'pulse', ost: 'drone' },
+    { bpm: 100, root: 50, sc: 'dor', prog: [0, 6, 3, 4], lead: 'organ', perc: 'waltz', ost: 'arp', bar: 12 },
+    { bpm: 140, root: 48, sc: 'phd', prog: [0, 1, 6, 0], lead: 'brass', perc: 'drive', ost: 'gallop' },
+    { bpm: 96, root: 46, sc: 'min', prog: [0, 5, 2, 6], lead: 'choir', perc: 'war', ost: 'swell' },
+    { bpm: 120, root: 49, sc: 'phd', prog: [0, 1, 0, 6], lead: 'pluck', perc: 'frame', ost: 'arp' },
+    { bpm: 84, root: 41, sc: 'hm', prog: [0, 3, 4, 0], lead: 'organ', perc: 'war', ost: 'drone' },
+    { bpm: 126, root: 47, sc: 'ins', prog: [0, 3, 1, 4], lead: 'koto', perc: 'taiko', ost: 'gallop' },
+    { bpm: 144, root: 50, sc: 'dor', prog: [0, 3, 6, 4], lead: 'brass', perc: 'drive', ost: 'arp' },
+    { bpm: 112, root: 45, sc: 'hm', prog: [0, 5, 3, 4], lead: 'harpsi', perc: 'march', ost: 'gallop' },
+    { bpm: 92, root: 52, sc: 'hm', prog: [0, 1, 5, 4], lead: 'choir', perc: 'tick', ost: 'arp' },
+    { bpm: 138, root: 44, sc: 'min', prog: [0, 6, 5, 4], lead: 'brass', perc: 'war', ost: 'gallop' },
+    { bpm: 104, root: 45, sc: 'hm', prog: [0, 3, 4, 0], lead: 'organ', perc: 'war', ost: 'swell' },
+    { bpm: 150, root: 46, sc: 'ins', prog: [0, 1, 0, 1], lead: 'pluck', perc: 'drive', ost: 'arp' },
+  ];
+  KTH.forEach((T, i) => { T.mel = melody(i * 3511 + 91, T.bar || 16, .5, 8); });
   const m2f = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const deg = (T, i) => { const sc = SC[T.sc], n = sc.length; return T.root + sc[((i % n) + n) % n] + 12 * Math.floor(i / n); };
-  function lead(T, f, t, hot) {
-    const v = hot ? .05 : .04;
-    if (T.lead === 'bell') { tone({ f, type: 'sine', dur: .9, vol: v, at: t, out: mus, a: .003 }); tone({ f: f * 2.76, type: 'sine', dur: .35, vol: v * .3, at: t, out: mus, a: .003 }); }
-    else if (T.lead === 'marimba') { tone({ f, type: 'sine', dur: .28, vol: v * 1.2, at: t, out: mus, a: .002 }); tone({ f: f * 4, type: 'sine', dur: .06, vol: v * .4, at: t, out: mus, a: .002 }); }
-    else if (T.lead === 'organ') { [1, 2, 3].forEach((m, k) => tone({ f: f * m, type: 'sine', dur: S16 * 3.5, vol: v * [.7, .4, .2][k], at: t, out: mus, a: .05 })); }
-    else if (T.lead === 'harpsi') { tone({ f, type: 'sawtooth', dur: .35, vol: v * .8, at: t, out: mus, a: .002 }); tone({ f: f * 2, type: 'triangle', dur: .2, vol: v * .3, at: t, out: mus, a: .002 }); }
-    else if (T.lead === 'koto') { tone({ f, f2: f * .995, type: 'triangle', dur: .6, vol: v, at: t, out: mus, a: .002 }); tone({ f: f * 3, type: 'sine', dur: .12, vol: v * .3, at: t, out: mus, a: .002 }); }
-    else if (T.lead === 'pluck') { tone({ f, type: 'triangle', dur: .32, vol: v * 1.1, at: t, out: mus, a: .002 }); }
-    else tone({ f, type: 'sine', dur: S16 * 3, vol: v * 1.1, at: t, out: mus, a: .03 });
+  const M = (o) => tone(Object.assign({ out: mus }, o));
+  function voice(kind, f, t, v, dur) {
+    if (kind === 'bell') { M({ f, type: 'sine', dur: .9, vol: v, at: t, a: .003 }); M({ f: f * 2.76, type: 'sine', dur: .35, vol: v * .3, at: t, a: .003 }); }
+    else if (kind === 'marimba') { M({ f, type: 'sine', dur: .28, vol: v * 1.2, at: t, a: .002 }); M({ f: f * 4, type: 'sine', dur: .06, vol: v * .4, at: t, a: .002 }); }
+    else if (kind === 'organ') { [1, 2, 3].forEach((m, k) => M({ f: f * m, type: 'sine', dur: dur || S16 * 3.5, vol: v * [.7, .4, .2][k], at: t, a: .05 })); }
+    else if (kind === 'harpsi') { M({ f, type: 'sawtooth', dur: .35, vol: v * .8, at: t, a: .002 }); M({ f: f * 2, type: 'triangle', dur: .2, vol: v * .3, at: t, a: .002 }); }
+    else if (kind === 'koto') { M({ f, f2: f * .995, type: 'triangle', dur: .6, vol: v, at: t, a: .002 }); M({ f: f * 3, type: 'sine', dur: .12, vol: v * .3, at: t, a: .002 }); }
+    else if (kind === 'pluck') M({ f, type: 'triangle', dur: .32, vol: v * 1.1, at: t, a: .002 });
+    else if (kind === 'brass') { M({ f, type: 'sawtooth', dur: dur || S16 * 2.6, vol: v * .9, at: t, a: .035 }); M({ f: f * 1.004, type: 'sawtooth', dur: dur || S16 * 2.6, vol: v * .5, at: t, a: .05 }); }
+    else if (kind === 'strings') { M({ f, type: 'sawtooth', dur: dur || S16 * 3.2, vol: v * .7, at: t, a: .06 }); M({ f: f * .997, type: 'sawtooth', dur: dur || S16 * 3.2, vol: v * .5, at: t, a: .08 }); }
+    else if (kind === 'choir') { M({ f, type: 'sine', dur: dur || S16 * 6, vol: v, at: t, a: .25 }); M({ f: f * 1.005, type: 'sine', dur: dur || S16 * 6, vol: v * .7, at: t, a: .3 }); M({ f: f * 2, type: 'triangle', dur: dur || S16 * 6, vol: v * .15, at: t, a: .3 }); }
+    else M({ f, type: 'sine', dur: dur || S16 * 3, vol: v * 1.1, at: t, a: .03 });
   }
-  function beat(T, i, L, t, hot) {
-    const k = (f, v, d = .16) => tone({ f, f2: f * .3, type: 'sine', dur: d, vol: v, at: t, out: mus });
-    const hat = (v) => noise({ f: 7500, ft: 'highpass', dur: .03, vol: v, at: t, out: mus });
-    const sn = (v) => noise({ f: 1800, dur: .12, vol: v, at: t, out: mus });
-    switch (T.beat) {
-      case 'shaker': if (i % 2 === 0) noise({ f: 6000, ft: 'highpass', dur: .05, vol: .035, at: t, out: mus }); if (i % 8 === 0) k(120, .22); break;
-      case 'pulse': if (i % 4 === 0) tone({ f: m2f(T.root - 12), type: 'sine', dur: S16 * 3, vol: .12, at: t, out: mus }); break;
-      case 'waltz': if (i % 12 === 0) k(110, .2); if (i % 4 === 0 && i) hat(.03); break;
-      case 'gallop': if (i % 4 === 0) k(120, .22); if (i % 4 === 2 || i % 4 === 3) noise({ f: 3000, dur: .04, vol: .04, at: t, out: mus }); break;
-      case 'waves': if (i === 0) noise({ f: 400, f2: 1600, dur: S16 * 10, vol: .05, q: .5, at: t, out: mus }); if (i % 6 === 0) k(90, .15, .3); break;
-      case 'frame': if (i === 0 || i === 3 || i === 6 || i === 10) k(i === 0 ? 100 : 160, i === 0 ? .25 : .12); break;
-      case 'taiko': if (i === 0 || i === 8 || i === 11) k(80, .32, .35); if (i === 14) noise({ f: 2500, dur: .05, vol: .08, at: t, out: mus }); break;
-      case 'drive': if (i % 4 === 0) k(140, .3); if (i === 4 || i === 12) sn(.12); if (i % 2 === 0) hat(.04); break;
-      case 'march': if (i % 8 === 0) k(110, .25); if (i === 4 || i === 12 || i === 14 || i === 15) sn(.07); break;
-      case 'drip': if (i === 5 || i === 13) tone({ f: m2f(T.root + 36 + (i === 5 ? 7 : 3)), type: 'sine', dur: .4, vol: .03, at: t, out: mus, a: .002 }); break;
-      default: if (i === 0) k(100, .16, .3);
-    }
-    if (hot && T.beat !== 'drive') { if (i % (L === 12 ? 6 : 4) === 0) k(150, .28); if (i % 2 === 0) hat(.035); }
-  }
+  const kick = (t, f = 110, v = .25, d = .18) => M({ f, f2: f * .3, type: 'sine', dur: d, vol: v, at: t });
+  const hat = (t, v) => noise({ f: 7500, ft: 'highpass', dur: .03, vol: v, at: t, out: mus });
+  const snare = (t, v) => { noise({ f: 1800, dur: .13, vol: v, at: t, out: mus }); M({ f: 190, f2: 140, type: 'triangle', dur: .08, vol: v * .5, at: t }); };
+  const timp = (t, f, v) => { M({ f, f2: f * .55, type: 'sine', dur: .7, vol: v, at: t, a: .004 }); noise({ f: f * 3, f2: f, dur: .25, vol: v * .5, ft: 'lowpass', at: t, out: mus }); };
+  // ---- map: the chapter's calm theme
   function playArea(s, t) {
-    const T = THEMES[area], L = T.bar || 16, hot = mode === 'play' || mode === 'boss';
+    const T = THEMES[area], L = T.bar || 16;
     const bar = Math.floor(s / L) % 4, i = s % L, d = T.prog[bar], ch = [deg(T, d), deg(T, d + 2), deg(T, d + 4)];
-    if (i === 0 || (hot && i === L / 2)) tone({ f: m2f(ch[0] - 12), type: 'triangle', dur: S16 * (L / 2), vol: .14, at: t, out: mus, a: .02 }); // bass
-    if (i % 2 === 0) tone({ f: m2f(ch[(i / 2) % 3] + (mode === 'boss' ? 0 : 12)), type: 'sine', dur: S16 * 1.6, vol: hot ? .028 : .022, at: t, out: mus });
+    if (i === 0) M({ f: m2f(ch[0] - 12), type: 'triangle', dur: S16 * L, vol: .13, at: t, a: .08 });
+    if (i === 0) voice('choir', m2f(ch[1]), t, .018, S16 * L);
+    if (i % 2 === 0) M({ f: m2f(ch[(i / 2) % 3] + 12), type: 'sine', dur: S16 * 1.6, vol: .018, at: t });
     const ph = T.mel[bar === 2 ? 1 : 0][i];
-    if (ph != null && mode !== 'pause') lead(T, m2f(deg(T, d + ph) + 12), t, hot);
-    if (mode !== 'pause') beat(T, i, L, t, hot);
-    if (mode === 'boss' && i % 4 === 3) tone({ f: m2f(ch[2] + 24), type: 'sine', dur: S16, vol: .02, at: t, out: mus });
+    if (ph != null && mode !== 'pause') voice(T.lead, m2f(deg(T, d + ph) + 12), t, .034);
+    if (mode === 'pause') return;
+    if (T.beat === 'waltz') { if (i % 12 === 0) kick(t, 100, .15); }
+    else if (T.beat === 'pulse') { if (i % 4 === 0) M({ f: m2f(T.root - 12), type: 'sine', dur: S16 * 3, vol: .1, at: t }); }
+    else if (T.beat === 'waves') { if (i === 0) noise({ f: 400, f2: 1600, dur: S16 * 10, vol: .04, q: .5, at: t, out: mus }); }
+    else if (T.beat === 'frame') { if (i === 0 || i === 6 || i === 10) kick(t, i ? 160 : 100, i ? .08 : .16); }
+    else if (T.beat === 'drip') { if (i === 5 || i === 13) M({ f: m2f(T.root + 36 + (i === 5 ? 7 : 3)), type: 'sine', dur: .4, vol: .025, at: t, a: .002 }); }
+    else if (i === 0) kick(t, 90, .13, .3);
   }
-  const ARP = [0, 1, 2, 1, 0, 2, 1, 2];
-  function playStep(s, t) {
-    const useArea = area >= 0 && ['map', 'play', 'boss', 'pause'].includes(mode);
-    if (useArea) { const T = THEMES[area]; S16 = 60 / (T.bpm * (mode === 'boss' ? 1.1 : 1)) / 4; playArea(s, t); return; }
-    S16 = 60 / BPM / 4;
-    const song = SONGS[mode] || SONGS.menu;
-    const bar = Math.floor(s / 16) % 4, i = s % 16, ch = song[bar];
-    if (i % 8 === 0 || i === 6) tone({ f: m2f(ch[0]), type: 'triangle', dur: S16 * (i % 8 === 0 ? 3 : 1.6), vol: .2, at: t, out: mus });
-    if (i % 2 === 0) tone({ f: m2f(ch[1 + ARP[i % 8]] + 12), type: 'triangle', dur: S16 * .85, vol: .022, at: t, out: mus });
-    if (mode === 'casino') {
-      if (i % 4 === 0) tone({ f: 150, f2: 42, type: 'sine', dur: .14, vol: .2, at: t, out: mus });
-      if (i % 4 === 2) noise({ f: 7500, ft: 'highpass', dur: .035, vol: .06, at: t, out: mus });
+  // ---- regular boss fights: the chapter's battle theme
+  function playBattle(s, t) {
+    const B = BATTLE[area], bar = Math.floor(s / 16) % 4, i = s % 16, d = B.prog[bar];
+    const ch = [deg(B, d), deg(B, d + 2), deg(B, d + 4)];
+    // bass ostinato in eighths: root, root, octave, root ...
+    if (i % 2 === 0) M({ f: m2f(ch[0] - 24 + ([0, 0, 12, 0, 7, 0, 12, 10][i / 2] || 0)), type: 'sawtooth', dur: S16 * 1.7, vol: .07, at: t, a: .004 });
+    if (i === 0 || i === 8) voice('strings', m2f(ch[1]), t, .03, S16 * 7.5);
+    if (i === 0) voice('strings', m2f(ch[2]), t, .022, S16 * 15);
+    const ph = (bar % 2 ? B.ans : B.mot)[i];
+    if (ph != null) voice(B.lead, m2f(deg(B, d + ph) + 12), t, .042);
+    if (i === 0 || i === 6 || i === 8 || i === 11) kick(t, 105, .26);
+    if (i === 4 || i === 12) snare(t, .11);
+    if (i % 2 === 0) hat(t, .03); if (i === 14 || i === 15) hat(t, .045);
+    if (i === 0 && bar === 0) timp(t, m2f(ch[0] - 24), .3);
+    if (rage > .5 && i % 4 === 2) M({ f: m2f(ch[2] + 24), type: 'sine', dur: S16, vol: .018, at: t });
+  }
+  // ---- kings: a theme of their own
+  function playKing(s, t) {
+    const T = KTH[king], L = T.bar || 16, bar = Math.floor(s / L) % 4, i = s % L, d = T.prog[bar];
+    const ch = [deg(T, d), deg(T, d + 2), deg(T, d + 4)], hot = rage > .5;
+    if (i === 0) { voice('choir', m2f(ch[0]), t, .03, S16 * L); voice('choir', m2f(ch[1]), t, .025, S16 * L); voice('choir', m2f(ch[2] - 12), t, .02, S16 * L); M({ f: m2f(ch[0] - 24), type: 'triangle', dur: S16 * L, vol: .14, at: t, a: .05 }); }
+    if (T.ost === 'gallop') { if (i % 4 !== 1) M({ f: m2f(ch[0] - 12), type: 'sawtooth', dur: S16 * .9, vol: .06, at: t, a: .004 }); }
+    else if (T.ost === 'arp') { if (i % 2 === 0) M({ f: m2f(ch[(i / 2) % 3]), type: 'triangle', dur: S16 * 1.6, vol: .04, at: t }); }
+    else if (T.ost === 'swell') { if (i % 8 === 0) voice('strings', m2f(ch[0] - 12), t, .05, S16 * 8); }
+    else if (i % 4 === 0) M({ f: m2f(ch[0] - 12), type: 'sine', dur: S16 * 3.5, vol: .09, at: t });
+    const ph = T.mel[bar === 3 ? 1 : 0][i];
+    if (ph != null) voice(T.lead, m2f(deg(T, d + ph) + 12 + (hot && T.lead !== 'choir' ? 12 : 0)), t, T.lead === 'choir' ? .035 : .045);
+    switch (T.perc) {
+      case 'war': if (i === 0 || i === 3 || i === 8) timp(t, m2f(T.root - 24), i ? .16 : .26); if (i === 12) snare(t, .1); break;
+      case 'tick': if (i % 2 === 0) hat(t, .03); if (i === 0) kick(t, 90, .2, .3); if (i === 10) M({ f: m2f(T.root + 31), type: 'sine', dur: .2, vol: .02, at: t, a: .002 }); break;
+      case 'pulse': if (i % 4 === 0) M({ f: m2f(T.root - 12), type: 'sine', dur: S16 * 3, vol: .1, at: t }); if (i === 0) timp(t, m2f(T.root - 24), .2); break;
+      case 'waltz': if (i % 12 === 0) timp(t, m2f(T.root - 24), .22); if (i % 4 === 0 && i) hat(t, .03); break;
+      case 'drive': if (i % 4 === 0) kick(t, 130, .28); if (i === 4 || i === 12) snare(t, .12); if (i % 2 === 0) hat(t, .04); break;
+      case 'frame': if (i === 0 || i === 3 || i === 6 || i === 10) kick(t, i ? 160 : 100, i ? .12 : .25); break;
+      case 'taiko': if (i === 0 || i === 8 || i === 11) timp(t, 70, .3); if (i === 14) noise({ f: 2500, dur: .05, vol: .07, at: t, out: mus }); break;
+      case 'march': if (i % 8 === 0) timp(t, m2f(T.root - 24), .22); if (i === 4 || i === 12 || i === 14 || i === 15) snare(t, .07); break;
     }
+    if (hot && i % 2 === 0) hat(t, .03);
+    if (hot && i === 8) timp(t, m2f(T.root - 17), .2);
+  }
+  // ---- title and bonfire: slow, dark choir with a distant bell
+  const MENU = [[45, 52, 57, 60], [41, 48, 53, 57], [38, 50, 53, 57], [40, 47, 52, 56]];
+  function playMenu(s, t) {
+    const bar = Math.floor(s / 16) % 4, i = s % 16, ch = MENU[bar];
+    if (i === 0) { voice('choir', m2f(ch[1]), t, .03, S16 * 16); voice('choir', m2f(ch[2]), t, .025, S16 * 16); voice('choir', m2f(ch[3]), t, .02, S16 * 16); M({ f: m2f(ch[0] - 12), type: 'triangle', dur: S16 * 16, vol: .12, at: t, a: .4 }); }
+    if (mode === 'fire') { if (i % 4 === 0) noise({ f: 2600, dur: .04, vol: .03 + Math.random() * .03, q: 2, at: t + Math.random() * .1, out: mus }); return; }
+    if (i === 0 && bar % 2 === 0) bell(m2f(ch[3] + 12), 2.4, .04, 0);
+    if (i === 8 && bar === 3) bell(m2f(ch[2] + 12), 2, .03, 0);
+  }
+  const ARP = [0, 1, 2, 1, 0, 2, 1, 2], CASINO = [[50, 57, 62, 65], [46, 53, 58, 62], [43, 55, 58, 62], [45, 57, 61, 64]];
+  function playStep(s, t) {
+    if (mode === 'king' && king >= 0) { S16 = 60 / (KTH[king].bpm * (rage > .5 ? 1.06 : 1)) / 4; playKing(s, t); return; }
+    if (mode === 'boss' && area >= 0) { S16 = 60 / BATTLE[area].bpm / 4; playBattle(s, t); return; }
+    if (area >= 0 && (mode === 'map' || mode === 'pause' || mode === 'play')) { S16 = 60 / THEMES[area].bpm / 4; playArea(s, t); return; }
+    if (mode === 'casino') {
+      S16 = 60 / 96 / 4; const bar = Math.floor(s / 16) % 4, i = s % 16, ch = CASINO[bar];
+      if (i % 8 === 0) M({ f: m2f(ch[0] - 12), type: 'triangle', dur: S16 * 3, vol: .14, at: t });
+      if (i % 2 === 0) M({ f: m2f(ch[1 + ARP[i % 8]] + 12), type: 'triangle', dur: S16 * .85, vol: .02, at: t });
+      if (i % 4 === 0) kick(t, 120, .12);
+      return;
+    }
+    S16 = 60 / 58 / 4; playMenu(s, t);
   }
   function schedule() {
     if (!ac) return;
@@ -206,7 +271,7 @@ const Snd = (() => {
   }
   function sync() {
     if (!ac) return;
-    const target = !settings.music ? 0 : mode === 'pause' ? .12 : (mode === 'play' || mode === 'boss') ? .48 : .3;
+    const target = !settings.music ? 0 : mode === 'pause' ? .12 : (mode === 'boss' || mode === 'king') ? .5 : .32;
     mus.gain.setTargetAtTime(target, ac.currentTime, .25);
     if (settings.music && !timer) { nextT = ac.currentTime + .06; timer = setInterval(schedule, 30); }
     if (!settings.music && timer) { clearInterval(timer); timer = null; }
@@ -215,6 +280,8 @@ const Snd = (() => {
     init, sync, get ctx() { return ac; },
     setMusic(m) { mode = m; sync(); },
     setArea(i) { if (area !== i) { area = i; step = 0; } },
+    setKing(i) { if (king !== i) { king = i; step = 0; } },
+    setRage(r) { rage = r; },
     suspend() { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); },
     click() { noise({ f: 2400, dur: .03, vol: .08, q: 3 }); tone({ f: 700, type: 'sine', dur: .05, vol: .05 }); },
     select() { noise({ f: 1800, dur: .03, vol: .07, q: 3 }); bell(880, .35, .05, .02); },
@@ -266,7 +333,18 @@ const Snd = (() => {
     spin() { for (let i = 0; i < 6; i++) noise({ f: 2500, dur: .03, vol: .06, ft: 'highpass', delay: i * .07 }); },
     jackpot() { [784, 988, 1175, 1568, 1976].forEach((f, i) => bell(f, .7, .07, i * .07)); },
     gong() { thud(90, .9, .3); bell(220, 1.6, .09); bell(331, 1.2, .05, .02); },
-    walk() { noise({ f: 500, dur: .05, vol: .07, q: 2 }); },  };
+    walk() { noise({ f: 500, dur: .05, vol: .07, q: 2 }); },
+    fireball() { noise({ f: 700, f2: 250, dur: .35, vol: .16, ft: 'lowpass' }); whoosh(500, 1800, .25, .08); },
+    gargoyle() { thud(70, .5, .25); noise({ f: 300, f2: 120, dur: .5, vol: .15, ft: 'lowpass' }); },
+    arrows() { for (let i = 0; i < 4; i++) whoosh(3000, 900, .12, .05, i * .03); },
+    kindle() { noise({ f: 300, f2: 2400, dur: 1.2, vol: .2, q: .8 }); thud(60, 1, .3); [262, 330, 392].forEach((f, i) => bell(f, 1.8, .04, .3 + i * .12)); },
+    rest() { noise({ f: 600, f2: 200, dur: 1.4, vol: .14, ft: 'lowpass' }); [392, 494, 587, 784].forEach((f, i) => bell(f, 1.4, .045, .2 + i * .18)); },
+    levelup() { [262, 392, 523, 659, 784].forEach((f, i) => bell(f, 1.2, .05, i * .07)); thud(70, .6, .25); },
+    souls(n = 0) { bell(880 + (n % 6) * 70, .5, .035); whoosh(4000, 1500, .2, .04); },
+    vial() { noise({ f: 1200, f2: 400, dur: .35, vol: .1, q: 2 }); bell(523, .9, .06, .15); bell(784, .9, .045, .25); },
+    cast(sch) { if (sch === 'pyro') { noise({ f: 900, f2: 200, dur: .6, vol: .22, ft: 'lowpass' }); whoosh(400, 2000, .4, .12); } else if (sch === 'mir') { [784, 988, 1319].forEach((f, i) => bell(f, 1, .05, i * .05)); } else if (sch === 'hex') { thud(55, .8, .35); whoosh(2000, 200, .6, .14); } else { whoosh(600, 6000, .3, .14); bell(1568, .8, .05, .05); } },
+    dark() { thud(45, 2.2, .45); noise({ f: 200, f2: 60, dur: 2.2, vol: .25, ft: 'lowpass' }); [220, 208, 196].forEach((f, i) => tone({ f, type: 'sine', dur: 1.6, vol: .06, delay: .4 + i * .45 })); },
+  };
 })();
 
 // =====================================================================
@@ -337,81 +415,27 @@ function heartsHTML(cur, max) {
 // =====================================================================
 // game data
 // =====================================================================
-// five rarities: common, uncommon, rare, epic, legendary
+// six rarities: common, uncommon, rare, epic, legendary, mythic (muted, like old enamel)
 const RAR = ['', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'];
-const RHEX = ['', '#b8c4d6', '#47f0bd', '#4cc3ff', '#c07aff', '#ffc23d', '#ff2e63'];
+const RHEX = ['', '#a9a196', '#7fae86', '#6c95d8', '#a57ad8', '#d9ab4c', '#c8303c'];
 const RCOL = RHEX;
-const PRICE = [0, 4, 6, 8, 12, 16];
-const DURATION = [0, 3, 3, 4, 4, 5]; // levels a perk lasts
-const RW = { 1: 52, 2: 28, 3: 14, 4: 5, 5: 1.5 };
 // rarity odds by chapter and journey: rarer things get more common the further you go,
 // legendary prize games start in chapter 5, and a new journey shifts everything up
 function rarWeights(w, j = 1) {
   const f = (w - 1) / 13, J = j > 1 ? 1 : 0;
   return [0, Math.max(4, 50 - 40 * f - 30 * J), 30 - 8 * f, 15 + 13 * f + 6 * J, w >= 3 || J ? 5 + 21 * f + 10 * J : 0, w >= 5 || J ? 4 + 12 * f + 10 * J : 0];
 }
-// mythic blades, won in the Boss Rush; they replace the standard sword
-const WEAPONS = {
-  abyss: { name: 'Abyss Sword', r: 6, icon: 'sword', col: '#ff2e63', mul: 1.15,
-    desc: 'A blade forged in the dark under Kenem. It replaces your standard sword and deals <b class="r">15% more damage</b> to bosses. Kept forever.' },
-};
 // Special Techniques: permanent unlocks (kept across runs), one equipped at a time
 const TECHS = {
-  wheel: { name: 'Wheel of Death', col: '#ffe27a', icon: 'sun', short: 'Ends the fight at 2:00',
-    desc: 'A sacred wheel turns beside your thumb. It spins after <b>30 s</b>, again <b>40 s</b> later and a last time <b>50 s</b> after that. When the third spin ends, <b class="r">the boss is destroyed</b> on the spot.' },
-  arrow: { name: 'Flame Arrow', col: '#ff7a2a', icon: 'flame', short: '10 hits: a giant arrow',
-    desc: 'Every hit on a boss stokes the arrow beside your thumb. After <b>10 hits</b> a flaming arrow appears in the box. Grab it and it launches at the boss for <b class="r">half of its remaining health</b>. The charge carries over between fights.' },
-  jackpot: { name: 'Jackpot!', col: '#ffc23d', icon: 'seven', short: '5 hits: a lucky spin',
-    desc: 'A slot machine beside your thumb spins after every <b>5 hits</b> on a boss. <b>1 in 4</b> spins hits the jackpot: for <b>30 s</b> every bullet turns to gold, nothing can hurt you, and touching gold pays out <b class="g">money</b>.' },
+  wheel: { name: 'Wheel of Death', col: '#e8c66a', icon: 'sun', short: 'Ends the fight at 2:00',
+    desc: 'A sacred wheel turns beside your thumb. It spins after <b>30 s</b>, again <b>40 s</b> later and a last time <b>50 s</b> after that. When the third spin ends, <b class="r">the foe is destroyed</b> on the spot.' },
+  arrow: { name: 'Flame Arrow', col: '#e8792b', icon: 'flame', short: '10 hits: a giant arrow',
+    desc: 'Every hit on a foe stokes the arrow beside your thumb. After <b>10 hits</b> a flaming arrow appears in the arena. Grab it and it launches for <b class="r">half of the foe&rsquo;s remaining health</b>. The charge carries over between fights.' },
+  jackpot: { name: 'Jackpot!', col: '#d9ab4c', icon: 'seven', short: '5 hits: a lucky spin',
+    desc: 'A slot machine beside your thumb spins after every <b>5 hits</b>. <b>1 in 4</b> spins hits the jackpot: for <b>30 s</b> every shot turns to gold, nothing can hurt you, and touching gold pays out <b class="g">souls</b>.' },
 };
 const TECH_CHANCE = { 4: .25, 5: .5 }; // chance an epic / legendary prize is a Special Technique
-
-const PERKS = [
-  { id: 'feather', name: 'Feather', r: 1, icon: 'feather', desc: 'Graze range <b class="t">+40%</b>. Near-misses count from further away.', fx: (s) => { s.grazeMul *= 1.4; } },
-  { id: 'tinwatch', name: 'Tin Watch', r: 1, icon: 'clock', desc: 'Laser warnings last <b class="t">20% longer</b>.', fx: (s) => { s.warnMul *= 1.2; } },
-  { id: 'molasses', name: 'Molasses', r: 1, icon: 'drop', desc: 'Bullets move <b class="t">10% slower</b>.', fx: (s) => { s.speedMul *= .9; } },
-  { id: 'purse', name: 'Coin Purse', r: 1, icon: 'coin', desc: 'Earn <b class="g">+$2</b> after every level.', fx: (s) => { s.roundBonus += 2; } },
-  { id: 'steady', name: 'Steady Hand', r: 1, icon: 'hourglass', desc: 'Swords stay in the box <b class="t">40% longer</b> before they fade.', fx: (s) => { s.swordLife *= 1.4; } },
-  { id: 'sharp', name: 'Sharp Eye', r: 1, icon: 'sword', desc: 'Swords appear <b class="t">20% more often</b>.', fx: (s) => { s.swordRate *= 1.2; } },
-  { id: 'wind', name: 'Second Wind', r: 2, icon: 'wind', desc: 'The <b>first hit</b> of every level is blocked.', fx: (s) => { s.roundShield += 1; } },
-  { id: 'thorn', name: 'Thorn Ring', r: 2, icon: 'thorns', desc: 'Taking a hit <b>clears every bullet</b> on screen.', fx: (s) => { s.thorn = true; } },
-  { id: 'pinhole', name: 'Pinhole', r: 2, icon: 'pinhole', desc: 'Your heart\'s hitbox is <b class="t">25% smaller</b>.', fx: (s) => { s.hitMul *= .75; } },
-  { id: 'leech', name: 'Leech', r: 2, icon: 'leech', desc: 'Every <b>25 grazes</b> restores <b class="r">1 heart</b>. More copies: fewer grazes needed.', fx: (s) => { s.leech = s.leech ? Math.max(10, s.leech - 8) : 25; } },
-  { id: 'bomber', name: 'The Bomber', r: 3, icon: 'bomb', desc: '<b>Bombs</b> appear in the box now and then. Grab one like a sword: it flies at the boss and explodes for <b class="r">10% more damage</b> than a sword.', fx: (s) => { s.bombs += 1; } },
-  { id: 'bounty', name: 'Bounty', r: 2, icon: 'coins', desc: 'Every <b>3rd</b> hit on a boss pays <b class="g">$1</b>.', fx: (s) => { s.bounty += 1; } },
-  { id: 'keen', name: 'Keen Edge', r: 2, icon: 'blade', desc: 'Swords deal <b class="r">+1 damage</b>.', fx: (s) => { s.swordDmg += 1; } },
-  { id: 'spare', name: 'Spare Heart', r: 3, icon: 'heartplus', desc: '<b class="r">+1 max heart</b> while it lasts. Heals 1 heart when you get it.', fx: (s) => { s.maxHearts += 1; } },
-  { id: 'afterglow', name: 'Afterglow', r: 3, icon: 'sun', desc: 'Your safety time after a hit lasts <b class="t">80% longer</b>.', fx: (s) => { s.iframeMul *= 1.8; } },
-  { id: 'twin', name: 'Twin Blades', r: 3, icon: 'swords', desc: '<b>One more sword</b> can be on the field at once.', fx: (s) => { s.swordMax += 1; } },
-  { id: 'calm', name: 'Calm Mind', r: 3, icon: 'moon', desc: 'Every new attack starts in <b class="t">slow motion</b>.', fx: (s) => { s.calm = true; } },
-  { id: 'glass', name: 'Glass Cannon', r: 3, icon: 'glass', desc: 'Swords deal <b class="r">+1 damage</b>, but you have <b class="r">−1 max heart</b>.', fx: (s) => { s.swordDmg += 1; s.maxHearts -= 1; } },
-  { id: 'katana', name: 'Katana', r: 4, icon: 'katana', desc: 'Your sword becomes a katana: <b class="r">5% more damage</b>, and every <b>5 hits</b> make the boss <b class="r">bleed</b> for 30 s, losing <b class="r">2.5% of its health</b> every 3 s.', fx: (s) => { s.katana = true; } },
-  { id: 'phoenix', name: 'Phoenix Feather', r: 4, icon: 'flame', desc: 'When you would break, revive with <b class="r">2 hearts</b>. Burns up after.', fx: (s) => { s.phoenix = true; } },
-  { id: 'excal', name: 'Excalibur', r: 5, icon: 'crown', desc: 'Swords deal <b class="r">double damage</b>.', fx: (s) => { s.swordX *= 2; } },
-  { id: 'timelord', name: 'Time Lord', r: 4, icon: 'hourglass', desc: 'Bullets and obstacles move <b class="t">20% slower</b>.', fx: (s) => { s.speedMul *= .8; } },
-  { id: 'angel', name: 'Guardian Angel', r: 5, icon: 'halo', desc: 'A <b class="c">shield</b> grows back every 12 seconds.', fx: (s) => { s.regen = s.regen ? Math.max(6, s.regen - 4) : 12; } },
-];
-const PK_BY = Object.fromEntries(PERKS.map((p) => [p.id, p]));
-
-const TONICS = [
-  { id: 'mend', name: 'Mend', r: 1, icon: 'cross', desc: 'Restore <b class="r">1 heart</b>.', use() { heal(1); } },
-  { id: 'windfall', name: 'Windfall', r: 1, icon: 'coins', desc: 'Gain <b class="g">$6</b>.', use() { run.money += 6; } },
-  { id: 'sharpen', name: 'Whetstone', r: 1, icon: 'blade', desc: 'Next level, swords deal <b class="r">+1 damage</b>.', use() { run.sharpen += 1; } },
-  { id: 'ward', name: 'Ward', r: 2, icon: 'shield', desc: 'Start the next level with a <b class="c">shield</b> that blocks 1 hit.', use() { run.ward += 1; } },
-  { id: 'tea', name: 'Slow Tea', r: 2, icon: 'cup', desc: 'Next level, all bullets move <b class="t">25% slower</b>.', use() { run.tea = true; } },
-  { id: 'fullmend', name: 'Full Mend', r: 3, icon: 'heart', desc: 'Restore <b class="r">all hearts</b>.', use() { heal(99); } },
-  { id: 'vigor', name: 'Vigor', r: 3, icon: 'heartplus', desc: '<b class="r">+1 max heart</b> for the rest of the run, and fills it.', use() { run.bonusHearts += 1; refreshStats(); heal(1); } },
-];
-const TN_BY = Object.fromEntries(TONICS.map((t) => [t.id, t]));
-
-const PACKS = [
-  { id: 'perk', name: 'Perk Pack', icon: 'cards', price: 4, kind: 'perk', show: 3, w: 45, desc: 'Open it and choose <b>1 of 3</b> perks.' },
-  { id: 'tonic', name: 'Tonic Pack', icon: 'cup', price: 3, kind: 'tonic', show: 3, w: 40, desc: 'Open it and choose <b>1 of 3</b> tonics. Tonics work instantly.' },
-  { id: 'jumbo', name: 'Jumbo Pack', icon: 'cards', price: 7, kind: 'perk', show: 5, w: 15, desc: 'Open it and choose <b>1 of 5</b> perks.' },
-];
-const PA_BY = Object.fromEntries(PACKS.map((p) => [p.id, p]));
-
-const ALL_PATTERNS = ['rain', 'sleet', 'aimed', 'burst', 'walls', 'bounce', 'sprinkler', 'spiral', 'lasers', 'cross', 'diag', 'chase'];
+const ALL_PATTERNS = ['rain', 'sleet', 'aimed', 'burst', 'walls', 'bounce', 'sprinkler', 'spiral', 'lasers', 'cross', 'diag', 'chase', 'gargoyles', 'arrows', 'phantom'];
 // 14 areas, each painted by the user: a main road (bottom to the final boss) and side branches to prize games etc.
 // Coordinates are fractions of the square painting. stops: polyline indexes of L1 L2 shop L3 ... (order of STOP_KINDS).
 // sides: { after: stop number the branch leaves from, from: polyline index, pts: the branch out to its spot }
@@ -431,48 +455,50 @@ const AREA_BOSS_NAMES = [
   ['Mirror Ptarmigan', 'Lensback Lemming', 'Rimechain Stoat', 'Nightpane Stag', 'The Uncollared Wolf'],
   ['Gutter Wren', 'Inkfoot Newt', 'Clasp Beetle', 'Margin Kid', 'The Bindery Warden'],
 ];
-const STOP_KINDS = ['L1', 'L2', 'shop', 'L3', 'X', 'L4', 'L5']; // X: a shop, placed where the painting allows
+// the start bonfire sits at the foot of the road; then three foes, the chapter's merchant in the middle,
+// the commander, a bonfire before the king, and the king
+const STOP_KINDS = ['L1', 'L2', 'L3', 'M', 'L4', 'B', 'L5'];
 const WORLDS = [
-  { name: 'Red Thread Pass', tint: '#e0503a', sig: 'hinge', secret: 'straw',
+  { name: 'Red Thread Pass', tint: '#e0503a', sig: 'ramcharge', secret: 'straw',
     main: [[.33, .99], [.35, .9], [.37, .83], [.32, .76], [.26, .71], [.25, .65], [.31, .6], [.37, .54], [.38, .48], [.5, .44], [.62, .39], [.66, .34], [.71, .29], [.74, .24], [.79, .2], [.83, .15]],
     stops: [1, 4, 6, 8, 10, 12, 15], sides: [{ after: 1, from: 5, pts: [[.18, .59], [.11, .54]] }, { after: 5, from: 12, pts: [[.8, .35], [.88, .39]] }] },
-  { name: 'The Glass Serpent', tint: '#3ad6a0', sig: 'pears', secret: 'kite',
+  { name: 'The Glass Serpent', tint: '#3ad6a0', sig: 'shatter', secret: 'kite',
     main: [[.6, .99], [.57, .88], [.54, .78], [.55, .68], [.62, .6], [.68, .5], [.68, .42], [.62, .33], [.5, .26], [.44, .21], [.52, .17], [.64, .14], [.72, .11]],
     stops: [1, 3, 4, 5, 7, 9, 12], sides: [{ after: 0, from: 1, pts: [[.48, .8], [.38, .68], [.3, .56], [.22, .46], [.16, .38]] }, { after: 3, from: 5, pts: [[.78, .5], [.86, .46], [.92, .42]] }] },
-  { name: 'The Last Aperture', tint: '#5a8aff', sig: 'hinge', secret: 'gecko',
+  { name: 'The Last Aperture', tint: '#5a8aff', sig: 'iris', secret: 'gecko',
     main: [[.42, .99], [.36, .87], [.3, .75], [.33, .66], [.45, .6], [.5, .52], [.47, .43], [.43, .35], [.47, .27], [.55, .22], [.62, .16]],
     stops: [1, 3, 4, 5, 6, 8, 10], sides: [{ after: 1, from: 3, pts: [[.2, .56], [.08, .45]] }, { after: 3, from: 5, pts: [[.6, .48], [.7, .45], [.8, .4], [.87, .37]] }] },
   { name: 'Chapel of Moths', tint: '#a57cff', sig: 'chorus', secret: 'hushback',
     main: [[.55, .99], [.5, .88], [.45, .78], [.47, .68], [.53, .6], [.58, .52], [.55, .44], [.45, .37], [.37, .3], [.4, .23], [.47, .17]],
     stops: [1, 3, 4, 5, 7, 8, 10], sides: [{ after: 0, from: 2, pts: [[.35, .78], [.25, .73], [.14, .65]] }, { after: 3, from: 5, pts: [[.68, .47], [.78, .42], [.88, .33]] }] },
-  { name: 'The Gilded Sink', tint: '#ffb03a', sig: 'pears', secret: 'purse',
+  { name: 'The Gilded Sink', tint: '#ffb03a', sig: 'coins', secret: 'purse',
     main: [[.6, .99], [.6, .88], [.53, .78], [.4, .72], [.33, .62], [.38, .55], [.5, .5], [.62, .44], [.6, .37], [.5, .32], [.42, .26], [.43, .19], [.52, .14], [.61, .1]],
     stops: [1, 4, 5, 7, 9, 11, 13], sides: [{ after: 1, from: 4, pts: [[.22, .6], [.12, .57], [.07, .52]] }, { after: 3, from: 7, pts: [[.72, .42], [.8, .4], [.88, .37]] }] },
-  { name: 'The Drowned Beacon', tint: '#3ac8b0', sig: 'chorus', secret: 'clam',
+  { name: 'The Drowned Beacon', tint: '#3ac8b0', sig: 'beacon', secret: 'clam',
     main: [[.39, .99], [.38, .87], [.4, .75], [.45, .65], [.5, .57], [.56, .48], [.6, .4], [.56, .32], [.48, .26], [.44, .2], [.5, .14], [.57, .1]],
     stops: [1, 2, 4, 6, 8, 9, 11], sides: [{ after: 1, from: 2, pts: [[.3, .68], [.22, .6], [.16, .53]] }, { after: 3, from: 6, pts: [[.7, .4], [.8, .38], [.88, .35]] }] },
-  { name: 'The Eclipsed Throne', tint: '#ff7a4a', sig: 'hinge', secret: 'hare',
+  { name: 'The Eclipsed Throne', tint: '#ff7a4a', sig: 'eclipse', secret: 'hare',
     main: [[.45, .99], [.43, .86], [.41, .74], [.38, .63], [.33, .53], [.33, .45], [.4, .38], [.5, .33], [.58, .27], [.65, .2], [.72, .13]],
     stops: [1, 2, 3, 5, 6, 8, 10], sides: [{ after: 1, from: 2, pts: [[.52, .68], [.65, .62], [.77, .52], [.83, .46]] }, { after: 3, from: 5, pts: [[.27, .37], [.22, .3], [.18, .24]] }] },
-  { name: 'The Organ Below', tint: '#ff3a5a', sig: 'chorus', secret: 'chorus',
+  { name: 'The Organ Below', tint: '#ff3a5a', sig: 'organ', secret: 'chorus',
     main: [[.52, .99], [.48, .88], [.47, .77], [.52, .66], [.58, .57], [.62, .48], [.57, .4], [.48, .33], [.4, .28], [.37, .22]],
     stops: [1, 2, 3, 5, 6, 7, 9], sides: [{ after: 1, from: 2, pts: [[.35, .75], [.24, .7], [.14, .63]] }, { after: 3, from: 5, pts: [[.72, .42], [.8, .35], [.88, .27]] }] },
   { name: 'The Lantern King', tint: '#ff5a7a', sig: 'pears', secret: 'matron',
     main: [[.45, .99], [.46, .86], [.5, .74], [.54, .63], [.58, .52], [.6, .42], [.63, .33], [.68, .25], [.72, .19]],
     stops: [1, 2, 3, 4, 5, 6, 8], sides: [{ after: 1, from: 2, pts: [[.38, .68], [.27, .6], [.17, .54]] }, { after: 3, from: 4, pts: [[.68, .47], [.78, .42], [.87, .37]] }] },
-  { name: 'The Thunder Nest', tint: '#4adcd0', sig: 'pears', secret: 'stitch',
+  { name: 'The Thunder Nest', tint: '#4adcd0', sig: 'storm', secret: 'stitch',
     main: [[.62, .99], [.56, .88], [.48, .78], [.5, .7], [.6, .62], [.66, .55], [.58, .48], [.48, .43], [.52, .36], [.6, .3], [.66, .23], [.72, .17]],
     stops: [1, 2, 4, 6, 8, 9, 11], sides: [{ after: 1, from: 2, pts: [[.36, .7], [.25, .62], [.16, .53]] }, { after: 3, from: 6, pts: [[.68, .44], [.78, .42], [.88, .38]] }] },
   { name: 'The Black Rook', tint: '#ff2a3a', sig: 'hinge', secret: 'bishop',
     main: [[.37, .99], [.34, .87], [.37, .75], [.45, .65], [.47, .55], [.42, .47], [.38, .4], [.45, .33], [.58, .3], [.63, .25], [.62, .19]],
     stops: [1, 2, 3, 4, 6, 8, 10], sides: [{ after: 3, from: 4, pts: [[.58, .58], [.7, .55], [.82, .5]] }, { after: 4, from: 6, pts: [[.28, .4], [.18, .34], [.13, .25]] }] },
-  { name: 'The Moth-Tithe Fen', tint: '#9ab07a', sig: 'chorus', secret: 'cushion',
+  { name: 'The Moth-Tithe Fen', tint: '#9ab07a', sig: 'silk', secret: 'cushion',
     main: [[.4, .99], [.41, .87], [.4, .76], [.38, .66], [.42, .56], [.48, .47], [.54, .38], [.6, .3], [.65, .22]],
     stops: [1, 3, 4, 5, 6, 7, 8], sides: [{ after: 0, from: 1, pts: [[.52, .78], [.62, .7], [.72, .6], [.8, .52]] }, { after: 1, from: 3, pts: [[.3, .58], [.22, .48], [.15, .38], [.12, .32]] }] },
-  { name: 'The Wolfglass Vigil', tint: '#a8c8ff', sig: 'hinge', secret: 'curtain',
+  { name: 'The Wolfglass Vigil', tint: '#a8c8ff', sig: 'howl', secret: 'curtain',
     main: [[.17, .99], [.25, .88], [.34, .78], [.42, .67], [.48, .56], [.56, .48], [.6, .4], [.66, .32], [.72, .25], [.78, .2]],
     stops: [1, 3, 4, 5, 6, 7, 9], sides: [{ after: 1, from: 3, pts: [[.32, .6], [.25, .5], [.19, .42], [.13, .36]] }, { after: 3, from: 5, pts: [[.66, .5], [.77, .54], [.87, .58]] }] },
-  { name: 'The Misbound Abbey', tint: '#e0c070', sig: 'chorus', secret: 'noodle',
+  { name: 'The Misbound Abbey', tint: '#e0c070', sig: 'pages', secret: 'noodle',
     main: [[.5, .99], [.47, .88], [.44, .78], [.43, .69], [.48, .6], [.53, .52], [.5, .45], [.4, .38], [.33, .33], [.42, .28], [.52, .24], [.6, .2]],
     stops: [1, 3, 4, 5, 7, 9, 11], sides: [{ after: 1, from: 3, pts: [[.33, .65], [.22, .6], [.12, .57]] }, { after: 3, from: 5, pts: [[.62, .5], [.72, .45], [.8, .38], [.88, .33]] }] },
 ];
@@ -487,13 +513,13 @@ const BOSSES = {
 for (const id in BOSSES) Object.assign(BOSSES[id], { unique: true, secret: true, side: true, pool: ALL_PATTERNS });
 // area bosses: slot 1-4 get more varied attacks as they go, slot 5 is the area's final boss with its signature attack
 (() => {
-  const EASY = ['rain', 'sleet', 'aimed', 'walls', 'bounce'], MID = ['burst', 'sprinkler', 'cross', 'diag'], HARD = ['spiral', 'chase'];
+  const EASY = ['rain', 'sleet', 'aimed', 'walls', 'bounce', 'arrows'], MID = ['burst', 'sprinkler', 'cross', 'diag', 'phantom'], HARD = ['spiral', 'chase'];
   WORLDS.forEach((W, a) => {
     let seed = a * 7919 + 17; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const take = (arr, n) => arr.slice().sort(() => rnd() - .5).slice(0, n);
     const late = a >= 6 ? 1 : 0;
     W.bosses = AREA_BOSS_NAMES[a].map((name, s) => {
-      const id = `a${a + 1}_${s + 1}`, pool = ['lasers'];
+      const id = `a${a + 1}_${s + 1}`, pool = s === 0 && a === 0 ? ['lasers'] : ['lasers', 'gargoyles']; // gargoyles join from the second foe on
       if (s === 0) pool.push(...take(EASY, 3), ...take(MID, late));
       else if (s === 1) pool.push(...take(EASY, 3), ...take(MID, 1 + late));
       else if (s === 2) pool.push(...take(EASY, 2), ...take(MID, 2), ...take(HARD, late));
@@ -507,36 +533,31 @@ for (const id in BOSSES) Object.assign(BOSSES[id], { unique: true, secret: true,
 })();
 
 // lines (TAUNTS, BOSS_LINES, taunt) live in lore.js
-const PERK_SLOTS = 3; // perks you can bring into one fight
-
 const FINAL_WORLD = WORLDS.length;
-const LEVEL_PAY = [4, 4, 5, 6, 9];
 // ---------------------------------------------------------------- difficulty
-// Every normal boss is a bit harder than the one before it, across all chapters (index 0..55).
-// A chapter's final boss is a spike on top: harder than the next chapter's first boss,
-// which in turn is harder than every normal boss of the chapter before.
+// Hard from the first fight. Every normal foe is a bit harder than the one before it, across all chapters (index 0..55).
+// A chapter's king is a spike on top: harder than the next chapter's first foe.
 const levelIndex = (w, k) => (w - 1) * 4 + Math.min(k, 4) - 1;
 function levelD(w, k, j = 1) {
-  let d = 1.3 + levelIndex(w, k) * .07;           // 1.3 (chapter 1, level 1) .. 5.15 (chapter 14, level 4)
-  if (k >= 5) d += .5 + w * .02;                   // finals: +0.52 .. +0.78
-  d += (j - 1) * 1.1;                              // every new journey is a lot harder
+  let d = 1.75 + levelIndex(w, k) * .068;          // 1.75 (chapter 1, foe 1) .. 5.5 (chapter 14, foe 4)
+  if (k >= 5) d += .55 + w * .02;                   // kings: +0.57 .. +0.83
+  d += (j - 1) * 1.1;                               // every new journey is a lot harder
   return Math.min(d, 8.5);
 }
+// how many normal-speed hits of the expected weapon a foe takes; turned into HP with expAR (souls.js)
 function levelHP(w, k, j = 1) {
-  const n = Math.round(5 + levelIndex(w, k) * .25); // 5 .. 19 hits at base damage
-  const hp = k >= 5 ? n + 4 + Math.floor(w / 3) : n;
+  const n = Math.round(6 + levelIndex(w, k) * .25); // 6 .. 20 hits
+  const hp = k >= 5 ? n + 5 + Math.floor(w / 3) : n;
   return Math.round(hp * (1 + (j - 1) * .3));
 }
-// new obstacles join the fights as you go (level index from which they appear)
+const bossHP = (w, k, j = 1) => Math.round(levelHP(w, k, j) * expAR(Math.min(w, 14)) / 5) * 5;
+// obstacles join the fights as you go (level index from which they appear)
 const HAZARDS = {
-  mine: { name: 'Thorn seeds', from: 2, desc: 'Seeds land, glow, then grow <b class="r">thorns</b>. Stay off them until they wither.' },
-  pool: { name: 'Sour water', from: 5, desc: '<b class="r">Sour puddles</b> bubble up. They hurt while they are dark.' },
-  wisp: { name: 'Wisps', from: 12, desc: 'A <b class="r">wisp</b> follows your heart for a few seconds. Lead it away.' },
-  crush: { name: 'Closing walls', from: 21, desc: 'Two walls <b class="r">close in</b> from the sides, then pull back.' },
-  sweep: { name: 'Scythe', from: 32, desc: 'A <b class="r">scythe</b> sweeps around the box. Watch the warning arc.' },
+  wisp: { name: 'Wisps', from: 3, desc: 'A <b class="r">wisp</b> follows your heart for a few seconds. Lead it away.' },
+  crush: { name: 'Closing walls', from: 14, desc: 'Two walls <b class="r">close in</b> from the sides, then pull back.' },
+  sweep: { name: 'Scythe', from: 26, desc: 'A <b class="r">scythe</b> sweeps around the arena. Watch the warning arc.' },
 };
 const hazardsFor = (w, k, j = 1) => Object.keys(HAZARDS).filter((id) => j > 1 || levelIndex(w, k) >= HAZARDS[id].from);
-const levelPay = (k, j = 1) => LEVEL_PAY[Math.min(k, 5) - 1] + (j > 1 ? 2 : 0);
 const DEBUFFS = {
   haste: { name: 'Haste', desc: 'Bullets move 20% faster.' },
   dark: { name: 'Darkness', desc: 'Only the area around your heart is lit.' },
@@ -570,33 +591,13 @@ const TRAILS = {
 // older iPhones lack roundRect on canvas: fall back to a plain rectangle
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
 
-// shared run state (defined here so every module sees it)
+// shared run state (defined here so every module sees it). run = the character and where it stands.
 let run = null, stats = null, R = null;
-function baseStats() {
-  return { maxHearts: (run && run.rush ? 4 : 3) + (run ? run.bonusHearts : 0), grazeMul: 1, warnMul: 1, speedMul: 1, roundBonus: 0,
-    roundShield: 0, thorn: false, interestCap: 3, hitMul: 1, leech: 0, iframeMul: 1, phoenix: false, calm: false,
-    swordDmg: 1, swordX: 1, swordMax: 1, swordRate: 1, swordLife: 1, bounty: 0, regen: 0, bombs: 0, katana: false };
-}
+// stats used by the fight: the character's numbers plus fixed values the arena expects
 function refreshStats() {
-  const s = baseStats();
-  if (run) {
-    for (const p of run.perks) if (p.on !== false && PK_BY[p.id]) PK_BY[p.id].fx(s);
-  }
-  s.maxHearts = Math.max(1, s.maxHearts);
-  stats = s;
-  if (run) run.hearts = clamp(run.hearts, 0, s.maxHearts);
-  return s;
+  const C = run ? charStats(run) : charStats(newCharacter());
+  stats = Object.assign(C, { grazeMul: 1, warnMul: 1, speedMul: 1, hitMul: 1, swordMax: 1, swordLife: 1, regen: 0 });
+  if (run) run.hp = clamp(run.hp == null ? stats.maxHP : run.hp, 0, stats.maxHP);
+  return stats;
 }
-function heal(n) { run.hearts = Math.min(stats.maxHearts, run.hearts + n); }
-function addPerk(id, on = true) {
-  const p = PK_BY[id];
-  if (on && run.perks.filter((x) => x.on !== false).length >= PERK_SLOTS) on = false;
-  run.perks.push({ id, left: DURATION[p.r], on });
-  refreshStats();
-  if (id === 'spare') heal(1);
-}
-function perkChipsHTML(list) {
-  const counts = {};
-  for (const p of list) if (p.on !== false) { counts[p.id] = counts[p.id] || { n: 0, left: 0 }; counts[p.id].n++; counts[p.id].left = Math.max(counts[p.id].left, p.left); }
-  return Object.keys(counts).map((id) => { const d = PK_BY[id]; return `<span class="pchip r${d.r}" title="${d.name}">${svg(d.icon, 2.4)}<i>${counts[id].n > 1 ? '×' + counts[id].n : counts[id].left}</i></span>`; }).join('');
-}
+function heal(n) { run.hp = Math.min(stats.maxHP, run.hp + n); }

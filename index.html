@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>NERVE</title>
-<meta name="description" content="A thumb-dodging roguelite: dodge bullets and lasers, strike bosses with swords, catch companions and chase legendary perks.">
-<meta name="theme-color" content="#120c22">
+<title>Heart Souls</title>
+<meta name="description" content="A dark thumb-dodging action game: guard your heart, fell fourteen kings, rest at bonfires and spend souls on strength, weapons and spells.">
+<meta name="theme-color" content="#0a0806">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="NERVE">
+<meta name="apple-mobile-web-app-title" content="Heart Souls">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -22,7 +22,7 @@
   <div id="flash"></div>
   <div id="hud">
     <div class="hud-top">
-      <div class="hud-l"><div class="hearts" id="hHearts"></div><div class="shieldtag" id="hShield"></div></div>
+      <div class="hud-l"><div class="pbar hp" id="hHP"><i class="lag" id="hHPlag"></i><i class="fill" id="hHPfill"></i></div><div class="pbar fp" id="hFP"><i class="fill" id="hFPfill"></i></div><div class="shieldtag" id="hShield"></div></div>
       <div class="hud-mid" id="hMid"></div>
       <div class="hud-right"><div class="money" id="hMoney"></div><button class="pausebtn" id="hPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button></div>
     </div>
@@ -31,13 +31,14 @@
     <div id="perkrow"></div>
   </div>
   <div id="boxmsg"></div>
-  <div id="pausebar"><button class="btn ghost" data-a="settings">Settings</button><button class="btn ghost" data-a="abandon">Quit run</button></div>
+  <div id="pausebar"><button class="btn ghost" data-a="settings">Settings</button><button class="btn ghost" data-a="abandon">Flee</button></div>
   <div id="screen"></div>
   <div id="modal"></div>
   <div id="toast"></div>
 </div>
-<noscript>NERVE needs JavaScript to run.</noscript>
+<noscript>Heart Souls needs JavaScript to run.</noscript>
 <script src="js/core.js"></script>
+<script src="js/souls.js"></script>
 <script src="js/lore.js"></script>
 <script src="js/art.js"></script>
 <script src="js/game.js"></script>

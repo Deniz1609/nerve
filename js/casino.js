@@ -1,63 +1,53 @@
 'use strict';
 // =====================================================================
-// NERVE - bonus room: slots, roulette, blackjack (in-game money only)
+// HEART SOULS - the gambler's den: slots, roulette, blackjack (souls only)
 // Every play is paid for and resolved BEFORE its animation, then saved,
 // so reloading the page can never re-roll or duplicate a prize.
 // =====================================================================
 const CASINO_GAMES = { slots: 'Slot Machine', roulette: 'Roulette', blackjack: 'Blackjack' };
-const PLAY_COST = [3, 5, 7]; // paid plays after the free one
+const PLAY_COST = [.35, .6, .9]; // paid plays after the free one, as a share of a first foe's souls
 const TIER_NAME = ['No luck', 'Small prize', 'Good prize', 'Big prize', 'JACKPOT'];
 
-function casinoCost() { const C = run.casino; if (C.free > 0) return 0; return C.paid < PLAY_COST.length ? PLAY_COST[C.paid] : null; }
+function casinoCost() { const C = run.casino; if (C.free > 0) return 0; return C.paid < PLAY_COST.length ? Math.round(soulsFor(run.world, 1, run.journey || 1) * PLAY_COST[C.paid] / 10) * 10 : null; }
 function payForPlay() {
   const C = run.casino, cost = casinoCost();
-  if (cost === null) { deny('The bonus room is closing. No more plays.'); return false; }
-  if (run.money < cost) { deny('Not enough money for another play.'); return false; }
-  if (C.free > 0) C.free--; else { run.money -= cost; C.paid++; }
+  if (cost === null) { deny('The den is closing. No more plays.'); return false; }
+  if (run.souls < cost) { deny('Not enough souls for another play.'); return false; }
+  if (C.free > 0) C.free--; else { run.souls -= cost; C.paid++; }
   return true;
 }
-function randomPerkOf(r) { return pick(PERKS.filter((p) => p.r === r)).id; }
 function lockedCosmetics() {
   const out = [];
   for (const id of Object.keys(SKINS)) if (!SKINS[id].secret && !unlocks.skins.includes(id)) out.push(['skins', id]);
   for (const id of Object.keys(TRAILS)) if (!unlocks.trails.includes(id)) out.push(['trails', id]);
   return out;
 }
-// applies the prize to the run and returns a description of it
+// applies the prize to the character and returns a description of it
 function grantPrize(tier) {
-  const got = [];
-  const perk = (r) => { const id = randomPerkOf(r); addPerk(id, false); got.push({ kind: 'perk', id }); queueEquip({ kind: 'perk', idx: run.perks.length - 1 }); };
-  const cosmetic = () => {
-    const l = lockedCosmetics();
-    if (!l.length) { run.money += 10; got.push({ kind: 'money', v: 10 }); return; }
-    const [k, id] = pick(l); unlock(k, id); got.push({ kind: k, id }); queueEquip({ kind: k, id });
-  };
-  if (tier === 1) { if (Math.random() < .5) { run.money += 5; got.push({ kind: 'money', v: 5 }); } else perk(1); }
-  else if (tier === 2) perk(2);
-  else if (tier === 3) { perk(3); if (Math.random() < .4) cosmetic(); }
-  else if (tier === 4) { perk(4); cosmetic(); }
-  refreshStats();
+  const got = [], w = run.world, j = run.journey || 1, top = maxRarAt(w, j);
+  const souls = (k) => { const v = Math.round(soulsFor(w, 1, j) * k / 10) * 10; run.souls += v; got.push({ kind: 'souls', v }); };
+  const item = (r) => { const d = rollDrop(Math.min(r, top)); if (d) { giveItem(d[0], d[1]); got.push({ kind: d[0], id: d[1] }); } else souls(r * .6); };
+  const cosmetic = () => { const l = lockedCosmetics(); if (!l.length) { souls(1); return; } const [k, id] = pick(l); unlock(k, id); got.push({ kind: k, id }); };
+  if (tier === 1) { if (Math.random() < .6) souls(.8); else item(1); }
+  else if (tier === 2) item(2);
+  else if (tier === 3) { item(3); if (Math.random() < .4) cosmetic(); }
+  else if (tier === 4) { item(5); cosmetic(); }
   return got;
 }
+const gotName = (g) => g.kind === 'souls' ? fmt(g.v) + ' souls' : g.kind === 'weapon' ? WEAPONS[g.id].name : g.kind === 'spell' ? SPELLS[g.id].name : g.kind === 'skins' ? SKINS[g.id].name + ' heart' : TRAILS[g.id].name + ' hit effect';
 function prizeHTML(got) {
-  if (!got.length) return '';
-  return got.map((g, i) => {
-    if (g.kind === 'perk') return cardHTML(PK_BY[g.id], 'perk', { a: 'peekperk', k: g.id, i, rot: (i - .5) * 4, dur: DURATION[PK_BY[g.id].r] });
-    if (g.kind === 'money') return cardHTML({ name: '+$' + g.v, icon: 'coins' }, 'tonic', { a: 'none', i });
-    const nm = g.kind === 'skins' ? SKINS[g.id].name + ' skin' : TRAILS[g.id].name + ' hit effect';
-    return cardHTML({ name: nm, icon: 'palette', r: 4 }, 'perk', { a: 'none', i });
-  }).join('');
+  return got.map((g) => `<div class="cas-got">${itemArt(g.kind === 'souls' ? 'souls' : g.kind, g.id, 48)}<b>${gotName(g)}</b></div>`).join('');
 }
 function casinoResultHTML(tier, got, extra = '') {
-  const names = got.map((g) => g.kind === 'perk' ? PK_BY[g.id].name : g.kind === 'money' ? '$' + g.v : g.kind === 'skins' ? SKINS[g.id].name + ' skin (unlocked)' : TRAILS[g.id].name + ' hit effect (unlocked)').join(' + ');
-  const col = tier === 0 ? 'var(--dim)' : tier === 4 ? 'var(--gold)' : 'var(--mint)';
+  const names = got.map(gotName).join(' + ');
+  const col = tier === 0 ? 'var(--dim)' : tier === 4 ? 'var(--gold)' : 'var(--text)';
   const head = extra ? extra.trim() : TIER_NAME[tier];
-  return `<div style="color:${col}">${head}<small>${tier ? `${TIER_NAME[tier]}! You won ${names}` : 'No prize this time.'}</small></div>`;
+  return `<div style="color:${col}">${head}<small>${tier ? `${TIER_NAME[tier]}: ${names}` : 'Nothing this time.'}</small></div>`;
 }
 function casinoFooter(busy) {
-  const cost = casinoCost(), label = cost === null ? 'Closed' : cost === 0 ? 'Free play' : `Play <span class="pr">$${cost}</span>`;
+  const cost = casinoCost(), label = cost === null ? 'Closed' : cost === 0 ? 'Free play' : `Play <span class="pr">${fmt(cost)}</span>`;
   return `<div class="row"><button class="btn ghost" data-a="casleave" ${busy ? 'disabled' : ''}>Leave</button>
-    <button class="btn gold ${cost === null || (cost > 0 && run.money < cost) || busy ? 'off' : ''}" data-a="casplay" id="casPlay">${label}</button></div>`;
+    <button class="btn gold ${cost === null || (cost > 0 && run.souls < cost) || busy ? 'off' : ''}" data-a="casplay" id="casPlay">${label}</button></div>`;
 }
 function prizeTable(rows) { return `<div class="prizes">${rows.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('')}</div>`; }
 
@@ -72,7 +62,7 @@ function showCasino() {
   else body = blackjackHTML();
   show(`<div class="screen cas-scr">
     ${topbar()}
-    <div class="sec-h"><span class="riso">${CASINO_GAMES[C.game]}</span><small>bonus room</small></div>
+    <div class="sec-h"><span class="riso">${CASINO_GAMES[C.game]}</span><small>gambler's den</small></div>
     ${body}
     <div id="casFoot">${casinoFooter(false)}</div>
   </div>`);
@@ -87,7 +77,7 @@ const SYMS = [{ id: 'cherry', w: 30, col: '#ff7a8a' }, { id: 'coin', w: 25, col:
 const symHTML = (s) => `<div class="sym" style="background:${s.col}22">${svg(s.id === 'heart' ? 'heart' : s.id, 2.6)}</div>`;
 function slotsHTML() {
   return `<div class="cas-table slots-bg">
-    ${prizeTable([['7 7 7', 'Legendary + cosmetic'], ['3 × heart/sword/goblin', 'Rare perk'], ['3 × cherry/coin', 'Uncommon perk'], ['Any pair', '$5 or common perk']])}
+    ${prizeTable([['7 7 7', 'Legendary item + keepsake'], ['3 × heart/sword/goblin', 'Rare item'], ['3 × cherry/coin', 'Uncommon item'], ['Any pair', 'Souls or a common item']])}
     <div class="reels">${[0, 1, 2].map((i) => `<div class="reel"><div class="strip" id="strip${i}">${symHTML(SYMS[i])}</div></div>`).join('')}</div>
     <div class="cas-result" id="casRes">Pull the lever!</div>
     <div class="reward" id="casRew"></div></div>`;
@@ -115,7 +105,7 @@ function slotsPlay() {
     casBusy = false;
     if (!$('#casRes')) return;
     $('#casRes').innerHTML = casinoResultHTML(tier, got);
-    $('#casRew').innerHTML = prizeHTML(got); setTimeout(flushEquip, 900);
+    $('#casRew').innerHTML = prizeHTML(got); 
     tier === 4 ? Snd.jackpot() : tier ? Snd.win() : Snd.lose(); if (tier) buzz(tier * 15);
     refreshTopbar(); setFoot(false);
   }, 2150);
@@ -129,7 +119,7 @@ let rouBet = { type: 'red', n: 17 };
 function rouletteHTML() {
   const bets = [['red', 'Red'], ['black', 'Black'], ['d1', '1–12'], ['d2', '13–24'], ['d3', '25–36'], ['num', 'Number']];
   return `<div class="cas-table roul-bg" style="justify-content:flex-start">
-    ${prizeTable([['Red / Black (18 in 37)', '$5 or common perk'], ['A dozen (12 in 37)', 'Uncommon perk'], ['One number (1 in 37)', 'Legendary + cosmetic']])}
+    ${prizeTable([['Red / Black (18 in 37)', 'Souls or a common item'], ['A dozen (12 in 37)', 'Uncommon item'], ['One number (1 in 37)', 'Legendary item + keepsake']])}
     <canvas class="wheel" id="wheel"></canvas>
     <div class="cas-result" id="casRes">Pick a bet, then spin.</div>
     <div class="reward" id="casRew"></div>
@@ -176,7 +166,7 @@ function roulettePlay() {
       casBusy = false;
       if (!$('#casRes')) return;
       $('#casRes').innerHTML = casinoResultHTML(tier, got, `The ball lands on <span style="color:${n === 0 ? '#47f0bd' : REDS.has(n) ? '#ff6a7f' : '#f4ead5'}">${n}</span>`);
-      $('#casRew').innerHTML = prizeHTML(got); setTimeout(flushEquip, 900); setTimeout(flushEquip, 900);
+      $('#casRew').innerHTML = prizeHTML(got);  
       tier === 4 ? Snd.jackpot() : tier ? Snd.win() : Snd.lose(); if (tier) buzz(tier * 15);
       refreshTopbar(); setFoot(false);
     }
@@ -198,7 +188,7 @@ function blackjackHTML() {
   const player = bj ? bj.p.map((c, i) => cardDOM(c, false, i)).join('') : '';
   const dv = bj ? (bj.over ? handValue(bj.d) : '?') : '';
   return `<div class="cas-table">
-    ${prizeTable([['Blackjack (21 in 2 cards)', 'Rare perk'], ['Beat the dealer', 'Uncommon perk'], ['Push (tie)', '$5 or common perk'], ['Dealer draws to 17', '']])}
+    ${prizeTable([['Blackjack (21 in 2 cards)', 'Rare item'], ['Beat the dealer', 'Uncommon item'], ['Push (tie)', 'Souls or a common item'], ['Dealer draws to 17', '']])}
     <div class="hand-lbl">Dealer<b>${dv}</b></div><div class="hand" id="dHand">${dealer}</div>
     <div class="hand-lbl">You<b>${bj ? handValue(bj.p) : ''}</b></div><div class="hand" id="pHand">${player}</div>
     <div class="cas-result" id="casRes">${bj && bj.over ? bj.msg : bj ? 'Hit or stand?' : 'Deal a hand.'}</div>
@@ -232,7 +222,7 @@ function bjStand() {
 }
 function bjFinish(tier, msg) {
   const bj = run.casino.bj;
-  bj.over = true; bj.got = grantPrize(tier); setTimeout(flushEquip, 1100);
+  bj.over = true; bj.got = grantPrize(tier); 
   bj.msg = casinoResultHTML(tier, bj.got, msg + ' ');
   saveRun(); rerenderBJ();
   tier === 3 ? Snd.jackpot() : tier ? Snd.win() : Snd.lose(); if (tier) buzz(tier * 15);
