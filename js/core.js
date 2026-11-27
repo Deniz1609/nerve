@@ -9,7 +9,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const randi = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TAU = Math.PI * 2;
-const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const fmt = (n) => Math.round(n).toLocaleString(LANG === 'de' ? 'de-DE' : 'en-US');
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function weighted(items, wf) {
   let tot = 0; for (const it of items) tot += wf(it);
@@ -50,6 +50,10 @@ const store = {
 };
 const settings = Object.assign({ sound: true, music: true, haptics: true, shake: true, sens: 'normal', skin: 'classic', trail: 'none' }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
+// language (tl = translate): English text is the key; js/lang_de.js fills DE and translates the data at boot. Changing it reloads.
+const LANG = settings.lang === 'de' ? 'de' : 'en';
+const DE = {};
+function tl(s, ...a) { let r = LANG === 'de' && DE[s] != null ? DE[s] : s; if (a.length) r = r.replace(/\{(\d)\}/g, (m, i) => (a[+i] == null ? '' : a[+i])); return r; }
 // permanent progress: journey = prestige level, chapter = highest open chapter in that journey,
 // rush = boss rush open, weapons/weapon = mythic blades (the Abyss Sword)
 const unlocks = Object.assign({ skins: ['classic'], trails: ['none'], techs: [], tech: null, chapter: 1, journey: 1, rush: false, rushDone: false, weapons: [], weapon: null, intro: false }, store.get('unlocks', {}));
@@ -440,67 +444,53 @@ const ALL_PATTERNS = ['rain', 'sleet', 'aimed', 'burst', 'walls', 'bounce', 'spr
 // Coordinates are fractions of the square painting. stops: polyline indexes of L1 L2 shop L3 ... (order of STOP_KINDS).
 // sides: { after: stop number the branch leaves from, from: polyline index, pts: the branch out to its spot }
 const AREA_BOSS_NAMES = [
-  ['Cairn Pipit', 'Knotfoot', 'Smokehorn', 'Ridge Hemwing', 'The Oathbreaker Ram'],
-  ['Mirror Anole', 'Orchid Veil', 'Cenote Sailfin', 'Tessera Toucan', 'The Glassjaw Matriarch'],
-  ['Rivet Skater', 'Porthole Ray', 'Cable Ferret', 'Airlock Hermit', 'Iris Maw'],
-  ['Wickling', 'Keyhole Longwing', 'Well Cantor', 'Lilystone Hind', 'The Vespertine Abbess'],
-  ['Orewhistle', 'Foolsgold Cicada', 'Winch Whelk', 'Soot Ewer', 'The Pennyrift Bull'],
-  ['Lantern Limpet', 'Wake Plover', 'Wreckcoat Hermit', 'Bellows Seal', 'The Lantern Sounder'],
-  ['Umbra Scarab', 'Oarback Skink', 'Sunwell Fennec', 'Procession Ibis', 'The Noonless Jackal'],
-  ['Reed Vole', 'Pedal Hopper', 'Velvet Cuttle', 'Pitchfork Hart', 'The Contra Beast'],
-  ['Paperfin', 'Soot-Tail Civet', 'Mask Peeper', 'Petal Umbrelling', 'The Gate Eater'],
-  ['Static Wren', 'Raincache Tortoise', 'Eggshell Jumper', 'Ribbon Viper', 'The Split-Sky Broodmother'],
-  ['Pawnlet', 'Gambit Hare', 'Mirror Bishop', 'Castling Crow', 'The Siege Rook'],
-  ['Toll Skater', 'Bobbin Eel', 'Reedmask Bittern', 'Purse Toadlet', 'The Silk Collector'],
-  ['Mirror Ptarmigan', 'Lensback Lemming', 'Rimechain Stoat', 'Nightpane Stag', 'The Uncollared Wolf'],
-  ['Gutter Wren', 'Inkfoot Newt', 'Clasp Beetle', 'Margin Kid', 'The Bindery Warden'],
+  ['Knotjaw', 'Skein Widow', 'Kilnback', 'The Slackline Saint', 'The King Who Would Not Fall'],
+  ['Reedjaw', 'Spillway Crab', 'Vitreous Eel', 'The Counterweight', 'Mother of the Shut Gates'],
+  ['Gasket Hermit', 'Tether Ray', 'Lodestone Hound', 'The Borrowed Minute', 'Regent of the Last Orbit'],
+  ['Wick Rat', 'Vesper Hart', 'Keyhole Moth', 'The Mourning Peal', 'The Queen Behind the Wick'],
+  ['Tally Mole', 'Clinker Wasp', 'Haulback', 'The False Assayer', 'The King Paid in Full'],
+  ['Keelwife', 'Sounding Bird', 'Foamjaw', 'The Walking Light', 'The King Who Called the Wrecks'],
+  ['Sun Roller', 'Veil Jackal', 'Ash Ibis', 'The Noonless Dial', 'He Who Ate the Noon'],
+  ['Paper Koi', 'Blossom Toad', 'The Eaves Pilferer', 'The Understudy', 'The King of All Applause'],
+  ['Sedge Runner', 'Hook Eel', 'Basketback', 'The Stilt Widow', 'The King in Arrears'],
+  ['Margin Finch', 'Blot Newt', 'Clasp Beetle', 'The Missing Leaf', 'The King They Wrote Out'],
 ];
 // the start bonfire sits at the foot of the road; then three foes, the chapter's merchant in the middle,
 // the commander, a bonfire before the king, and the king
 const STOP_KINDS = ['L1', 'L2', 'L3', 'M', 'L4', 'B', 'L5'];
+// ten regions, each painted with its own road. main: the road from the bottom up (0..1 of the painting),
+// stops: where the seven stops sit on it, sides: the two side paths to prize games, the den or a secret door
 const WORLDS = [
-  { name: 'Red Thread Pass', tint: '#e0503a', sig: 'ramcharge', secret: 'straw',
-    main: [[.33, .99], [.35, .9], [.37, .83], [.32, .76], [.26, .71], [.25, .65], [.31, .6], [.37, .54], [.38, .48], [.5, .44], [.62, .39], [.66, .34], [.71, .29], [.74, .24], [.79, .2], [.83, .15]],
-    stops: [1, 4, 6, 8, 10, 12, 15], sides: [{ after: 1, from: 5, pts: [[.18, .59], [.11, .54]] }, { after: 5, from: 12, pts: [[.8, .35], [.88, .39]] }] },
-  { name: 'The Glass Serpent', tint: '#3ad6a0', sig: 'shatter', secret: 'kite',
-    main: [[.6, .99], [.57, .88], [.54, .78], [.55, .68], [.62, .6], [.68, .5], [.68, .42], [.62, .33], [.5, .26], [.44, .21], [.52, .17], [.64, .14], [.72, .11]],
-    stops: [1, 3, 4, 5, 7, 9, 12], sides: [{ after: 0, from: 1, pts: [[.48, .8], [.38, .68], [.3, .56], [.22, .46], [.16, .38]] }, { after: 3, from: 5, pts: [[.78, .5], [.86, .46], [.92, .42]] }] },
-  { name: 'The Last Aperture', tint: '#5a8aff', sig: 'iris', secret: 'gecko',
-    main: [[.42, .99], [.36, .87], [.3, .75], [.33, .66], [.45, .6], [.5, .52], [.47, .43], [.43, .35], [.47, .27], [.55, .22], [.62, .16]],
-    stops: [1, 3, 4, 5, 6, 8, 10], sides: [{ after: 1, from: 3, pts: [[.2, .56], [.08, .45]] }, { after: 3, from: 5, pts: [[.6, .48], [.7, .45], [.8, .4], [.87, .37]] }] },
-  { name: 'Chapel of Moths', tint: '#a57cff', sig: 'chorus', secret: 'hushback',
-    main: [[.55, .99], [.5, .88], [.45, .78], [.47, .68], [.53, .6], [.58, .52], [.55, .44], [.45, .37], [.37, .3], [.4, .23], [.47, .17]],
-    stops: [1, 3, 4, 5, 7, 8, 10], sides: [{ after: 0, from: 2, pts: [[.35, .78], [.25, .73], [.14, .65]] }, { after: 3, from: 5, pts: [[.68, .47], [.78, .42], [.88, .33]] }] },
-  { name: 'The Gilded Sink', tint: '#ffb03a', sig: 'coins', secret: 'purse',
-    main: [[.6, .99], [.6, .88], [.53, .78], [.4, .72], [.33, .62], [.38, .55], [.5, .5], [.62, .44], [.6, .37], [.5, .32], [.42, .26], [.43, .19], [.52, .14], [.61, .1]],
-    stops: [1, 4, 5, 7, 9, 11, 13], sides: [{ after: 1, from: 4, pts: [[.22, .6], [.12, .57], [.07, .52]] }, { after: 3, from: 7, pts: [[.72, .42], [.8, .4], [.88, .37]] }] },
-  { name: 'The Drowned Beacon', tint: '#3ac8b0', sig: 'beacon', secret: 'clam',
-    main: [[.39, .99], [.38, .87], [.4, .75], [.45, .65], [.5, .57], [.56, .48], [.6, .4], [.56, .32], [.48, .26], [.44, .2], [.5, .14], [.57, .1]],
-    stops: [1, 2, 4, 6, 8, 9, 11], sides: [{ after: 1, from: 2, pts: [[.3, .68], [.22, .6], [.16, .53]] }, { after: 3, from: 6, pts: [[.7, .4], [.8, .38], [.88, .35]] }] },
-  { name: 'The Eclipsed Throne', tint: '#ff7a4a', sig: 'eclipse', secret: 'hare',
-    main: [[.45, .99], [.43, .86], [.41, .74], [.38, .63], [.33, .53], [.33, .45], [.4, .38], [.5, .33], [.58, .27], [.65, .2], [.72, .13]],
-    stops: [1, 2, 3, 5, 6, 8, 10], sides: [{ after: 1, from: 2, pts: [[.52, .68], [.65, .62], [.77, .52], [.83, .46]] }, { after: 3, from: 5, pts: [[.27, .37], [.22, .3], [.18, .24]] }] },
-  { name: 'The Organ Below', tint: '#ff3a5a', sig: 'organ', secret: 'chorus',
-    main: [[.52, .99], [.48, .88], [.47, .77], [.52, .66], [.58, .57], [.62, .48], [.57, .4], [.48, .33], [.4, .28], [.37, .22]],
-    stops: [1, 2, 3, 5, 6, 7, 9], sides: [{ after: 1, from: 2, pts: [[.35, .75], [.24, .7], [.14, .63]] }, { after: 3, from: 5, pts: [[.72, .42], [.8, .35], [.88, .27]] }] },
-  { name: 'The Lantern King', tint: '#ff5a7a', sig: 'pears', secret: 'matron',
-    main: [[.45, .99], [.46, .86], [.5, .74], [.54, .63], [.58, .52], [.6, .42], [.63, .33], [.68, .25], [.72, .19]],
-    stops: [1, 2, 3, 4, 5, 6, 8], sides: [{ after: 1, from: 2, pts: [[.38, .68], [.27, .6], [.17, .54]] }, { after: 3, from: 4, pts: [[.68, .47], [.78, .42], [.87, .37]] }] },
-  { name: 'The Thunder Nest', tint: '#4adcd0', sig: 'storm', secret: 'stitch',
-    main: [[.62, .99], [.56, .88], [.48, .78], [.5, .7], [.6, .62], [.66, .55], [.58, .48], [.48, .43], [.52, .36], [.6, .3], [.66, .23], [.72, .17]],
-    stops: [1, 2, 4, 6, 8, 9, 11], sides: [{ after: 1, from: 2, pts: [[.36, .7], [.25, .62], [.16, .53]] }, { after: 3, from: 6, pts: [[.68, .44], [.78, .42], [.88, .38]] }] },
-  { name: 'The Black Rook', tint: '#ff2a3a', sig: 'hinge', secret: 'bishop',
-    main: [[.37, .99], [.34, .87], [.37, .75], [.45, .65], [.47, .55], [.42, .47], [.38, .4], [.45, .33], [.58, .3], [.63, .25], [.62, .19]],
-    stops: [1, 2, 3, 4, 6, 8, 10], sides: [{ after: 3, from: 4, pts: [[.58, .58], [.7, .55], [.82, .5]] }, { after: 4, from: 6, pts: [[.28, .4], [.18, .34], [.13, .25]] }] },
-  { name: 'The Moth-Tithe Fen', tint: '#9ab07a', sig: 'silk', secret: 'cushion',
-    main: [[.4, .99], [.41, .87], [.4, .76], [.38, .66], [.42, .56], [.48, .47], [.54, .38], [.6, .3], [.65, .22]],
-    stops: [1, 3, 4, 5, 6, 7, 8], sides: [{ after: 0, from: 1, pts: [[.52, .78], [.62, .7], [.72, .6], [.8, .52]] }, { after: 1, from: 3, pts: [[.3, .58], [.22, .48], [.15, .38], [.12, .32]] }] },
-  { name: 'The Wolfglass Vigil', tint: '#a8c8ff', sig: 'howl', secret: 'curtain',
-    main: [[.17, .99], [.25, .88], [.34, .78], [.42, .67], [.48, .56], [.56, .48], [.6, .4], [.66, .32], [.72, .25], [.78, .2]],
-    stops: [1, 3, 4, 5, 6, 7, 9], sides: [{ after: 1, from: 3, pts: [[.32, .6], [.25, .5], [.19, .42], [.13, .36]] }, { after: 3, from: 5, pts: [[.66, .5], [.77, .54], [.87, .58]] }] },
-  { name: 'The Misbound Abbey', tint: '#e0c070', sig: 'pages', secret: 'noodle',
-    main: [[.5, .99], [.47, .88], [.44, .78], [.43, .69], [.48, .6], [.53, .52], [.5, .45], [.4, .38], [.33, .33], [.42, .28], [.52, .24], [.6, .2]],
-    stops: [1, 3, 4, 5, 7, 9, 11], sides: [{ after: 1, from: 3, pts: [[.33, .65], [.22, .6], [.12, .57]] }, { after: 3, from: 5, pts: [[.62, .5], [.72, .45], [.8, .38], [.88, .33]] }] },
+  { name: 'The Knotted Pass', place: 'The Oathstone', tint: '#c8402e', sig: 'silk', secret: 'straw',
+    main: [[.55, .99], [.53, .88], [.46, .8], [.38, .72], [.33, .65], [.37, .6], [.44, .57], [.56, .51], [.68, .45], [.7, .38], [.66, .33], [.7, .29], [.62, .25], [.52, .22], [.53, .17], [.58, .12]],
+    stops: [1, 3, 6, 7, 9, 12, 15], sides: [{ after: 1, from: 4, pts: [[.25, .52], [.17, .44], [.12, .38], [.16, .3]] }, { after: 4, from: 10, pts: [[.78, .3], [.86, .27]] }] },
+  { name: 'The Verdigris Weir', place: 'The Throat of Glass', tint: '#3aa88a', sig: 'shatter', secret: 'kite',
+    main: [[.48, .99], [.5, .88], [.56, .77], [.55, .69], [.47, .63], [.4, .57], [.45, .52], [.55, .49], [.65, .46], [.69, .38], [.67, .31], [.56, .27], [.62, .22], [.66, .16]],
+    stops: [1, 3, 5, 7, 9, 11, 13], sides: [{ after: 2, from: 5, pts: [[.3, .52], [.2, .47], [.12, .4], [.12, .33], [.17, .28]] }, { after: 3, from: 8, pts: [[.76, .5], [.84, .45], [.9, .38], [.95, .31]] }] },
+  { name: 'The Starless Orrery', place: 'The Last Aperture', tint: '#5a7aff', sig: 'iris', secret: 'gecko',
+    main: [[.38, .99], [.38, .88], [.43, .78], [.53, .72], [.55, .64], [.45, .58], [.36, .53], [.45, .47], [.56, .42], [.63, .37], [.6, .3], [.66, .25], [.62, .19], [.6, .12]],
+    stops: [1, 3, 5, 7, 9, 11, 13], sides: [{ after: 2, from: 6, pts: [[.25, .46], [.15, .38], [.18, .3], [.12, .22], [.1, .14]] }, { after: 4, from: 9, pts: [[.74, .34], [.82, .33], [.9, .31]] }] },
+  { name: 'The Violet Wake', place: 'Chapel of the Unlit Wing', tint: '#9a6ad0', sig: 'chorus', secret: 'hushback',
+    main: [[.45, .99], [.47, .89], [.57, .8], [.47, .71], [.38, .66], [.46, .59], [.4, .52], [.47, .46], [.53, .42], [.58, .35], [.6, .29], [.57, .24], [.62, .2], [.65, .16]],
+    stops: [1, 3, 5, 7, 9, 11, 13], sides: [{ after: 2, from: 6, pts: [[.3, .45], [.22, .38], [.2, .3], [.22, .24], [.16, .19]] }, { after: 3, from: 8, pts: [[.66, .43], [.78, .41], [.88, .38], [.93, .3]] }] },
+  { name: 'The Debt Quarry', place: 'The Mountain Lock', tint: '#d0a040', sig: 'ramcharge', secret: 'purse',
+    main: [[.33, .99], [.27, .87], [.27, .77], [.37, .69], [.5, .63], [.58, .58], [.5, .53], [.4, .49], [.48, .44], [.6, .4], [.47, .35], [.38, .31], [.55, .26], [.68, .22], [.68, .15]],
+    stops: [1, 3, 5, 7, 9, 11, 14], sides: [{ after: 4, from: 9, pts: [[.7, .44], [.78, .5], [.86, .55]] }, { after: 5, from: 11, pts: [[.28, .29], [.2, .26], [.13, .22]] }] },
+  { name: 'The Widow\u2019s Beacon', place: 'The Green Lantern', tint: '#3ad08a', sig: 'beacon', secret: 'clam',
+    main: [[.4, .99], [.38, .86], [.36, .74], [.36, .63], [.44, .57], [.52, .52], [.58, .46], [.62, .41], [.53, .37], [.5, .31], [.57, .27], [.6, .22], [.57, .17], [.55, .13]],
+    stops: [1, 3, 5, 7, 9, 11, 13], sides: [{ after: 1, from: 3, pts: [[.25, .55], [.15, .47], [.12, .38], [.16, .3], [.2, .24]] }, { after: 3, from: 7, pts: [[.72, .42], [.81, .4], [.89, .36]] }] },
+  { name: 'The Ash Meridian', place: 'The Eclipse Stair', tint: '#e05a2a', sig: 'eclipse', secret: 'hare',
+    main: [[.45, .99], [.47, .87], [.5, .77], [.46, .68], [.42, .6], [.45, .52], [.4, .46], [.45, .41], [.5, .36], [.57, .31], [.63, .28], [.6, .24], [.6, .14]],
+    stops: [1, 3, 5, 7, 9, 11, 12], sides: [{ after: 1, from: 4, pts: [[.3, .55], [.2, .52], [.12, .45], [.12, .37], [.17, .29]] }, { after: 1, from: 3, pts: [[.58, .62], [.68, .57], [.78, .52], [.86, .48]] }] },
+  { name: 'The Lacquered Gate', place: 'The King\u2019s Last Mask', tint: '#d0303a', sig: 'pears', secret: 'matron',
+    main: [[.4, .99], [.38, .87], [.38, .77], [.43, .68], [.46, .61], [.36, .55], [.4, .48], [.5, .45], [.56, .4], [.52, .33], [.55, .27], [.58, .22], [.61, .16]],
+    stops: [1, 3, 5, 7, 9, 11, 12], sides: [{ after: 2, from: 5, pts: [[.28, .48], [.22, .42], [.18, .36]] }, { after: 3, from: 7, pts: [[.62, .48], [.72, .47], [.8, .44], [.85, .4]] }] },
+  { name: 'The Grey Tithe', place: 'The Silk Longhouse', tint: '#8a9aa0', sig: 'coins', secret: 'stitch',
+    main: [[.47, .99], [.46, .87], [.44, .77], [.41, .68], [.5, .61], [.57, .54], [.48, .48], [.47, .43], [.57, .39], [.65, .33], [.64, .27], [.67, .22], [.65, .16]],
+    stops: [1, 3, 5, 7, 9, 11, 12], sides: [{ after: 1, from: 3, pts: [[.3, .6], [.18, .56], [.12, .47], [.13, .38], [.1, .31], [.14, .24]] }, { after: 1, from: 4, pts: [[.62, .6], [.72, .56], [.77, .5], [.86, .46]] }] },
+  { name: 'The Abbey of Errata', place: 'The Shut Book', tint: '#c8b080', sig: 'pages', secret: 'noodle',
+    main: [[.38, .99], [.42, .88], [.5, .8], [.56, .72], [.46, .63], [.36, .56], [.44, .52], [.55, .5], [.65, .47], [.67, .41], [.61, .35], [.64, .27], [.59, .19]],
+    stops: [1, 3, 5, 7, 9, 11, 12], sides: [{ after: 2, from: 5, pts: [[.27, .5], [.19, .45], [.13, .39]] }, { after: 4, from: 9, pts: [[.75, .38], [.82, .34], [.87, .3]] }] },
 ];
 const BOSSES = {
   // the old hand-drawn bosses now guard the secret doors (one per area)

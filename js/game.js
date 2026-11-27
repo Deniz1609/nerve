@@ -85,8 +85,8 @@ function bgUpdate(dt) {
 }
 
 // ---------------------------------------------------------------- world helpers
-function shot(x, y, vx, vy, r, o) { const b = { x, y, vx, vy, r, t: 0, gz: false, pop: x > 0 && x < 100 && y > 0 && y < 100 ? 1 : 0 }; if (o) Object.assign(b, o); W.bullets.push(b); return b; }
-function rectShot(x, y, w, h, vx, vy) { const b = { rect: true, x, y, w, h, vx, vy, r: 0, t: 0, gz: false }; W.bullets.push(b); return b; }
+function shot(x, y, vx, vy, r, o) { if (R && R.laserLock) return { x, y, vx, vy, r, t: 0 }; const b = { x, y, vx, vy, r, t: 0, gz: false, pop: x > 0 && x < 100 && y > 0 && y < 100 ? 1 : 0 }; if (o) Object.assign(b, o); W.bullets.push(b); return b; }
+function rectShot(x, y, w, h, vx, vy) { if (R && R.laserLock) return { rect: true, x, y, w, h, vx, vy, r: 0, t: 0 }; const b = { rect: true, x, y, w, h, vx, vy, r: 0, t: 0, gz: false }; W.bullets.push(b); return b; }
 function mark(x, y, dur, type, side) { W.marks.push({ x, y, t: 0, dur, type, side }); }
 function later(delay, fn) { R.sched.push({ at: R.t + delay, fn }); }
 function edgePoint(out) {
@@ -178,7 +178,7 @@ function cage(kind, d, o = {}) {
   W.lasers.push({ lines, bw: 8, warn, t: 0, hit: false, done: false, P: best, gap, poly: safePoly(lines, gap) });
   R.lastSafe = best;
   Snd.charge(warn);
-  hintOnce('laser', 'Faint lines will fire <b>red</b>. Slip into the <b>gap</b> between them before they do!', warn + .5);
+  hintOnce('laser', tl('Faint lines will fire <b>red</b>. Slip into the <b>gap</b> between them before they do!'), warn + .5);
 }
 function laserHits(L) {
   const pts = [[H.px, H.py], [(H.px + H.x) / 2, (H.py + H.y) / 2], [H.x, H.y]];
@@ -264,7 +264,7 @@ const PAT = {
         used.push({ side, q });
         W.garg.push({ side, q, t: 0, warn: .9 + i * .15, shots, gap, fired: 0, aimed: i % 2 === 0 || d >= 4.2, sp, flash: 0 });
       }
-      Snd.gargoyle(); hintOnce('garg', '<b>Gargoyles</b> wake on the walls. When their eyes glow, they spit fire.', 3.4);
+      Snd.gargoyle(); hintOnce('garg', tl('<b>Gargoyles</b> wake on the walls. When their eyes glow, they spit fire.'), 3.4);
     }, upd() {} };
   } },
   // a volley of arrows from one side, with one open lane
@@ -434,8 +434,8 @@ function spawnSword(kind = 'sword', spell = null) {
     if (W.haz.some((z) => hazCovers(z, x, y))) continue;
     W.swords.push({ x, y, t: 0, life: (kind === 'spell' ? 8 : 7.5) * stats.swordLife, kind, spell });
     Snd.swordSpawn();
-    if (kind === 'spell') hintOnce('spell', 'A spell is ready. Touch its <b>sigil</b> to cast it.', 3.2);
-    else hintOnce('sword', 'Touch your <b>weapon</b> when it appears to strike the foe.', 3.2);
+    if (kind === 'spell') hintOnce('spell', tl('A spell is ready. Touch its <b>sigil</b> to cast it.'), 3.2);
+    else hintOnce('sword', tl('Touch your <b>weapon</b> when it appears to strike the foe.'), 3.2);
     return true;
   }
   return false;
@@ -474,14 +474,14 @@ function landHit(f) {
     if (R.fxN >= (Wp.fxN || 4)) {
       R.fxN = 0;
       if (fx === 'bleed') {
-        pop(ba.x, ba.y - 10, 'BLOODLETTING', WFX.bleed.col, true); Snd.crack(); G.shake = Math.max(G.shake, .5);
+        pop(ba.x, ba.y - 10, tl('BLOODLETTING'), WFX.bleed.col, true); Snd.crack(); G.shake = Math.max(G.shake, .5);
         for (let i = 0; i < 26; i++) SP.push({ x: bossA.cx + rand(-1, 1) * bossA.size * .3, y: bossA.cy, vx: rand(-200, 200), vy: rand(-220, 40), g: 420, t: 0, life: rand(.4, .8), col: pick(['#8a0612', '#c0182a', '#e0203a']), sz: rand(2, 4.5) });
-        bossHit(B.max * .06, WFX.bleed.col, true);
-      } else if (fx === 'frost') { B.freezeT = 6; B.freezeHits = 1; pop(ba.x, ba.y - 10, 'FROSTBITE', WFX.frost.col, true); Snd.freeze(); bossHit(B.max * .04, WFX.frost.col, true); }
-      else { R.rotT = 20; R.rotTick = 1; pop(ba.x, ba.y - 10, 'ROT', WFX.poison.col, true); Snd.squish(); }
+        bossHit(B.max * (Wp.fxPct || .06), WFX.bleed.col, true);
+      } else if (fx === 'frost') { B.freezeT = 6; B.freezeHits = 1; pop(ba.x, ba.y - 10, tl('FROSTBITE'), WFX.frost.col, true); Snd.freeze(); bossHit(B.max * .04, WFX.frost.col, true); }
+      else { R.rotT = 20; R.rotTick = 1; pop(ba.x, ba.y - 10, tl('ROT'), WFX.poison.col, true); Snd.squish(); }
       if (G.phase !== 'play') return;
     }
-  } else if (fx === 'fire') { B.burnT = 3; B.burnDps = Math.max(B.burnDps || 0, dmg * .25 / 3); }
+  } else if (fx === 'fire') { B.burnT = Math.max(B.burnT || 0, 3); B.burnDps = Math.max(B.burnDps || 0, dmg * .25 / 3); }
   else if (fx === 'bolt') { G.bolt = Math.max(G.bolt || 0, .22); Snd.zap(); }
   else if (fx === 'holy') { const v = Math.round(stats.maxHP * .02); heal(v); pop(H.x, H.y - 7, '+' + v, '#ffd98a'); }
   techHit();
@@ -491,8 +491,9 @@ function spellLand(f) {
   if (S.bolt) { G.bolt = .45; Snd.thunder(); }
   bossHit(f.dmg, col);
   if (G.phase !== 'play') return;
-  if (S.burn) { B.burnT = Math.max(B.burnT || 0, S.burn); B.burnDps = Math.max(B.burnDps || 0, f.dmg * .1); }
-  if (S.stun) { R.stunT = S.stun; const ba = bossArena(); pop(ba.x, ba.y - 12, 'STUNNED', col, true); }
+  if (S.burnPct) { B.burnT = Math.max(B.burnT || 0, S.burn); B.burnDps = Math.max(B.burnDps || 0, B.max * S.burnPct / S.burn); }
+  else if (S.burn) { B.burnT = Math.max(B.burnT || 0, S.burn); B.burnDps = Math.max(B.burnDps || 0, f.dmg * .1); }
+  if (S.stun) { R.stunT = S.stun; const ba = bossArena(); pop(ba.x, ba.y - 12, tl('STUNNED'), col, true); }
 }
 // a sigil was touched: pay the FP and let the spell work
 function castSpell(sw) {
@@ -502,14 +503,15 @@ function castSpell(sw) {
   if (S.cost) { const c = Math.round(stats.maxHP * S.cost); run.hp = Math.max(1, run.hp - c); pop(H.x, H.y - 6, '-' + c, '#c04a7a'); }
   const shoot = (dmg) => flyToBoss(sw.x + rand(-3, 3), sw.y, dmg, 'spell', { spell: S.id, col });
   switch (S.kind) {
+    case 'pct': if (R.boss) shoot(R.boss.max * S.pct); break;
     case 'dmg': for (let i = 0; i < (S.n || 1); i++) later(i * .16, () => { if (G.phase === 'play') shoot(S.pow * p * rand(.95, 1.05)); }); break;
     case 'heal': { const v = Math.round(stats.maxHP * Math.min(.8, S.pow * p)); heal(v); pop(H.x, H.y - 7, '+' + v, col, true); Snd.heal(); break; }
-    case 'shield': R.shield += 1; pop(H.x, H.y - 7, 'WARDED', col, true); break;
-    case 'slow': R.slowT = S.pow; pop(50, 30, 'STILLNESS', col, true); break;
+    case 'shield': R.shield += 1; pop(H.x, H.y - 7, tl('WARDED'), col, true); break;
+    case 'slow': R.slowT = S.pow; pop(50, 30, tl('STILLNESS'), col, true); break;
     case 'clear': clearAround(H.x, H.y, S.pow); W.marks.push({ type: 'nova', x: H.x, y: H.y, r: S.pow, col, t: 0, dur: .45 }); break;
     case 'purge': popAllBullets(); G.flash = Math.max(G.flash, .3); W.marks.push({ type: 'nova', x: H.x, y: H.y, r: 140, col, t: 0, dur: .6 }); shoot(S.pow * p); break;
     case 'bloom': R.bloomT = S.pow; break;
-    case 'empower': R.empower = S.pow; pop(H.x, H.y - 7, 'EMPOWERED', col, true); break;
+    case 'empower': R.empower = S.pow; pop(H.x, H.y - 7, tl('EMPOWERED'), col, true); break;
   }
 }
 // burning, rot and frost tick down on the foe
@@ -566,7 +568,7 @@ function hazSpawn() {
   const opts = R.haz.filter((k) => !((k === 'crush' || k === 'sweep') && (busy('crush') || busy('sweep'))));
   if (!opts.length) return;
   const kind = pick(opts), d = R.d;
-  hintOnce('haz_' + kind, `<b>New obstacle: ${HAZARDS[kind].name}.</b> ${HAZARDS[kind].desc}`, 4.2);
+  hintOnce('haz_' + kind, tl('<b>New obstacle: {0}.</b> {1}', HAZARDS[kind].name, HAZARDS[kind].desc), 4.2);
   if (kind === 'wisp') {
     const e = edgePoint(6); mark(e.mx, e.my, .6, 'edge', e.side);
     W.haz.push({ kind, x: e.x, y: e.y, vx: 0, vy: 0, r: 2.3, st: 'warn', t: 0, warn: .6, life: 4.5 + d * .25, sp: 15 + d * 1.8 });
@@ -577,8 +579,7 @@ function hazSpawn() {
   }
 }
 function hazUpdate(h, K) {
-  const laser = R.main.p && PAT[R.main.p.type] && PAT[R.main.p.type].laser;
-  if (R.haz.length && !laser && R.t > 3) { R.hazT -= h; if (R.hazT <= 0) { hazSpawn(); R.hazT = R.hazIv * rand(.8, 1.2); } }
+  if (R.haz.length && !R.laserLock && R.t > 3) { R.hazT -= h; if (R.hazT <= 0) { hazSpawn(); R.hazT = R.hazIv * rand(.8, 1.2); } }
   const hr = HIT_R * stats.hitMul;
   for (let i = W.haz.length - 1; i >= 0; i--) {
     const z = W.haz[i]; z.t += h;
@@ -663,7 +664,7 @@ function spawnMinion() {
   let x = rand(14, 86); if (Math.abs(x - H.x) < 14 && H.y < 35) x = x < 50 ? x + 30 : x - 30;
   W.minions.push({ x, y: -2, vx: 0, vy: 0, r: 2.7, spawn: .75, t: 0, life: 15 });
   mark(x, 0, .6, 'edge', 0); Snd.cackle();
-  hintOnce('minion', 'Mini goblins! <b>Run into them</b> to squash them. If they reach you, you get hurt.', 4);
+  hintOnce('minion', tl('Mini goblins! <b>Run into them</b> to squash them. If they reach you, you get hurt.'), 4);
 }
 function killMinion(m, by) {
   const i = W.minions.indexOf(m); if (i < 0) return;
@@ -709,11 +710,11 @@ const RG = {
   maze: { n: [0, 6, 7, 8, 9, 10], tries: [0, 3, 3, 2, 2, 2], time: [0, 30, 34, 38, 44, 50] },
 };
 const SIMON_COL = ['#ff4060', '#47f0bd', '#4cc3ff', '#ffc23d', '#c07aff'];
-const triesTxt = (n) => `${n} ${n === 1 ? 'try' : 'tries'}`;
+const triesTxt = (n) => n === 1 ? tl('{0} try', n) : tl('{0} tries', n);
 const CATCH_GAMES = {
-  cups: { name: 'Shell Game', how: (C) => `Watch the cup that hides the prize, then touch that cup.${C.rounds > 1 ? ` Win <b>${C.rounds} rounds</b> in a row.` : ''}` },
-  maze: { name: 'Narrow Maze', how: (C) => `Guide your heart to the prize before time runs out. Touching a wall sends you back (<b>${triesTxt(C.tries)}</b>).` },
-  simon: { name: 'Simon Says', how: (C) => `Watch the dots light up, then touch them in the same order.${C.rounds > 1 ? ` <b>${C.rounds} rounds</b>, one dot longer each time.` : ''} <b>${triesTxt(C.tries)}</b>.` },
+  cups: { name: 'Shell Game', how: (C) => tl('Watch the cup that hides the prize, then touch that cup.') + (C.rounds > 1 ? ' ' + tl('Win <b>{0} rounds</b> in a row.', C.rounds) : '') },
+  maze: { name: 'Narrow Maze', how: (C) => tl('Guide your heart to the prize before time runs out. Touching a wall sends you back (<b>{0}</b>).', triesTxt(C.tries)) },
+  simon: { name: 'Simon Says', how: (C) => tl('Watch the dots light up, then touch them in the same order.') + (C.rounds > 1 ? ' ' + tl('<b>{0} rounds</b>, one dot longer each time.', C.rounds) : '') + ` <b>${triesTxt(C.tries)}</b>.` },
 };
 function catchInit(C) {
   const r = C.rar;
@@ -845,7 +846,7 @@ function drawCatchTarget(c) {
       c.fillStyle = '#f4ead5'; c.fillRect(-6.6, -1.5, 13.2, 2.2); c.strokeRect(-6.6, -1.5, 13.2, 2.2);
       c.restore();
     });
-    if (C.stage === 'pick') { c.fillStyle = 'rgba(244,234,213,.85)'; c.font = '800 4.4px system-ui'; c.textAlign = 'center'; c.fillText('Which cup?', 50, 22); }
+    if (C.stage === 'pick') { c.fillStyle = 'rgba(244,234,213,.85)'; c.font = '800 4.4px system-ui'; c.textAlign = 'center'; c.fillText(tl('Which cup?'), 50, 22); }
     return;
   }
   if (C.game === 'maze') {
@@ -870,7 +871,7 @@ function drawCatchTarget(c) {
   const L = simonLen(C);
   if (G.phase === 'play') {
     c.fillStyle = 'rgba(244,234,213,.85)';
-    if (C.stage === 'watch') c.fillText('WATCH', 50, 6.5);
+    if (C.stage === 'watch') c.fillText(tl('WATCH'), 50, 6.5);
     else if (input) { for (let i = 0; i < L; i++) { c.fillStyle = i < C.idx ? '#47f0bd' : 'rgba(244,234,213,.25)'; c.beginPath(); c.arc(50 + (i - (L - 1) / 2) * 3.4, 6.5, 1.1, 0, TAU); c.fill(); } }
   }
   if (G.phase === 'caught') drawPrize(c, 50, 52 - Math.abs(Math.sin(G.endT * 9)) * 6, 6, C.rar, t);
@@ -882,7 +883,7 @@ function drawCatchHeader(c) {
   if (G.phase !== 'fled') drawPrize(c, cx, cy - hop, s, C.rar, G.time);
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = '900 13px system-ui,sans-serif'; c.fillStyle = RHEX[C.rar];
-  c.fillText(RAR[C.rar].toUpperCase() + ' PRIZE', cx, Math.min(bot - 2, cy + s * 1.35 + 8));
+  c.fillText(tl('{0} PRIZE', RAR[C.rar].toUpperCase()), cx, Math.min(bot - 2, cy + s * 1.35 + 8));
   if (C.rounds > 1) {
     const n = C.rounds, gap = 16, x0 = cx - (n - 1) * gap / 2, y = top + 12;
     for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x0 + i * gap, y, 5, 0, TAU); c.fillStyle = i < C.round - 1 || G.phase === 'caught' ? '#47f0bd' : i === C.round - 1 ? '#f4ead5' : 'rgba(244,234,213,.2)'; c.fill(); }
@@ -979,11 +980,11 @@ function techHit() { // a sword landed on the boss
 }
 function spawnArrow() {
   R.arrowOut = true; W.swords.push({ x: 50, y: 50, t: 0, life: 1e9, kind: 'arrow' });
-  Snd.flame(); hintOnce('arrow', 'The <b>Flame Arrow</b> is ready! Grab it in the middle of the box.', 3.4);
+  Snd.flame(); hintOnce('arrow', tl('The <b>Flame Arrow</b> is ready! Grab it in the middle of the box.'), 3.4);
 }
 function startGold() {
   R.gold = 30; R.goldN = 0; R.goldPay = 0; G.flash = Math.max(G.flash, .5); Snd.jackpot(); buzz([30, 40, 30, 40, 80]);
-  pop(50, 40, 'JACKPOT!', '#ffc23d', true); hintOnce('gold', 'Everything turned to <b>gold</b>! Run into it for souls. Nothing can hurt you.', 3.4);
+  pop(50, 40, tl('JACKPOT!'), '#ffc23d', true); hintOnce('gold', tl('Everything turned to <b>gold</b>! Run into it for souls. Nothing can hurt you.'), 3.4);
 }
 function goldBullet(x, y) {
   R.goldN++; burstParts(x, y, 4, '#ffc23d', 20, .35);
@@ -991,7 +992,7 @@ function goldBullet(x, y) {
 }
 function techUpdate(h) {
   const T = R.tech;
-  if (R.gold > 0) { R.gold -= h; if (R.gold <= 0) pop(H.x, H.y - 7, 'GOLD RUSH OVER', '#d9ab4c'); }
+  if (R.gold > 0) { R.gold -= h; if (R.gold <= 0) pop(H.x, H.y - 7, tl('GOLD RUSH OVER'), '#d9ab4c'); }
   if (!T) return;
   if (T.id === 'wheel') {
     if (T.spinT > 0) {
@@ -999,7 +1000,7 @@ function techUpdate(h) {
       if (T.spinT <= 0) {
         T.spins++; Snd.gong(); G.shake = Math.max(G.shake, .6); buzz([30, 30, 60]);
         const ba = bossArena();
-        if (T.spins >= 3) { G.flash = 1; G.bolt = .5; Snd.thunder(); pop(ba.x, ba.y - 10, 'WHEEL OF DEATH', '#ffe27a', true); bossHit(R.boss.hp + 1, '#ffe27a'); return; }
+        if (T.spins >= 3) { G.flash = 1; G.bolt = .5; Snd.thunder(); pop(ba.x, ba.y - 10, tl('WHEEL OF DEATH'), '#ffe27a', true); bossHit(R.boss.hp + 1, '#ffe27a'); return; }
         pop(ba.x, ba.y - 6, `THE WHEEL TURNS · ${T.spins} / 3`, '#ffe27a', true);
       }
     } else { T.ang += h * .25; if (T.spins < 3 && R.t >= WHEEL_AT[T.spins]) { T.spinT = 1.8; Snd.spin(); } }
@@ -1038,7 +1039,7 @@ function cineUpdate(rdt) {
     const B = R.boss, dmg = Math.max(1, B.hp * .5);
     G.flash = .8; G.shake = 1.3; Snd.thunder(); buzz([60, 30, 120]);
     for (let i = 0; i < 40; i++) SP.push({ x: bossA.cx, y: bossA.cy, vx: rand(-260, 260), vy: rand(-260, 160), g: 240, t: 0, life: rand(.5, 1), col: pick(['#ffd24a', '#ff7a2a', '#ff4060', '#fff']), sz: rand(2, 5) });
-    bossHit(dmg, '#ff7a2a'); const ba = bossArena(); pop(ba.x, ba.y - 12, 'FLAME ARROW!', '#ff7a2a', true);
+    bossHit(dmg, '#ff7a2a'); const ba = bossArena(); pop(ba.x, ba.y - 12, tl('FLAME ARROW!'), '#ff7a2a', true);
     if (G.phase !== 'play') { G.cine = null; return; }
     G.phase = 'cine';
   }
@@ -1062,7 +1063,7 @@ function drawArrowCine(c) {
     drawArrowShape(c, L, 1, G.time); c.restore();
   }
   if (t >= 1.55) { const k = (t - 1.55) / .45; c.fillStyle = `rgba(255,150,50,${((1 - k) * .7).toFixed(3)})`; c.beginPath(); c.arc(tx, ty, bossA.size * (.4 + 2.2 * k), 0, TAU); c.fill(); }
-  if (t < 1.3) { c.globalAlpha = Math.min(1, t * 3); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 24px ${MONO}`; c.lineWidth = 5; c.strokeStyle = '#0a0712'; c.strokeText('FLAME ARROW', cx, box.y + 28); c.fillStyle = '#ffb347'; c.fillText('FLAME ARROW', cx, box.y + 28); c.globalAlpha = 1; }
+  if (t < 1.3) { c.globalAlpha = Math.min(1, t * 3); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 24px ${MONO}`; c.lineWidth = 5; c.strokeStyle = '#0a0712'; c.strokeText(tl('FLAME ARROW'), cx, box.y + 28); c.fillStyle = '#ffb347'; c.fillText(tl('FLAME ARROW'), cx, box.y + 28); c.globalAlpha = 1; }
 }
 // the technique's gadget, left of the thumb square
 function drawTech(c) {
@@ -1076,12 +1077,12 @@ function drawTech(c) {
     c.fillStyle = '#f4ead5'; c.beginPath(); c.moveTo(x, y - r + 4); c.lineTo(x - 6, y - r - 7); c.lineTo(x + 6, y - r - 7); c.closePath(); c.fill();
     for (let i = 0; i < 3; i++) { c.fillStyle = i < T.spins ? '#ff4060' : 'rgba(244,234,213,.25)'; c.beginPath(); c.arc(x + (i - 1) * 12, y + r + 10, 4, 0, TAU); c.fill(); }
     const next = T.spins < 3 ? Math.max(0, WHEEL_AT[T.spins] - R.t) : 0;
-    label = 'WHEEL'; sub = T.spinT > 0 ? 'SPINNING' : T.spins >= 3 ? 'DONE' : `${Math.floor(next / 60)}:${String(Math.floor(next % 60)).padStart(2, '0')}`;
+    label = tl('WHEEL'); sub = T.spinT > 0 ? tl('SPINNING') : T.spins >= 3 ? tl('DONE') : `${Math.floor(next / 60)}:${String(Math.floor(next % 60)).padStart(2, '0')}`;
   } else if (T.id === 'arrow') {
     const hits = run.arrowHits || 0, fk = hits / 10, ready = R.arrowOut;
     c.save(); c.translate(x + (ready ? rand(-1.5, 1.5) : 0), y + (ready ? rand(-1.5, 1.5) : 0)); c.rotate(.5);
     drawArrowShape(c, S * .95, ready ? 1 : fk * .85, t); c.restore();
-    label = 'ARROW'; sub = ready ? 'GRAB IT!' : `${hits} / 10`;
+    label = tl('ARROW'); sub = ready ? tl('GRAB IT!') : `${hits} / 10`;
   } else {
     const w = S, h = S * .62, x0 = x - w / 2, y0 = y - h / 2, gold = R.gold > 0;
     c.fillStyle = gold ? '#ffc23d' : '#a8243c'; c.strokeStyle = '#0a0712'; c.lineWidth = 2.5; c.beginPath(); c.roundRect(x0, y0, w, h, 8); c.fill(); c.stroke();
@@ -1094,7 +1095,7 @@ function drawTech(c) {
       c.lineWidth = 2.6; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = sym === 'seven' ? '#ff4060' : sym === 'cherry' ? '#c0204a' : sym === 'coin' ? '#c78a12' : '#3a8a4a';
       c.stroke(glyph(sym)); c.restore();
     }
-    label = 'SLOTS'; sub = gold ? `GOLD ${Math.ceil(R.gold)}s` : T.spinT > 0 ? 'SPINNING' : `${run.jackHits || 0} / 5`;
+    label = tl('SLOTS'); sub = gold ? `GOLD ${Math.ceil(R.gold)}s` : T.spinT > 0 ? tl('SPINNING') : `${run.jackHits || 0} / 5`;
   }
   c.font = '900 10px system-ui,sans-serif'; c.fillStyle = TECHS[T.id].col; c.fillText(label, x, pad.sy + 4);
   c.font = `800 12px ${MONO}`; c.fillStyle = '#f4ead5'; c.fillText(sub, x, Math.min(view.h - 10, pad.sy + pad.s - 4));
@@ -1112,7 +1113,7 @@ function startLevel(cfg) {
   const bossDef = cfg.boss ? BOSSES[cfg.boss] : null;
   R = { mode: cfg.mode, cfg, d: cfg.d, t: 0, grazes: 0, kills: 0, flawless: true, hitN: 0, fxN: 0, rotT: 0, rotTick: 0,
     gapK: cfg.gapK || 1, haz: cfg.haz || [], hazIv: cfg.hazIv || 9, hazT: 5, dmg: cfg.dmg || 60,
-    shield: 0, debuff: cfg.debuff || null, fp: stats.maxFP, empower: 0, stunT: 0, slowT: 0, bloomT: 0, eclipseT: 0,
+    shield: stats.blocks || 0, laserLock: false, debuff: cfg.debuff || null, fp: stats.maxFP, empower: 0, stunT: 0, slowT: 0, bloomT: 0, eclipseT: 0,
     spells: (run.eq.spells || []).filter((id) => SPELLS[id] && !spellLacks(id, run.stats).length).slice(0, stats.slots).map((id, i) => ({ id, cd: 3.5 + i * 2.5 })),
     speedK: stats.speedMul * (cfg.debuff === 'haste' ? 1.2 : 1),
     main: { p: null, gap: .4 }, side: bossDef && (bossDef.side || cfg.side) ? { p: null, gap: 2.4 } : null,
@@ -1148,7 +1149,7 @@ function hurt() {
   if (H.inv > 0 || G.phase !== 'play' || R.gold > 0) return false;
   if (DBG.god) { H.inv = .6; pop(H.x, H.y - 6, 'GOD', '#d9ab4c'); return false; }
   if (R.shield > 0) {
-    R.shield--; H.inv = 1; Snd.block(); buzz(25); burstParts(H.x, H.y, 18, '#ffd98a', 34, .5); pop(H.x, H.y - 6, 'BLOCKED', '#ffd98a');
+    R.shield--; H.inv = 1; Snd.block(); buzz(25); burstParts(H.x, H.y, 18, '#ffd98a', 34, .5); pop(H.x, H.y - 6, tl('BLOCKED'), '#ffd98a');
     G.shake = Math.max(G.shake, .45); return false;
   }
   if (R.mode === 'catch') return false;
@@ -1176,7 +1177,9 @@ function simStep(h) {
   const B = R.boss;
   const slow = B && B.freezeT > 0 ? .5 : 1; // a frozen foe attacks at half speed
   R.stunT = Math.max(0, R.stunT - h); R.slowT = Math.max(0, R.slowT - h); R.eclipseT = Math.max(0, R.eclipseT - h);
-  if (!(R.stunT > 0)) { runTrack(R.main, h * slow, false); if (R.side) runTrack(R.side, h * slow, true); }
+  if (!(R.stunT > 0)) runTrack(R.main, h * slow, false);
+  laserLock();
+  if (!(R.stunT > 0) && R.side && !R.laserLock) runTrack(R.side, h * slow, true);
   if (R.sched.length) {
     const due = R.sched.filter((s) => s.at <= R.t);
     if (due.length) { R.sched = R.sched.filter((s) => s.at > R.t); for (const s of due) s.fn(); }
@@ -1267,6 +1270,24 @@ function simStep(h) {
     }
     if (L.t >= L.warn + FIRE + .35) W.lasers.splice(i, 1);
   }
+}
+// A laser cage asks you to reach its gap, so while one is coming or firing nothing else may be in the way:
+// shots, gargoyles, threads, bolts and obstacles are cleared when it begins, the second attack track pauses,
+// and shot() refuses new shots until the cage is gone.
+function laserLock() {
+  const on = !!((R.main.p && PAT[R.main.p.type] && PAT[R.main.p.type].laser) || W.lasers.length);
+  if (on && !R.laserLock) {
+    if (W.bullets.length) { popAllBullets(); Snd.burst(); }
+    clearHaz();
+    if (R.side) R.side.p = null;
+  }
+  if (on) { // anything a callback queued before the cage began is dropped too (shot() refuses bullets)
+    if (W.marks.length) W.marks = W.marks.filter((m) => m.type === 'nova');
+    for (const g of W.garg) if (!g.dead) { g.dead = true; g.deadT = g.t; }
+    W.threads.length = 0; W.bolts.length = 0;
+  }
+  if (!on && R.laserLock && R.side) R.side.gap = Math.max(R.side.gap, .8);
+  R.laserLock = on;
 }
 function die() {
   G.phase = 'dead'; G.endT = 0; G.done = false;
@@ -1635,17 +1656,46 @@ function drawBullets(c) {
 function drawGargoyles(c) {
   for (const g of W.garg) {
     const P = gargPos(g), wk = clamp(g.t / g.warn, 0, 1), crumble = g.dead ? clamp((g.t - g.deadT) / .5, 0, 1) : 0;
-    const appear = clamp(g.t / .3, 0, 1), s = 4.2 * appear;
+    const appear = clamp(g.t / .3, 0, 1), s = 4.4 * (.6 + .4 * appear), ink = '#0c0a09';
+    const glow = g.fired < g.shots ? (g.t < g.warn ? wk : 1) : .25, fl = g.flash / .18;
     c.save(); c.translate(P.x, P.y); c.rotate(g.side === 3 ? -Math.PI / 2 : g.side === 1 ? Math.PI / 2 : 0); // face into the arena (down = +y)
-    c.globalAlpha = 1 - crumble; c.translate(0, crumble * 4);
-    c.fillStyle = '#3a3632'; c.strokeStyle = '#151210'; c.lineWidth = .35;
-    c.beginPath(); c.moveTo(-s * 1.5, -s * .9); c.lineTo(-s * 1.9, -s * 2); c.lineTo(-s * .9, -s * 1.1); c.lineTo(s * .9, -s * 1.1); c.lineTo(s * 1.9, -s * 2); c.lineTo(s * 1.5, -s * .9); c.closePath(); c.fill(); c.stroke(); // wings / horns
-    c.fillStyle = '#5a544c'; c.beginPath(); c.ellipse(0, 0, s * 1.15, s * 1.05, 0, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = '#4a4440'; c.beginPath(); c.moveTo(-s * .7, s * .4); c.lineTo(0, s * 1.5); c.lineTo(s * .7, s * .4); c.closePath(); c.fill(); c.stroke(); // snout
-    const glow = g.fired < g.shots ? (g.t < g.warn ? wk : 1) : .3;
-    c.fillStyle = `rgba(255,${Math.round(120 + 100 * glow)},40,${(.25 + .75 * glow).toFixed(2)})`;
-    for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * s * .45, -s * .1, s * .22, s * .14, sx * .4, 0, TAU); c.fill(); }
-    if (g.flash > 0) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,170,60,${(g.flash / .18).toFixed(2)})`; c.beginPath(); c.arc(0, s * 1.5, s * .9, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
+    c.globalAlpha = (1 - crumble) * appear; c.translate(0, crumble * 4 - (1 - appear) * 2);
+    c.lineJoin = 'round'; c.lineWidth = .3; c.strokeStyle = ink;
+    const stone = (x0, y0, x1, y1, a, b) => { const q = c.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+    // wings, folded back along the wall
+    for (const sx of [-1, 1]) {
+      c.beginPath(); c.moveTo(sx * s * .7, -s * .3); c.quadraticCurveTo(sx * s * 1.9, -s * 1.3, sx * s * 2.7, -s * .9);
+      c.lineTo(sx * s * 2.35, -s * .45); c.lineTo(sx * s * 2.5, -s * .05); c.lineTo(sx * s * 2, -s * .15); c.lineTo(sx * s * 1.95, s * .3); c.lineTo(sx * s * 1.4, 0); c.quadraticCurveTo(sx * s * 1, s * .2, sx * s * .6, s * .2); c.closePath();
+      c.fillStyle = stone(0, -s, sx * s * 2.6, s * .3, '#3e3a35', '#1c1a18'); c.fill(); c.stroke();
+      c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = .18; c.beginPath(); c.moveTo(sx * s * .8, -s * .25); c.lineTo(sx * s * 2.35, -s * .45); c.moveTo(sx * s * .8, -s * .1); c.lineTo(sx * s * 2, -s * .15); c.stroke(); c.strokeStyle = ink; c.lineWidth = .3;
+    }
+    // horns, swept back
+    for (const sx of [-1, 1]) {
+      c.beginPath(); c.moveTo(sx * s * .42, -s * .62); c.quadraticCurveTo(sx * s * .9, -s * 1.5, sx * s * 1.5, -s * 1.55); c.quadraticCurveTo(sx * s * 1, -s * 1.15, sx * s * .72, -s * .45); c.closePath();
+      c.fillStyle = stone(0, -s * .5, sx * s * 1.5, -s * 1.5, '#6a645a', '#2a2622'); c.fill(); c.stroke();
+    }
+    // the head: a heavy skull narrowing to a snout
+    const head = () => { c.beginPath(); c.moveTo(0, -s * .95); c.bezierCurveTo(s * .95, -s * .95, s * 1.1, -s * .1, s * .62, s * .55); c.quadraticCurveTo(s * .4, s * 1.35, 0, s * 1.5); c.quadraticCurveTo(-s * .4, s * 1.35, -s * .62, s * .55); c.bezierCurveTo(-s * 1.1, -s * .1, -s * .95, -s * .95, 0, -s * .95); c.closePath(); };
+    head(); const hg = c.createRadialGradient(-s * .3, -s * .4, s * .1, 0, s * .2, s * 1.5); hg.addColorStop(0, '#7a746a'); hg.addColorStop(.55, '#4a4640'); hg.addColorStop(1, '#22201d'); c.fillStyle = hg; c.fill();
+    c.save(); head(); c.clip();
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(0, -s * 2, s * 2, s * 4); // shadowed half
+    c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = .16; c.beginPath(); c.moveTo(s * .15, -s * .9); c.lineTo(s * .3, -s * .55); c.lineTo(s * .18, -s * .3); c.moveTo(-s * .55, s * .2); c.lineTo(-s * .35, s * .45); c.stroke();
+    c.fillStyle = 'rgba(90,110,60,.22)'; c.beginPath(); c.ellipse(-s * .5, -s * .7, s * .35, s * .18, -.4, 0, TAU); c.fill(); // a little moss
+    c.restore();
+    head(); c.stroke();
+    // brow ridge and the eyes beneath it
+    c.fillStyle = '#2a2622'; c.beginPath(); c.moveTo(-s * .78, -s * .28); c.quadraticCurveTo(0, -s * .05, s * .78, -s * .28); c.lineTo(s * .7, -s * .05); c.quadraticCurveTo(0, s * .12, -s * .7, -s * .05); c.closePath(); c.fill();
+    c.fillStyle = `rgba(255,${Math.round(110 + 110 * glow)},40,${(.2 + .8 * glow).toFixed(2)})`;
+    if (glow > .3) { c.shadowColor = '#ff7a2a'; c.shadowBlur = 2.5 * glow; }
+    for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * s * .2, s * .02); c.lineTo(sx * s * .62, -s * .08); c.lineTo(sx * s * .5, s * .12); c.closePath(); c.fill(); }
+    c.shadowBlur = 0;
+    // the maw: open, teeth, fire inside when it spits
+    c.fillStyle = '#0a0806'; c.beginPath(); c.moveTo(-s * .36, s * .78); c.quadraticCurveTo(0, s * .62, s * .36, s * .78); c.quadraticCurveTo(s * .2, s * 1.32, 0, s * 1.34); c.quadraticCurveTo(-s * .2, s * 1.32, -s * .36, s * .78); c.closePath(); c.fill();
+    if (glow > .5 || fl > 0) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,140,50,${(.25 * glow + .6 * fl).toFixed(2)})`; c.beginPath(); c.ellipse(0, s * 1.02, s * .24, s * .24, 0, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
+    c.fillStyle = '#b8b0a0'; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * s * .3, s * .78); c.lineTo(sx * s * .2, s * 1.02); c.lineTo(sx * s * .12, s * .74); c.closePath(); c.fill(); }
+    c.fillStyle = '#18110d'; for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * s * .12, s * 1.42, s * .06, s * .04, 0, 0, TAU); c.fill(); } // nostrils
+    if (g.flash > 0) { c.globalCompositeOperation = 'lighter'; const fg = c.createRadialGradient(0, s * 1.5, 0, 0, s * 1.5, s * 1.1); fg.addColorStop(0, `rgba(255,200,110,${fl.toFixed(2)})`); fg.addColorStop(1, 'rgba(255,90,30,0)'); c.fillStyle = fg; c.beginPath(); c.arc(0, s * 1.5, s * 1.1, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
+    if (crumble > 0) { c.fillStyle = '#4a4640'; for (let i = 0; i < 6; i++) { c.fillRect(Math.sin(i * 7.1) * s, s * .5 + crumble * s * (1 + i * .3), s * .18, s * .18); } }
     c.restore();
   }
   c.globalAlpha = 1;
@@ -1760,9 +1810,9 @@ function drawPad(c) {
     c.strokeStyle = 'rgba(232,150,70,.85)'; c.lineWidth = 2.5; c.setLineDash([6, 6]); c.lineDashOffset = -G.time * 12; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke(); c.setLineDash([]);
     c.save(); c.translate(cx - 12, cy - 12); c.strokeStyle = '#e6dccb'; c.lineWidth = 2.2; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(glyph('thumb')); c.restore();
     c.font = `600 14px ${SERIF}`; c.fillStyle = 'rgba(230,220,203,.92)';
-    c.fillText(G.phase === 'paused' ? 'Touch here to continue' : 'Touch here to start', cx, cy + r + 18);
+    c.fillText(G.phase === 'paused' ? tl('Touch here to continue') : tl('Touch here to start'), cx, cy + r + 18);
     c.font = `italic 12px ${SERIF}`; c.fillStyle = 'rgba(230,220,203,.5)';
-    c.fillText('anywhere in the square works', cx, cy + r + 35);
+    c.fillText(tl('anywhere in the square works'), cx, cy + r + 35);
   } else {
     c.fillStyle = 'rgba(200,40,40,.55)'; c.beginPath(); c.arc(hx, hy, 4.5, 0, TAU); c.fill();
     c.strokeStyle = 'rgba(200,170,110,.25)'; c.lineWidth = 1.5; c.beginPath(); c.arc(ptr.sx, ptr.sy, 24, 0, TAU); c.stroke();
@@ -1803,19 +1853,22 @@ function updateHUD() {
     $('#bbHp').style.transform = `scaleX(${(B.hp / B.max).toFixed(4)})`;
     $('#bbLag').style.transform = `scaleX(${(B.lag / B.max).toFixed(4)})`;
     $('#bbBar').classList.remove('catch');
+    const Wp = stats.weapon, bu = (Wp.fx === 'bleed' || Wp.fx === 'frost' || Wp.fx === 'poison'), bb = $('#bbBuild');
+    if (bb) { bb.classList.toggle('on', bu); if (bu) { if (hudCache.buc !== Wp.fx) { hudCache.buc = Wp.fx; bb.style.setProperty('--c', WFX[Wp.fx].col); } $('#bbBuildFill').style.transform = `scaleX(${clamp((R.fxN || 0) / (Wp.fxN || 4), 0, 1).toFixed(3)})`; } }
   } else if (R.critter) {
+    const bb = $('#bbBuild'); if (bb) bb.classList.remove('on');
     const C = R.critter;
     let txt = '', frac = 0;
-    if (C.game === 'cups') { txt = (C.rounds > 1 ? `Round ${C.round}/${C.rounds} · ` : '') + (C.stage === 'pick' ? 'Which cup hides the prize?' : 'Keep your eye on the prize'); frac = (C.round - 1 + (C.stage === 'pick' || C.stage === 'reveal' ? 1 : C.done / C.swaps)) / C.rounds; }
-    else if (C.game === 'maze') { txt = `Reach the prize · ${triesTxt(C.tries)} · ${Math.max(0, Math.ceil(C.left))}s`; frac = C.left / C.time; }
-    else { txt = (C.rounds > 1 ? `Round ${C.round}/${C.rounds} · ` : '') + (C.stage === 'input' ? `Your turn ${C.idx}/${simonLen(C)}` : 'Watch the lights') + ` · ${triesTxt(C.tries)}`; frac = (C.round - 1 + (C.stage === 'input' ? C.idx / simonLen(C) : 0)) / C.rounds; }
+    if (C.game === 'cups') { txt = (C.rounds > 1 ? tl('Round {0}/{1}', C.round, C.rounds) + ' · ' : '') + (C.stage === 'pick' ? tl('Which cup hides the prize?') : tl('Keep your eye on the prize')); frac = (C.round - 1 + (C.stage === 'pick' || C.stage === 'reveal' ? 1 : C.done / C.swaps)) / C.rounds; }
+    else if (C.game === 'maze') { txt = `${tl('Reach the prize')} · ${triesTxt(C.tries)} · ${Math.max(0, Math.ceil(C.left))}s`; frac = C.left / C.time; }
+    else { txt = (C.rounds > 1 ? tl('Round {0}/{1}', C.round, C.rounds) + ' · ' : '') + (C.stage === 'input' ? tl('Your turn {0}/{1}', C.idx, simonLen(C)) : tl('Watch the lights')) + ` · ${triesTxt(C.tries)}`; frac = (C.round - 1 + (C.stage === 'input' ? C.idx / simonLen(C) : 0)) / C.rounds; }
     setHTML($('#bbName'), 'bn', txt);
     $('#bbHp').style.transform = `scaleX(${clamp(frac, 0, 1).toFixed(4)})`;
     $('#bbLag').style.transform = 'scaleX(0)';
     $('#bbBar').classList.add('catch');
   }
-  const J = (run.journey || 1) > 1 ? `<small>JOURNEY ${run.journey}</small>` : '';
-  setHTML($('#hMid'), 'mid', (run.rush ? `BOSS RUSH ${run.rushIdx + 1}/${FINAL_WORLD}` : R.cfg.secret ? 'SECRET' : R.mode === 'catch' ? 'PRIZE GAME' : R.cfg.k === 5 ? `CH ${run.world} · KING` : `CH ${run.world} · ${R.cfg.k === 4 ? 'COMMANDER' : 'FOE ' + R.cfg.k}`) + J);
+  const J = (run.journey || 1) > 1 ? `<small>${tl('JOURNEY {0}', run.journey)}</small>` : '';
+  setHTML($('#hMid'), 'mid', (run.rush ? tl('BOSS RUSH {0}/{1}', run.rushIdx + 1, FINAL_WORLD) : R.cfg.secret ? tl('SECRET') : R.mode === 'catch' ? tl('PRIZE GAME') : R.cfg.k === 5 ? tl('CH {0} · KING', run.world) : R.cfg.k === 4 ? tl('CH {0} · COMMANDER', run.world) : tl('CH {0} · FOE {1}', run.world, R.cfg.k)) + J);
   // the strip under the arena: equipped spells and how close each is
   if (R.spells && R.spells.length) {
     const html = R.spells.map((sl) => { const S = SPELLS[sl.id], out = W.swords.some((s) => s.kind === 'spell' && s.spell === sl.id), noFp = R.fp < S.fp;
@@ -1823,25 +1876,26 @@ function updateHUD() {
     setHTML(perkrowEl, 'pr', html);
   } else setHTML(perkrowEl, 'pr', '');
 }
+const fightTag = (cfg) => run.rush ? tl('BOSS RUSH · {0} OF {1}', run.rushIdx + 1, FINAL_WORLD) : cfg.secret ? tl('A HORROR OF THE SOUR WATER') : cfg.k === 5 ? tl('CHAPTER {0} · THE KING', run.world) : cfg.k === 4 ? tl('CHAPTER {0} · THE COMMANDER', run.world) : tl('CHAPTER {0} · FOE {1}', run.world, cfg.k);
 let boxCache = '';
 function updateBoxMsg() {
   let h = '';
   if (G.showArena && R) {
     if (G.phase === 'ready') {
-      if (R.mode === 'catch') { const C = R.critter, g = CATCH_GAMES[C.game]; h = `<div class="bm-top"><small style="color:${RHEX[C.rar]}">${RAR[C.rar].toUpperCase()} PRIZE</small><big>${g.name}</big><p>${g.how(C)}</p></div>`; }
+      if (R.mode === 'catch') { const C = R.critter, g = CATCH_GAMES[C.game]; h = `<div class="bm-top"><small style="color:${RHEX[C.rar]}">${tl('{0} PRIZE', RAR[C.rar].toUpperCase())}</small><big>${g.name}</big><p>${g.how(C)}</p></div>`; }
       else {
         const kg = R.boss.def.king;
-        const top = run.rush ? `BOSS RUSH · ${run.rushIdx + 1} OF ${FINAL_WORLD}` : R.cfg.secret ? 'A HORROR OF THE SOUR WATER' : R.cfg.k === 5 ? `CHAPTER ${run.world} · THE KING` : R.cfg.k === 4 ? `CHAPTER ${run.world} · THE COMMANDER` : `CHAPTER ${run.world} · FOE ${R.cfg.k}`;
-        const was = kg != null ? `<p class="was">Once ${KINGS[kg].was}</p>` : '';
-        const sub = R.debuff ? `<p><span class="debuff">${DEBUFFS[R.debuff].name}</span> ${DEBUFFS[R.debuff].desc}</p>` : kg != null ? '' : `<p>Touch your weapon when it appears to strike.</p>`;
+        const top = fightTag(R.cfg);
+        const was = kg != null ? `<p class="was">${tl('Once {0}', KINGS[kg].was)}</p>` : '';
+        const sub = R.debuff ? `<p><span class="debuff">${DEBUFFS[R.debuff].name}</span> ${DEBUFFS[R.debuff].desc}</p>` : kg != null ? '' : `<p>${tl('Touch your weapon when it appears to strike.')}</p>`;
         h = `<div class="bm-top"><small>${top}</small><big>${R.boss.def.name}</big>${was}${sub}</div>`;
       }
-    } else if (G.phase === 'paused') h = '<div class="bm-top"><big>Paused</big><p>Touch the square below to carry on.</p></div>';
-    else if (G.phase === 'play') { if (G.goT > 0) h = '<div class="bm-mid go">Fight</div>'; else if (G.hintT > 0 && G.hint) h = `<div class="bm-top hint">${G.hint}</div>`; }
-    else if (G.phase === 'bossdie' && G.endT > (G.longDeath ? 3.6 : .5)) h = `<div class="bm-mid clear">${R.boss && R.boss.def.king != null ? 'King Felled' : R.cfg.secret ? 'Horror Unmade' : 'Foe Vanquished'}</div>`;
-    else if (G.phase === 'caught') h = '<div class="bm-mid clear">Prize Claimed</div>';
-    else if (G.phase === 'fled' && G.endT > .2) h = '<div class="bm-mid dead">Lost to Dust</div>';
-    else if (G.phase === 'dead' && G.endT > .5) h = '<div class="bm-mid dead">Heart Shattered</div>';
+    } else if (G.phase === 'paused') h = `<div class="bm-top"><big>${tl('Paused')}</big><p>${tl('Touch the square below to carry on.')}</p></div>`;
+    else if (G.phase === 'play') { if (G.goT > 0) h = `<div class="bm-mid go">${tl('Fight')}</div>`; else if (G.hintT > 0 && G.hint) h = `<div class="bm-top hint">${G.hint}</div>`; }
+    else if (G.phase === 'bossdie' && G.endT > (G.longDeath ? 3.6 : .5)) h = `<div class="bm-mid clear">${R.boss && R.boss.def.king != null ? tl('King Felled') : R.cfg.secret ? tl('Horror Unmade') : tl('Foe Vanquished')}</div>`;
+    else if (G.phase === 'caught') h = `<div class="bm-mid clear">${tl('Prize Claimed')}</div>`;
+    else if (G.phase === 'fled' && G.endT > .2) h = `<div class="bm-mid dead">${tl('Lost to Dust')}</div>`;
+    else if (G.phase === 'dead' && G.endT > .5) h = `<div class="bm-mid dead">${tl('Heart Shattered')}</div>`;
   }
   if (h !== boxCache) { boxCache = h; boxmsg.innerHTML = h; }
 }

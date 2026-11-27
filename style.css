@@ -380,3 +380,142 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 .fire-panel.menu .pbar{width:100%!important}
 .fm-btn{display:block;width:100%}
 .pr-wep small b{display:inline;font:inherit;letter-spacing:0}
+
+/* =====================================================================
+   v9: save slots, classes, cleaner prepare, item cards, victory souls, smoother bonfire
+   ===================================================================== */
+/* ---------- save slots ---------- */
+.slot-list{display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.slot-list>*{animation:lineIn .4s backwards}
+.slot-list>:nth-child(2){animation-delay:.05s}.slot-list>:nth-child(3){animation-delay:.1s}.slot-list>:nth-child(4){animation-delay:.15s}.slot-list>:nth-child(5){animation-delay:.2s}
+.slot-wrap{display:flex;gap:6px}
+.slot{flex:1;display:flex;align-items:center;gap:12px;min-height:66px;padding:8px 12px;text-align:left;background:linear-gradient(90deg,rgba(24,19,14,.92),rgba(10,8,6,.92));border:1px solid var(--line);color:var(--text);transition:border-color .2s,box-shadow .2s}
+.slot:active,.slot:focus-visible{border-color:var(--gold);box-shadow:0 0 16px rgba(232,121,43,.2);outline:none}
+@media (hover:hover){.slot:hover{border-color:var(--gold)}}
+.slot.empty{opacity:.75;border-style:dashed}
+.slot canvas{flex-shrink:0;border:1px solid rgba(200,170,110,.18);background:rgba(0,0,0,.4)}
+.sl-n{width:22px;flex-shrink:0;text-align:center;font:600 18px var(--serif);color:var(--gold)}
+.sl-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sl-txt b{font:600 14px var(--serif);letter-spacing:.08em;text-transform:uppercase}
+.sl-txt small{font:italic 14px var(--body);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-del{width:44px;flex-shrink:0;border:1px solid var(--line);background:rgba(10,8,6,.85);color:var(--dim);display:grid;place-items:center}
+.sl-del svg{width:16px;height:16px} .sl-del:active{color:#e0584a;border-color:rgba(168,32,28,.8)}
+/* ---------- classes ---------- */
+.cs-tabs{display:flex;border-bottom:1px solid var(--line);flex-shrink:0}
+.cs-tabs button{flex:1;padding:11px 4px;font:600 12px var(--serif);letter-spacing:.16em;text-transform:uppercase;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s}
+.cs-tabs button.on{color:var(--text);border-bottom-color:var(--ember);text-shadow:0 0 10px rgba(232,121,43,.6)}
+.cs-card{display:flex;flex-direction:column;gap:12px;flex-shrink:0;animation:fade .35s}
+.cs-top{display:flex;gap:14px;align-items:center}
+.cs-top canvas{flex-shrink:0;border:1px solid var(--line2);background:radial-gradient(#1e1914,#070504);box-shadow:inset 0 0 20px #000}
+.cs-top h2{font-size:21px;text-align:left}
+.cs-lv{display:block;font:600 10px var(--serif);letter-spacing:.22em;color:var(--gold);margin:2px 0 4px;text-transform:uppercase}
+.cs-top p{font:500 15px/1.35 var(--body);color:var(--dim)}
+.cs-stats{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 2px}
+.cs-row{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid rgba(200,170,110,.07);font:600 12px var(--serif);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.cs-row b{font:600 16px var(--serif);color:var(--text)} .cs-row.up span{color:var(--text)} .cs-row.up b{color:#7fc4ff;text-shadow:0 0 8px rgba(120,180,255,.4)}
+.cs-gearrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cs-gearrow>small{width:100%;font:600 9px var(--serif);letter-spacing:.24em;color:var(--dim);text-transform:uppercase}
+.cs-gear{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(200,170,110,.18);background:rgba(0,0,0,.35);font:600 13px var(--body);color:var(--text)}
+.cs-gear canvas{background:radial-gradient(#1e1914,#0a0806)}
+/* ---------- prepare (only what matters) ---------- */
+.dialog.prep{gap:12px;padding:16px}
+.pr-head .debuff{margin-top:4px}
+.pr-you{border-top:1px solid var(--line);padding-top:10px}
+.pr-gear{display:flex;gap:6px;flex-wrap:wrap}
+.pr-gear canvas{background:radial-gradient(#1e1914,#0a0806);border:1px solid rgba(200,170,110,.2)}
+.pr-row .btn.sq,.ibtn.sq{flex:0 0 50px;padding:0;gap:3px}
+.pr-row .btn.sq span{font:600 13px var(--serif)}
+.ibtn svg{width:18px;height:18px}
+.ibtn.small{min-height:34px;flex:0 0 34px!important;width:34px}
+.dialog.prep .row .btn:nth-child(2){flex:0 0 50px}
+/* ---------- info sheets ---------- */
+.info-sheet{gap:10px}
+.info-sheet h3{font:600 10px var(--serif);letter-spacing:.26em;text-transform:uppercase;color:var(--gold);margin-top:4px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.ic-list{list-style:none;display:flex;flex-direction:column;gap:7px}
+.ic-list li{display:flex;flex-direction:column;gap:1px;font:500 14.5px/1.35 var(--body)}
+.ic-list li b{font:600 13px var(--serif);letter-spacing:.06em;color:var(--text)} .ic-list li b.sig{color:#f0a08a}
+.ic-list li span{color:var(--dim)} .ic-list li span b{font:inherit;color:var(--text)}
+.ic-note{font:italic 14.5px/1.4 var(--body)!important;color:var(--dim);text-align:left!important}
+/* ---------- item cards ---------- */
+.st-sheet .st-art{margin-bottom:2px}
+.ic-name{font-size:19px!important;line-height:1.2}
+.ic-type{font:500 14px var(--body);color:var(--dim);text-align:center;margin-top:-6px}
+.ic-table{display:flex;flex-direction:column;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:2px 0}
+.ic-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 2px;border-bottom:1px solid rgba(200,170,110,.07);text-align:left}
+.ic-row:last-child{border-bottom:0}
+.ic-row>span{font:600 10px var(--serif);letter-spacing:.18em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.ic-row>b{font:600 15px var(--body);color:var(--text);text-align:right}
+.ic-row>b .r,.ic-warn{color:#e0584a}
+.ic-warn{font:500 14px/1.35 var(--body)!important;text-align:center}
+.ic-lore{font:italic 15px/1.45 var(--body)!important;color:rgba(214,200,178,.7);padding:0 6px}
+.ic-foot{font:500 13px var(--body)!important;color:var(--dim)}
+.st-sheet.got{box-shadow:0 0 0 1px #000,0 0 50px color-mix(in srgb,var(--rc) 30%,transparent)}
+.st-sheet.got .st-art canvas{animation:gotIn .8s cubic-bezier(.2,.8,.3,1)}
+@keyframes gotIn{from{opacity:0;transform:scale(.7);filter:brightness(3) blur(3px)}}
+.st-new{animation:fade .6s}
+/* ---------- victory: the souls ---------- */
+.win-scr{align-items:center;text-align:center}
+.win-scr .topbar{align-self:stretch}
+.win-h{font:500 clamp(26px,8.5vw,38px) var(--serif);letter-spacing:.16em;text-transform:uppercase;color:#e8c66a;text-shadow:0 0 26px rgba(217,171,76,.55),0 2px 4px #000;animation:deathIn 1.6s ease-out;text-align:center}
+.win-h.dead{color:#a8201c;text-shadow:0 0 30px rgba(140,10,5,.8),0 2px 4px #000}
+.win-souls{display:flex;align-items:center;gap:10px;margin-top:6px;animation:fade 1s .2s backwards}
+.win-souls b{font:500 40px var(--serif);letter-spacing:.04em;color:#f2ead8;text-shadow:0 0 18px rgba(160,200,255,.35);min-width:2.5em;text-align:left}
+.win-ico{width:30px;height:30px;color:#cfe0ff;filter:drop-shadow(0 0 8px rgba(160,200,255,.8));animation:ember 2.4s ease-in-out infinite}
+.win-ico svg{width:100%;height:100%}
+.win-lines{display:flex;flex-direction:column;gap:4px;min-width:220px}
+.win-line{display:flex;justify-content:space-between;gap:20px;font:500 15px var(--body);color:var(--dim);border-bottom:1px solid rgba(200,170,110,.1);padding:4px 0}
+.win-line b{font:600 15px var(--serif);color:var(--text)}
+.win-scr .drop{align-self:stretch;text-align:left;color:var(--text)}
+.win-scr .note{align-self:stretch}
+.win-scr>.btn{align-self:stretch}
+.soul-fly{position:absolute;left:0;top:0;z-index:65;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff 0,#cfe0ff 35%,rgba(140,180,255,0) 70%);box-shadow:0 0 10px 3px rgba(150,190,255,.6)}
+.souls-n{transition:filter .3s}
+.souls-n.glow{filter:drop-shadow(0 0 8px rgba(170,205,255,.9))}
+.souls-n i{font-style:normal}
+/* ---------- the bleed / frost / rot build-up under the foe's bar ---------- */
+.buildbar{width:min(330px,86%);height:3px;background:rgba(0,0,0,.7);position:relative;overflow:hidden;opacity:0;transition:opacity .3s}
+.buildbar.on{opacity:1}
+.buildbar i{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0);background:var(--c,#c0182a);box-shadow:0 0 6px var(--c,#c0182a);transition:transform .25s ease-out}
+/* ---------- settings: language ---------- */
+.seg{display:flex;border:1px solid var(--line2)}
+.seg button{padding:7px 12px;font:600 11px var(--serif);letter-spacing:.12em;color:var(--dim)}
+.seg button.on{background:#2a1a10;color:var(--text);box-shadow:inset 0 -2px 0 var(--ember)}
+/* ---------- map panel ---------- */
+.nodepanel.np-in>*{animation:fade .28s}
+/* ---------- the bonfire, smoother ---------- */
+#fireov{transition:background .6s cubic-bezier(.3,.6,.3,1)}
+#fireov.on{background:radial-gradient(ellipse at 50% 55%,rgba(10,5,2,.5),rgba(2,1,0,.78))}
+#fireov .sparks{opacity:0;transition:opacity .8s}
+#fireov.on .sparks{opacity:1}
+#fireov .fire-glow{opacity:0;transition:opacity .7s}
+#fireov.on .fire-glow{opacity:1}
+#fireov .fire-glow.flare{animation:flare 1.4s ease-out,flick 2.2s ease-in-out 1.4s infinite}
+@keyframes flare{0%{transform:scale(1)}25%{transform:scale(1.7);filter:brightness(1.8)}100%{transform:scale(1)}}
+.fire-panel{opacity:0;transform:scale(.94) translateY(6px);transition:opacity .4s cubic-bezier(.3,.7,.3,1) .12s,transform .45s cubic-bezier(.2,.8,.3,1) .12s}
+#fireov.on .fire-panel{opacity:1;transform:none}
+#fireov.off .fire-panel{transition-delay:0s;transition-duration:.25s}
+.fire-panel.swap{animation:swapIn .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes swapIn{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.fire-panel.menu>*{animation:lineIn .35s backwards}
+.fire-panel.menu>:nth-child(2){animation-delay:.04s}.fire-panel.menu>:nth-child(3){animation-delay:.08s}.fire-panel.menu>:nth-child(4){animation-delay:.1s}
+.fire-panel.menu>:nth-child(5){animation-delay:.14s}.fire-panel.menu>:nth-child(6){animation-delay:.18s}.fire-panel.menu>:nth-child(7){animation-delay:.22s}.fire-panel.menu>:nth-child(8){animation-delay:.26s}.fire-panel.menu>:nth-child(9){animation-delay:.3s}
+.fm-stat{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px} .fm-stat .souls-n{font-size:13px}
+.fm-btn{transition:color .2s,text-shadow .2s,padding-left .2s}
+.fm-btn:active{padding-left:22px}
+.fp-head{align-items:center;gap:10px}
+.lv-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.lv-top>div{display:flex;flex-direction:column;gap:2px}
+.lv-top span{font:600 9px var(--serif);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.lv-top b{font:600 16px var(--serif)} .lv-top b.r{color:#e0584a}
+.lv-row{padding:6px 0}
+.fire-panel.big .ch-grid{grid-template-columns:1fr 1fr}
+/* buttons and dialogs: a touch softer */
+.btn{transition:border-color .2s,color .2s,filter .15s,transform .1s}
+.dialog{animation:pop .32s cubic-bezier(.2,.8,.3,1)}
+.modal-bg{animation:fade .3s ease-out}
+
+/* ---------- portraits (people on the road, the Salt Peddler) ---------- */
+.np-portrait{width:66px;height:66px;flex-shrink:0;object-fit:cover;border:1px solid var(--line2);background:#0a0806;box-shadow:inset 0 0 20px #000}
+.mr-portrait{width:96px;height:96px;flex-shrink:0;object-fit:cover;border:1px solid var(--line2);box-shadow:0 0 30px rgba(255,150,60,.15)}
+.story-img{width:132px;height:132px;align-self:center;object-fit:cover;border:1px solid var(--line2);box-shadow:0 0 0 1px #000,0 0 30px rgba(217,171,76,.12);animation:fade .5s}

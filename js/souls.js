@@ -15,11 +15,13 @@ const STAT_INFO = {
   int: { name: 'Intelligence', short: 'INT', desc: 'Power of sorceries, and half the power of pyromancies and hexes.' },
   fai: { name: 'Faith', short: 'FAI', desc: 'Power of miracles, and half the power of pyromancies and hexes.' },
 };
-const BASE_STATS = { vig: 10, mnd: 8, end: 9, str: 11, dex: 11, int: 8, fai: 8 };
+const BASE_STATS = { vig: 10, mnd: 10, end: 10, str: 10, dex: 10, int: 10, fai: 10 };
 const STAT_CAP = 70;
-const charLevel = (s) => 1 + STAT_KEYS.reduce((a, k) => a + s[k] - BASE_STATS[k], 0);
-// souls to go from level L to L+1
-const levelCost = (L) => Math.round(50 + 10 * L + .5 * L * L);
+// every stat at 10 is level 10; each point above that is one level
+const charLevel = (s) => 10 + STAT_KEYS.reduce((a, k) => a + s[k] - 10, 0);
+// souls to go from level L to L+1. The curve starts where the classes start (about level 22).
+const levelCostRaw = (n) => Math.round(50 + 10 * n + .5 * n * n);
+const levelCost = (L) => levelCostRaw(Math.max(1, L - 21));
 function hpFor(v) {
   if (v <= 25) return Math.round(300 + (v - 10) * 30);
   if (v <= 40) return Math.round(750 + (v - 25) * 20);
@@ -49,9 +51,9 @@ const WCLASS = {
   axe: { name: 'Axe', speed: 1.15 }, hammer: { name: 'Hammer', speed: 1.3 }, great: { name: 'Greatsword', speed: 1.45 },
   ghammer: { name: 'Great Hammer', speed: 1.7 },
 };
-const TIER_BASE = [0, 60, 78, 100, 125, 155, 190];
+const TIER_BASE = [0, 45, 58, 75, 94, 116, 142];
 const WFX = {
-  bleed: { name: 'Bleed', col: '#c0182a', desc: (n) => `Every <b>${n}</b> hits the foe <b class="r">bleeds</b>, losing 6% of its health at once.` },
+  bleed: { name: 'Bleed', col: '#c0182a', desc: (n, p) => `Every <b>${n}</b> hits the foe <b class="r">bleeds</b> and loses <b>${Math.round((p || .06) * 100)}%</b> of its health at once.` },
   frost: { name: 'Frost', col: '#9fd2f0', desc: (n) => `Every <b>${n}</b> hits the foe <b class="c">freezes</b> for 6 s: it attacks at half speed and loses 4% of its health.` },
   fire: { name: 'Fire', col: '#ff7a2a', desc: () => 'Every hit sets the foe <b class="o">burning</b> for 3 s, a quarter of the hit again.' },
   bolt: { name: 'Lightning', col: '#ffe27a', desc: () => 'Every hit calls <b class="g">lightning</b>: 20% extra damage.' },
@@ -60,16 +62,19 @@ const WFX = {
   dark: { name: 'Abyss', col: '#ff2e63', desc: () => 'Every hit also scales with <b>Intelligence and Faith</b>.' },
 };
 const ITEM_LOOK = {
-  steel: { blade: '#c9cdd2', edge: '#f2f4f6', metal: '#7d6b52', grip: '#3b2a1f' },
-  rust: { blade: '#8b6a52', edge: '#b99073', metal: '#5a4a3a', grip: '#33261c' },
-  dark: { blade: '#3c3644', edge: '#8a7f99', metal: '#2a2430', grip: '#1c161f' },
-  gold: { blade: '#d8c79a', edge: '#fff1c4', metal: '#c8a25a', grip: '#4a2a1a' },
-  frost: { blade: '#cfe6f2', edge: '#ffffff', metal: '#6f8aa0', grip: '#2a3440' },
-  blood: { blade: '#b9b3b0', edge: '#ffffff', metal: '#6a1a22', grip: '#2a0e12' },
-  ember: { blade: '#6a5248', edge: '#ffb070', metal: '#5a3020', grip: '#2a1a12' },
-  glass: { blade: '#a8d8d0', edge: '#e8fff8', metal: '#4a7a70', grip: '#203430' },
+  steel: { blade: '#9a9ea3', edge: '#e4e7ea', metal: '#6a5e50', grip: '#3a2a1e' },
+  rust: { blade: '#7a6656', edge: '#b39a84', metal: '#4e4236', grip: '#2e2219' },
+  dark: { blade: '#46424c', edge: '#9a92a6', metal: '#2e2a32', grip: '#1c171c' },
+  gold: { blade: '#b0a07a', edge: '#f2e2b4', metal: '#a8843e', grip: '#3e2618' },
+  frost: { blade: '#a8bcc8', edge: '#f4fbff', metal: '#5a7286', grip: '#26303a' },
+  blood: { blade: '#8e8884', edge: '#e6e0dc', metal: '#5a161c', grip: '#260c10' },
+  ember: { blade: '#5e4a42', edge: '#f0a060', metal: '#4e2a1a', grip: '#26170f' },
+  glass: { blade: '#8ab4ae', edge: '#e4fff8', metal: '#3e665e', grip: '#1c2e2a' },
 };
 const WEAPONS = {
+  // the classes' starting weapons (common)
+  knightsword: { name: 'Knight\'s Sword', cls: 'straight', r: 1, sc: { str: 'D', dex: 'D' }, req: { str: 10, dex: 10 }, look: 'steel', base: 50 / 1.2, start: true, lore: 'A plain sword of the old kingdom guard. Honest steel, nothing more.' },
+  banditknife: { name: 'Bandit\'s Knife', cls: 'dagger', r: 1, sc: { dex: 'D' }, req: { dex: 10 }, fx: 'bleed', fxN: 6, fxPct: .15, look: 'blood', base: 25 / 1.17, start: true, lore: 'Its serrated edge does little on its own. The wounds it leaves keep opening.' },
   // common
   shortsword: { name: 'Rusted Shortsword', cls: 'straight', r: 1, sc: { str: 'D', dex: 'D' }, req: { str: 8, dex: 8 }, look: 'rust', lore: 'Pulled from your own grave. It remembers how to cut.' },
   gravedagger: { name: 'Gravedigger\'s Knife', cls: 'dagger', r: 1, sc: { dex: 'C' }, req: { dex: 9 }, look: 'steel', lore: 'Used to cut the shrouds of the dead. Quick and quiet.' },
@@ -103,8 +108,13 @@ const WEAPONS = {
   // mythic: the Boss Rush prize
   abyss: { name: 'Abyss Sword', cls: 'straight', r: 6, sc: { str: 'A', dex: 'A' }, req: { str: 18, dex: 18 }, fx: 'dark', look: 'dark', mythic: true, lore: 'A blade forged in the dark under Kenem, from every king it has ever felled.' },
 };
-for (const id in WEAPONS) { const W = WEAPONS[id]; W.id = id; W.base = Math.round(TIER_BASE[W.r] * Math.pow(WCLASS[W.cls].speed, .9)); }
+for (const id in WEAPONS) { const W = WEAPONS[id]; W.id = id; if (!W.base) W.base = Math.round(TIER_BASE[W.r] * Math.pow(WCLASS[W.cls].speed, .9)); }
 const START_WEAPON = 'shortsword';
+// shields: each one blocks a number of hits in every fight
+const SHIELDS = {
+  knightshield: { name: 'Knight\'s Shield', r: 1, blocks: 1, lore: 'Oak and iron, scarred by a hundred blows. It still holds.' },
+};
+for (const id in SHIELDS) SHIELDS[id].id = id;
 function weaponAR(id, s) {
   const W = WEAPONS[id] || WEAPONS[START_WEAPON];
   let k = 1;
@@ -127,6 +137,7 @@ const SCHOOL = {
   hex: { name: 'Hex', col: '#c04a7a', stat: (s) => (s.int + s.fai) / 2 },
 };
 const SPELLS = {
+  smallfire: { name: 'Small Fireball', school: 'pyro', r: 1, fp: 80, cd: 10, req: { int: 12, fai: 12 }, kind: 'pct', pct: .35, burnPct: .1, burn: 5, desc: 'Hurls a ball of fire that takes 35% of the foe\'s health, then burns it for another 10% over 5 s.' },
   paleshard: { name: 'Pale Shard', school: 'sorc', r: 1, fp: 12, cd: 7, req: { int: 10 }, kind: 'dmg', pow: 60, desc: 'Hurls a shard of pale light at the foe.' },
   embertoss: { name: 'Ember Toss', school: 'pyro', r: 1, fp: 12, cd: 8, req: { int: 9, fai: 9 }, kind: 'dmg', pow: 42, burn: 4, desc: 'Throws a handful of embers. The foe burns for 4 s after.' },
   mending: { name: 'Mending Prayer', school: 'mir', r: 1, fp: 20, cd: 12, req: { fai: 10 }, kind: 'heal', pow: .3, desc: 'Restores 30% of your HP, more with Faith.' },
@@ -151,6 +162,7 @@ const spellLacks = (id, s) => Object.keys(SPELLS[id].req || {}).filter((k) => s[
 function spellEffectTxt(id, s) {
   const S = SPELLS[id], p = spellPower(id, s);
   if (S.kind === 'dmg') return `${Math.round(S.pow * p * (S.n || 1))} damage${S.n ? ` (${S.n} hits)` : ''}${S.burn ? ` + burn ${S.burn} s` : ''}${S.stun ? `, stun ${S.stun} s` : ''}`;
+  if (S.kind === 'pct') return `${Math.round(S.pct * 100)}% of the foe's health + ${Math.round(S.burnPct * 100)}% burning`;
   if (S.kind === 'heal') return `heals ${Math.round(Math.min(.8, S.pow * p) * 100)}% HP`;
   if (S.kind === 'purge') return `clears the arena + ${Math.round(S.pow * p)} damage`;
   return '';
@@ -161,27 +173,11 @@ const PRICE_R = [0, 300, 900, 2500, 6000, 12000, 0];
 const itemPrice = (kind, id) => kind === 'weapon' ? Math.round(PRICE_R[WEAPONS[id].r] * 1.15 / 10) * 10 : PRICE_R[SPELLS[id].r];
 const vialPrice = (w) => 500 + w * 350;
 const maxRarAt = (w, j = 1) => j > 1 ? 5 : w <= 2 ? 2 : w <= 4 ? 3 : w <= 8 ? 4 : 5;
-// one merchant per chapter, always in the middle of the road
-const MERCHANTS = [
-  { name: 'Odran the Hollow Peddler', line: 'Souls for wares, wares for souls. That is the only law left, friend.' },
-  { name: 'Marrow Sister Ilka', line: 'The jungle grows glass now. I sell what it has not swallowed yet.' },
-  { name: 'Quill, Keeper of Lenses', line: 'I trade in things the Watcher looked at too long. Mind your eyes.' },
-  { name: 'Brother Cask', line: 'Candles, prayers, the odd blade. The moths may not have them.' },
-  { name: 'Hessa Goldtooth', line: 'Coin is worthless down here. Souls, though... souls I can spend.' },
-  { name: 'Drowned Merchant Vell', line: 'Everything here washed ashore. Some of it is still wet.' },
-  { name: 'Ashur\'s Last Servant', line: 'My king stole the sun. I only stole a few of his things.' },
-  { name: 'Tuner Ebb', line: 'Every note here is flat. My prices, sadly, are not.' },
-  { name: 'Lantern-Widow Sae', line: 'My husband kept the gates. Now I keep what was behind them.' },
-  { name: 'Grandmother Rook', line: 'The storm hatched these. I only collected them.' },
-  { name: 'Deserter Halm', line: 'I left the king\'s army with everything I could carry. Buy some of it.' },
-  { name: 'Silk-Bound Tally', line: 'The queen took the silk. She left me these.' },
-  { name: 'Furrier Oskel', line: 'The wolf king hunts by sound. Buy quietly.' },
-  { name: 'The Unbound Archivist', line: 'Last shop before the end, Risen. Spend it all. Where you go, souls are useless.' },
-];
+// one merchant per chapter (the Salt Peddler, see lore.js), always in the middle of the road
 function makeStock(w, j = 1) {
   const top = maxRarAt(w, j), have = (k, id) => run.inv[k === 'weapon' ? 'weapons' : 'spells'].includes(id);
   const rw = (r) => (r > top ? 0 : r === top ? 3 : r === top - 1 ? 4 : 1.5);
-  const pool = (L, k) => Object.values(L).filter((x) => !x.mythic && rw(x.r) > 0 && !have(k, x.id));
+  const pool = (L, k) => Object.values(L).filter((x) => !x.mythic && !x.start && rw(x.r) > 0 && !have(k, x.id));
   const take = (list, n, k) => { const out = []; let src = list.slice(); for (let i = 0; i < n && src.length; i++) { const it = weighted(src, (x) => rw(x.r)); out.push({ kind: k, id: it.id, price: itemPrice(k, it.id), sold: false }); src = src.filter((x) => x !== it); } return out; };
   const items = take(pool(SPELLS, 'spell'), 4, 'spell').concat(take(pool(WEAPONS, 'weapon'), 2, 'weapon'));
   if (run.vialMax < VIAL_MAX) items.push({ kind: 'vial', id: 'vial', price: vialPrice(w), sold: false });
@@ -192,10 +188,10 @@ function makeStock(w, j = 1) {
 // the expected character in chapter w: level, damage of one normal-speed hit, HP
 const expLevel = (w) => 1 + (w - 1) * 6.5;
 // expected damage of one normal-speed hit with the gear and stats a player usually has by then (checked against the weapon table)
-const EXP_AR = [68, 82, 100, 120, 142, 165, 190, 215, 240, 265, 292, 320, 350, 380];
+const EXP_AR = [51, 62, 75, 90, 107, 124, 143, 161, 180, 199, 219, 240, 263, 285];
 const expAR = (w) => EXP_AR[clamp(Math.round(w), 1, 14) - 1];
 const expHP = (w) => hpFor(10 + 1.9 * (w - 1));
-function chapterBudget(w) { let s = 0; for (let L = Math.floor(expLevel(w)); L < Math.floor(expLevel(w + 1)); L++) s += levelCost(L); return s * 1.45; }
+function chapterBudget(w) { let s = 0; for (let L = Math.floor(expLevel(w)); L < Math.floor(expLevel(w + 1)); L++) s += levelCostRaw(L); return s * 1.45; }
 const K_SOULS = [1, 1.1, 1.25, 1.45, 2.3];
 function soulsFor(w, k, j = 1, secret = false) {
   const b = chapterBudget(Math.min(w, 14)) / 7.1 * (1 + .6 * (j - 1));
@@ -209,41 +205,143 @@ function bossDamage(w, k, j = 1, secret = false) {
 // ---------------------------------------------------------------- the character's derived numbers
 function charStats(c) {
   const s = c.stats, W = WEAPONS[c.eq.weapon] || WEAPONS[START_WEAPON], A = weaponAR(W.id, s);
+  const sh = c.eq.shield && SHIELDS[c.eq.shield];
   return { level: charLevel(s), maxHP: hpFor(s.vig), maxFP: fpFor(s.mnd), slots: slotsFor(s.mnd), ar: A.ar, lacking: A.lacking,
-    wInt: WCLASS[W.cls].speed * endInterval(s.end), iframes: endIframes(s.end), weapon: W };
+    wInt: WCLASS[W.cls].speed * endInterval(s.end), iframes: endIframes(s.end), weapon: W, shield: sh || null, blocks: sh ? sh.blocks : 0 };
 }
-function newCharacter() {
-  return { stats: Object.assign({}, BASE_STATS), souls: 0, vials: VIAL_START, vialMax: VIAL_START,
-    inv: { weapons: [START_WEAPON], spells: [] }, eq: { weapon: START_WEAPON, spells: [] } };
+// the three classes a new character can begin as
+const CLASSES = {
+  knight: { name: 'Knight', stats: { vig: 15, end: 12, str: 13, dex: 12 }, weapon: 'knightsword', shield: 'knightshield', spells: [],
+    desc: 'Sturdy and steady. Starts with a sword and a shield that blocks one hit in every fight.' },
+  thief: { name: 'Thief', stats: { dex: 16, end: 13, str: 12, fai: 13 }, weapon: 'banditknife', shield: null, spells: [],
+    desc: 'Quick hands, cruel blade. The knife is weak, but every sixth hit makes the foe bleed for 15% of its health.' },
+  sorcerer: { name: 'Sorcerer', stats: { fai: 15, int: 15, mnd: 13 }, weapon: 'gravedagger', shield: null, spells: ['smallfire'],
+    desc: 'Frail, but carries fire. Small Fireball takes 35% of a foe\'s health and burns it for 10% more.' },
+};
+function newCharacter(cls = 'knight') {
+  const K = CLASSES[cls] || CLASSES.knight, stats = Object.assign({}, BASE_STATS, K.stats);
+  return { cls, stats, souls: 0, vials: VIAL_START, vialMax: VIAL_START,
+    inv: { weapons: [K.weapon], spells: K.spells.slice(), shields: K.shield ? [K.shield] : [] }, eq: { weapon: K.weapon, spells: K.spells.slice(), shield: K.shield } };
 }
 
 // ---------------------------------------------------------------- item art (canvas)
-// a weapon, pointing up, centred on (x, y), L long
+// a weapon, pointing up, centred on (x, y), L long. Drawn like worn steel: dark flats, a bright bevel
+// along the ridge, a fuller, a wrapped grip and a little wear. Units: the weapon is 24 long.
+const wSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; };
 function drawWeapon(c, id, x, y, L, ang = 0, o = {}) {
-  const W = WEAPONS[id] || WEAPONS[START_WEAPON], C = ITEM_LOOK[W.look] || ITEM_LOOK.steel, u = L / 24;
+  const W = WEAPONS[id] || WEAPONS[START_WEAPON], C = ITEM_LOOK[W.look] || ITEM_LOOK.steel, u = L / 24, rnd = wSeed(W.id);
   c.save(); c.translate(x, y); c.rotate(ang); c.scale(u, u); c.lineJoin = 'round'; c.lineCap = 'round';
-  const ink = o.ink || 'rgba(8,6,5,.9)'; c.lineWidth = o.lw != null ? o.lw : .55; c.strokeStyle = ink;
-  if (o.glow) { c.shadowColor = o.glow; c.shadowBlur = o.blur || 6; }
-  const blade = (pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); const g = c.createLinearGradient(-2, 0, 2, 0); g.addColorStop(0, C.blade); g.addColorStop(.5, C.edge); g.addColorStop(1, C.blade); c.fillStyle = g; c.fill(); c.stroke(); };
-  const rod = (x0, y0, x1, y1, w, col) => { c.save(); c.shadowBlur = 0; c.strokeStyle = ink; c.lineWidth = w + 1.1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.restore(); };
-  const guard = (w, h, yy) => { c.fillStyle = C.metal; c.beginPath(); c.rect(-w / 2, yy, w, h); c.fill(); c.stroke(); };
-  const pommel = (yy, r) => { c.fillStyle = C.metal; c.beginPath(); c.arc(0, yy, r, 0, TAU); c.fill(); c.stroke(); };
+  const ink = o.ink || 'rgba(6,5,4,.95)', lw = o.lw != null ? o.lw : .42;
+  const glow = () => { if (o.glow) { c.shadowColor = o.glow; c.shadowBlur = (o.blur || 6) / u; } };
+  const flat = () => { c.shadowBlur = 0; c.shadowColor = 'transparent'; };
+  const poly = (pts) => () => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
+  const steel = (x0, x1) => { const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, shade(C.blade, -.5)); g.addColorStop(.36, C.blade); g.addColorStop(.49, C.edge); g.addColorStop(.55, shade(C.blade, -.12)); g.addColorStop(1, shade(C.blade, -.62)); return g; };
+  const metal = (y0, y1) => { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, shade(C.metal, .4)); g.addColorStop(.5, C.metal); g.addColorStop(1, shade(C.metal, -.5)); return g; };
+  // a blade: steel fill, the shaded flat, the fuller, wear, then the outline and a thin bright edge
+  const blade = (shape, x0, x1, fuller, edge) => {
+    glow(); shape(); c.fillStyle = steel(x0, x1); c.fill(); flat();
+    c.save(); shape(); c.clip();
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(.05, -40, 40, 80);
+    if (fuller) { c.strokeStyle = 'rgba(12,10,8,.5)'; c.lineWidth = fuller[2]; c.beginPath(); c.moveTo(fuller[3] || 0, fuller[0]); c.lineTo(0, fuller[1]); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = fuller[2] * .3; c.beginPath(); c.moveTo((fuller[3] || 0) - fuller[2] * .4, fuller[0]); c.lineTo(-fuller[2] * .4, fuller[1]); c.stroke(); }
+    if (W.look === 'rust' || W.look === 'dark' || W.look === 'blood') {
+      for (let i = 0; i < 16; i++) { const px = x0 + rnd() * (x1 - x0), py = -15 + rnd() * 19, r = .2 + rnd() * .5;
+        c.fillStyle = W.look === 'rust' ? `rgba(${(80 + rnd() * 50) | 0},${(38 + rnd() * 22) | 0},18,${(.3 + rnd() * .4).toFixed(2)})` : W.look === 'blood' ? `rgba(110,10,16,${(.25 + rnd() * .35).toFixed(2)})` : `rgba(0,0,0,${(.15 + rnd() * .25).toFixed(2)})`;
+        c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill(); }
+    }
+    for (let i = 0; i < 3; i++) { c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = .12; const yy = -12 + rnd() * 14; c.beginPath(); c.moveTo(x0, yy); c.lineTo(x1, yy - .8 - rnd()); c.stroke(); }
+    c.restore();
+    shape(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+    if (edge) { c.strokeStyle = C.edge; c.globalAlpha = .55; c.lineWidth = .16; c.beginPath(); edge(); c.stroke(); c.globalAlpha = 1; }
+  };
+  const part = (shape, fill) => { flat(); shape(); c.fillStyle = fill; c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke(); };
+  const guard = (pts) => { const ys = pts.map((p) => p[1]); part(poly(pts), metal(Math.min(...ys), Math.max(...ys))); };
+  const grip = (y0, y1, w, wrap = 'spiral') => {
+    part(() => { c.beginPath(); c.rect(-w / 2, y0, w, y1 - y0); }, (() => { const g = c.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, shade(C.grip, .3)); g.addColorStop(1, shade(C.grip, -.5)); return g; })());
+    c.save(); c.beginPath(); c.rect(-w / 2, y0, w, y1 - y0); c.clip(); c.lineWidth = .2;
+    for (let yy = y0 + .3; yy < y1 + .5; yy += .7) {
+      c.strokeStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.moveTo(-w / 2, yy); c.lineTo(w / 2, yy - .45); c.stroke();
+      if (wrap === 'diamond') { c.beginPath(); c.moveTo(-w / 2, yy - .45); c.lineTo(w / 2, yy); c.stroke(); }
+      c.strokeStyle = 'rgba(255,230,190,.1)'; c.beginPath(); c.moveTo(-w / 2, yy + .18); c.lineTo(w / 2, yy - .27); c.stroke();
+    }
+    c.restore();
+  };
+  const pommel = (yy, r) => { flat(); const g = c.createRadialGradient(-r * .35, yy - r * .4, r * .1, 0, yy, r); g.addColorStop(0, shade(C.metal, .6)); g.addColorStop(1, shade(C.metal, -.45)); c.fillStyle = g; c.beginPath(); c.arc(0, yy, r, 0, TAU); c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke(); };
+  const band = (yy, w, h) => part(() => { c.beginPath(); c.rect(-w / 2, yy, w, h); }, metal(yy, yy + h));
+  const shaft = (y0, y1, w, col) => {
+    part(() => { c.beginPath(); c.rect(-w / 2, y0, w, y1 - y0); }, (() => { const g = c.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, shade(col, .3)); g.addColorStop(.6, col); g.addColorStop(1, shade(col, -.5)); return g; })());
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = .12;
+    for (let i = 0; i < 3; i++) { const xx = -w / 4 + i * w / 4 + (rnd() - .5) * .15; c.beginPath(); c.moveTo(xx, y0 + .6); c.quadraticCurveTo(xx + .15, (y0 + y1) / 2, xx, y1 - .6); c.stroke(); }
+  };
+  const rivet = (rx, ry, r = .32) => { c.fillStyle = shade(C.metal, .55); c.beginPath(); c.arc(rx, ry, r, 0, TAU); c.fill(); c.strokeStyle = ink; c.lineWidth = .12; c.stroke(); };
   switch (W.cls) {
-    case 'dagger': blade([[0, -6], [1.3, -3.5], [1, 3], [-1, 3], [-1.3, -3.5]]); guard(4.2, 1, 3); rod(0, 4.2, 0, 7.6, 1.3, C.grip); pommel(8.2, .9); break;
-    case 'straight': blade([[0, -12], [1.25, -10], [1.15, 4], [-1.15, 4], [-1.25, -10]]); c.strokeStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(0, -10); c.lineTo(0, 3.5); c.stroke(); c.strokeStyle = ink; guard(6.4, 1.1, 4); rod(0, 5.3, 0, 9.6, 1.4, C.grip); pommel(10.4, 1.1); break;
-    case 'curved': c.beginPath(); c.moveTo(-1, 4); c.quadraticCurveTo(-1.6, -4, 2.6, -11); c.quadraticCurveTo(2.2, -3, 1.1, 4); c.closePath(); { const g = c.createLinearGradient(-2, 0, 3, 0); g.addColorStop(0, C.blade); g.addColorStop(.6, C.edge); g.addColorStop(1, C.blade); c.fillStyle = g; } c.fill(); c.stroke(); guard(4.8, 1, 4); rod(0, 5.2, -.4, 9.4, 1.3, C.grip); pommel(10, .9); break;
-    case 'katana': c.beginPath(); c.moveTo(-.7, 4); c.quadraticCurveTo(-.9, -6, 1.6, -13); c.quadraticCurveTo(1, -6, .8, 4); c.closePath(); { const g = c.createLinearGradient(-1, 0, 2, 0); g.addColorStop(0, C.edge); g.addColorStop(1, C.blade); c.fillStyle = g; } c.fill(); c.stroke(); c.fillStyle = C.metal; c.beginPath(); c.ellipse(0, 4.4, 2, .7, 0, 0, TAU); c.fill(); c.stroke(); rod(0, 5.2, 0, 10.4, 1.3, C.grip); c.strokeStyle = 'rgba(220,200,170,.5)'; c.lineWidth = .3; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-.6, 5.8 + k * 1.1); c.lineTo(.6, 6.3 + k * 1.1); c.stroke(); } break;
-    case 'thrust': blade([[0, -14], [.55, -11], [.55, 3.5], [-.55, 3.5], [-.55, -11]]); c.fillStyle = C.metal; c.beginPath(); c.arc(0, 4.4, 1.9, Math.PI, 0); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.arc(1.6, 6.4, 1.8, -Math.PI / 2, Math.PI / 2); c.strokeStyle = C.metal; c.lineWidth = .5; c.stroke(); c.strokeStyle = ink; rod(0, 4.6, 0, 9.4, 1.2, C.grip); pommel(10, .9); break;
-    case 'spear': rod(0, -6, 0, 12, 1.2, '#5a4030'); blade([[0, -13], [1.5, -9], [.5, -5.5], [-.5, -5.5], [-1.5, -9]]); c.fillStyle = C.metal; c.fillRect(-.8, -6, 1.6, 1.2); c.strokeRect(-.8, -6, 1.6, 1.2); break;
-    case 'axe': rod(0, -9, 0, 11, 1.4, '#4a3426'); c.beginPath(); c.moveTo(.6, -9); c.quadraticCurveTo(6.4, -9.5, 6.6, -3.5); c.quadraticCurveTo(4, -5.2, .6, -4.6); c.closePath(); { const g = c.createLinearGradient(0, 0, 7, 0); g.addColorStop(0, C.blade); g.addColorStop(1, C.edge); c.fillStyle = g; } c.fill(); c.stroke(); break;
-    case 'hammer': rod(0, -6, 0, 11, 1.4, '#4a3426'); c.fillStyle = C.blade; c.beginPath(); c.rect(-3.4, -10, 6.8, 4.4); c.fill(); c.stroke(); c.fillStyle = C.metal; c.fillRect(-3.4, -8.3, 6.8, .9); c.strokeRect(-3.4, -8.3, 6.8, .9); break;
-    case 'great': blade([[0, -13], [2.2, -10.5], [2, 3.4], [-2, 3.4], [-2.2, -10.5]]); c.strokeStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(0, -10.5); c.lineTo(0, 2.6); c.stroke(); c.strokeStyle = ink; guard(8.4, 1.4, 3.4); rod(0, 5, 0, 10.4, 1.6, C.grip); pommel(11.2, 1.3); break;
-    case 'ghammer': rod(0, -5, 0, 12, 1.6, '#3a2a20'); c.fillStyle = C.blade; c.beginPath(); c.moveTo(-5.4, -12); c.lineTo(5.4, -12); c.lineTo(4.6, -5); c.lineTo(-4.6, -5); c.closePath(); c.fill(); c.stroke(); c.fillStyle = C.metal; c.fillRect(-5, -9.2, 10, 1.1); c.strokeRect(-5, -9.2, 10, 1.1); break;
+    case 'dagger':
+      blade(poly([[0, -7.6], [1.15, -4.8], [1.35, -1.2], [1.05, 2.6], [-1.05, 2.6], [-1.35, -1.2], [-1.15, -4.8]]), -1.4, 1.4, [-4.6, 2, .38], () => { c.moveTo(-1.15, -4.8); c.lineTo(-1.35, -1.2); c.lineTo(-1.05, 2.4); });
+      guard([[-2.7, 2.5], [2.7, 2.5], [2.3, 3.5], [-2.3, 3.5]]); grip(3.5, 7.4, 1.15); pommel(8, .8); break;
+    case 'straight':
+      blade(poly([[0, -13.2], [1.15, -10.8], [1.2, 3.3], [-1.2, 3.3], [-1.15, -10.8]]), -1.25, 1.25, [-9.8, 2.7, .5], () => { c.moveTo(-1.15, -10.8); c.lineTo(-1.2, 3.1); });
+      guard([[-3.9, 3.2], [3.9, 3.2], [4.2, 3.7], [3.5, 4.5], [-3.5, 4.5], [-4.2, 3.7]]); rivet(0, 3.85); grip(4.5, 9.4, 1.25); pommel(10.15, 1.05); break;
+    case 'great':
+      blade(poly([[0, -14.4], [2.1, -11.6], [2.15, 2.9], [-2.15, 2.9], [-2.1, -11.6]]), -2.2, 2.2, [-11, 2.3, .85], () => { c.moveTo(-2.1, -11.6); c.lineTo(-2.15, 2.7); });
+      band(2.2, 4.6, .8); guard([[-5.6, 3], [5.6, 3], [6.1, 3.6], [5.5, 4.4], [-5.5, 4.4], [-6.1, 3.6]]); rivet(-3, 3.7); rivet(3, 3.7); grip(4.4, 10.6, 1.45); pommel(11.4, 1.25); break;
+    case 'curved': {
+      const sh = () => { c.beginPath(); c.moveTo(-1.1, 3.3); c.quadraticCurveTo(-2, -4.2, 3, -11.8); c.quadraticCurveTo(2.3, -3.6, 1.2, 3.3); c.closePath(); };
+      blade(sh, -1.9, 3, null, () => { c.moveTo(-1.05, 3); c.quadraticCurveTo(-1.95, -4.2, 3, -11.8); });
+      guard([[-2.5, 3.2], [2.5, 3.2], [2.2, 4.2], [-2.2, 4.2]]); grip(4.2, 8.8, 1.15); pommel(9.4, .85); break; }
+    case 'katana': {
+      const sh = () => { c.beginPath(); c.moveTo(-.75, 3.4); c.quadraticCurveTo(-1.05, -6.2, 1.95, -13.8); c.lineTo(1.35, -12.4); c.quadraticCurveTo(.55, -5.6, .8, 3.4); c.closePath(); };
+      blade(sh, -1.1, 2, null, () => { c.moveTo(-.72, 3); c.quadraticCurveTo(-1.02, -6.2, 1.95, -13.8); });
+      c.save(); sh(); c.clip(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = .14; c.beginPath(); c.moveTo(-.4, 3);
+      for (let k = 0; k <= 10; k++) { const yy = 3 - k * 1.55, xx = -.42 + Math.pow(k / 10, 2) * 2.1 + Math.sin(k * 2.3) * .1; c.lineTo(xx, yy); } c.stroke(); c.restore();
+      flat(); c.fillStyle = metal(3.6, 4.6); c.beginPath(); c.ellipse(0, 4.1, 2.1, .62, 0, 0, TAU); c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+      grip(4.7, 10.6, 1.2, 'diamond'); band(10.6, 1.3, .6); break; }
+    case 'thrust':
+      blade(poly([[0, -15.2], [.52, -12.2], [.58, 3.1], [-.58, 3.1], [-.52, -12.2]]), -.6, .6, null, () => { c.moveTo(-.52, -12.2); c.lineTo(-.58, 3); });
+      flat(); c.fillStyle = metal(2.4, 4.6); c.beginPath(); c.arc(0, 4.3, 2.1, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+      c.strokeStyle = shade(C.metal, .1); c.lineWidth = .45; c.beginPath(); c.moveTo(1.9, 4.3); c.quadraticCurveTo(2.6, 7.4, .3, 9.4); c.stroke(); c.strokeStyle = ink; c.lineWidth = .14; c.stroke();
+      grip(4.4, 9.4, 1.05); pommel(10, .85); break;
+    case 'spear':
+      shaft(-6.2, 12, 1.1, '#5a4030');
+      blade(poly([[0, -14.6], [1.65, -10.2], [.55, -6.3], [-.55, -6.3], [-1.65, -10.2]]), -1.7, 1.7, [-12.4, -7.2, .28], () => { c.moveTo(0, -14.6); c.lineTo(-1.65, -10.2); c.lineTo(-.55, -6.3); });
+      band(-6.6, 1.55, 1.2); band(-2.2, 1.35, .45); band(11.3, 1.4, .8); break;
+    case 'axe': {
+      shaft(-10.4, 11.4, 1.35, '#4a3426');
+      const head = poly([[.55, -10.4], [3.4, -10.6], [6.2, -9.8], [7.3, -6.6], [6.9, -2.4], [4.7, -4], [2.5, -5.3], [.55, -5.3]]);
+      blade(head, .5, 7.4, null, () => { c.moveTo(6.2, -9.8); c.lineTo(7.3, -6.6); c.lineTo(6.9, -2.4); });
+      part(poly([[-.6, -9.2], [-2.6, -7.9], [-.6, -6.6]]), metal(-9.2, -6.6)); band(-10.9, 1.7, .9); rivet(0, -8.6); rivet(0, -6.4); break; }
+    case 'hammer':
+      shaft(-6, 11.2, 1.35, '#4a3426');
+      for (const sx of [-1, 1]) part(poly([[0, -12.6], [sx * 3.3, -9.2], [0, -5.8]]), metal(-12.6, -5.8));
+      blade(() => { c.beginPath(); c.ellipse(0, -9.2, 1.8, 3.3, 0, 0, TAU); }, -1.8, 1.8, null, null);
+      band(-6.2, 1.9, .9); rivet(0, -9.2, .45); break;
+    case 'ghammer':
+      shaft(-5, 12.2, 1.6, '#3a2a20');
+      blade(poly([[-5.4, -12.8], [5.4, -12.8], [5, -5.4], [-5, -5.4]]), -5.4, 5.4, null, () => { c.moveTo(-5.4, -12.8); c.lineTo(5.4, -12.8); });
+      band(-10.2, 10.2, 1.1); band(-7.6, 10, .9); for (const rx of [-4, -1.4, 1.4, 4]) rivet(rx, -9.65, .28); band(-5.6, 2.2, 1); break;
   }
   if (W.fx && o.fx !== false) { // a faint aura in the effect's colour
-    c.shadowBlur = 0; c.globalCompositeOperation = 'lighter'; c.fillStyle = WFX[W.fx].col; c.globalAlpha = .16;
-    c.beginPath(); c.ellipse(0, -4, 3.2, 10, 0, 0, TAU); c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    flat(); c.globalCompositeOperation = 'lighter'; c.fillStyle = WFX[W.fx].col; c.globalAlpha = .06;
+    c.beginPath(); c.ellipse(0, -4, 3.4, 10.5, 0, 0, TAU); c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
+  c.restore();
+}
+// a heater shield of oak and iron, centred on (x, y), S tall
+function drawShield(c, id, x, y, S) {
+  const u = S / 24; c.save(); c.translate(x, y); c.scale(u, u); c.lineJoin = 'round';
+  const body = () => { c.beginPath(); c.moveTo(-8.2, -10.4); c.quadraticCurveTo(0, -11.6, 8.2, -10.4); c.quadraticCurveTo(8.8, 2.4, 0, 11.6); c.quadraticCurveTo(-8.8, 2.4, -8.2, -10.4); c.closePath(); };
+  body(); let g = c.createLinearGradient(-8, -10, 8, 11); g.addColorStop(0, '#6a5240'); g.addColorStop(.55, '#3e2e22'); g.addColorStop(1, '#1e1610'); c.fillStyle = g; c.fill();
+  c.save(); body(); c.clip();
+  c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = .22; for (let xx = -6; xx <= 6; xx += 3) { c.beginPath(); c.moveTo(xx, -12); c.lineTo(xx, 12); c.stroke(); }
+  c.strokeStyle = 'rgba(255,220,170,.06)'; c.lineWidth = .5; for (let xx = -7.2; xx <= 6; xx += 3) { c.beginPath(); c.moveTo(xx, -12); c.lineTo(xx, 12); c.stroke(); }
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, -12, 10, 24);
+  const iron = (x0, y0, w, h) => { const q = c.createLinearGradient(x0, y0, x0 + w, y0 + h); q.addColorStop(0, '#8a8580'); q.addColorStop(.5, '#4a4642'); q.addColorStop(1, '#24211e'); c.fillStyle = q; c.fillRect(x0, y0, w, h); c.strokeStyle = 'rgba(6,5,4,.9)'; c.lineWidth = .3; c.strokeRect(x0, y0, w, h); };
+  iron(-1.1, -12, 2.2, 24); iron(-9, -4.6, 18, 2.2);
+  for (const [rx, ry] of [[0, -8], [0, 5], [0, 8.6], [-6, -3.5], [6, -3.5], [-3.4, -3.5], [3.4, -3.5]]) { c.fillStyle = '#b8b0a4'; c.beginPath(); c.arc(rx, ry, .38, 0, TAU); c.fill(); c.fillStyle = 'rgba(0,0,0,.5)'; c.beginPath(); c.arc(rx + .12, ry + .12, .2, 0, TAU); c.fill(); }
+  for (let i = 0; i < 9; i++) { c.strokeStyle = 'rgba(255,240,220,.18)'; c.lineWidth = .15; const sx = -6 + (i * 37 % 12), sy = -8 + (i * 53 % 17); c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 1.4, sy + .9); c.stroke(); }
+  c.restore();
+  body(); c.strokeStyle = '#2c2824'; c.lineWidth = 1.7; c.stroke(); c.strokeStyle = 'rgba(210,200,185,.4)'; c.lineWidth = .35; c.stroke();
+  c.strokeStyle = 'rgba(6,5,4,.95)'; c.lineWidth = .45; c.stroke();
+  const bg = c.createRadialGradient(-.8, -4.4, .2, 0, -3.5, 2.3); bg.addColorStop(0, '#d8d0c4'); bg.addColorStop(1, '#3a3632'); c.fillStyle = bg; c.beginPath(); c.arc(0, -3.5, 2.2, 0, TAU); c.fill(); c.strokeStyle = 'rgba(6,5,4,.95)'; c.lineWidth = .4; c.stroke();
   c.restore();
 }
 // a spell sigil: a dark disc, a ring in the school's colour and the spell's own mark

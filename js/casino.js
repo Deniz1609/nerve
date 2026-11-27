@@ -11,8 +11,8 @@ const TIER_NAME = ['No luck', 'Small prize', 'Good prize', 'Big prize', 'JACKPOT
 function casinoCost() { const C = run.casino; if (C.free > 0) return 0; return C.paid < PLAY_COST.length ? Math.round(soulsFor(run.world, 1, run.journey || 1) * PLAY_COST[C.paid] / 10) * 10 : null; }
 function payForPlay() {
   const C = run.casino, cost = casinoCost();
-  if (cost === null) { deny('The den is closing. No more plays.'); return false; }
-  if (run.souls < cost) { deny('Not enough souls for another play.'); return false; }
+  if (cost === null) { deny(tl('The den is closing. No more plays.')); return false; }
+  if (run.souls < cost) { deny(tl('Not enough souls for another play.')); return false; }
   if (C.free > 0) C.free--; else { run.souls -= cost; C.paid++; }
   return true;
 }
@@ -34,7 +34,7 @@ function grantPrize(tier) {
   else if (tier === 4) { item(5); cosmetic(); }
   return got;
 }
-const gotName = (g) => g.kind === 'souls' ? fmt(g.v) + ' souls' : g.kind === 'weapon' ? WEAPONS[g.id].name : g.kind === 'spell' ? SPELLS[g.id].name : g.kind === 'skins' ? SKINS[g.id].name + ' heart' : TRAILS[g.id].name + ' hit effect';
+const gotName = (g) => g.kind === 'souls' ? tl('{0} souls', fmt(g.v)) : g.kind === 'weapon' ? WEAPONS[g.id].name : g.kind === 'spell' ? SPELLS[g.id].name : g.kind === 'skins' ? tl('{0} heart', SKINS[g.id].name) : tl('{0} hit effect', TRAILS[g.id].name);
 function prizeHTML(got) {
   return got.map((g) => `<div class="cas-got">${itemArt(g.kind === 'souls' ? 'souls' : g.kind, g.id, 48)}<b>${gotName(g)}</b></div>`).join('');
 }
@@ -42,14 +42,14 @@ function casinoResultHTML(tier, got, extra = '') {
   const names = got.map(gotName).join(' + ');
   const col = tier === 0 ? 'var(--dim)' : tier === 4 ? 'var(--gold)' : 'var(--text)';
   const head = extra ? extra.trim() : TIER_NAME[tier];
-  return `<div style="color:${col}">${head}<small>${tier ? `${TIER_NAME[tier]}: ${names}` : 'Nothing this time.'}</small></div>`;
+  return `<div style="color:${col}">${head}<small>${tier ? `${TIER_NAME[tier]}: ${names}` : tl('Nothing this time.')}</small></div>`;
 }
 function casinoFooter(busy) {
-  const cost = casinoCost(), label = cost === null ? 'Closed' : cost === 0 ? 'Free play' : `Play <span class="pr">${fmt(cost)}</span>`;
-  return `<div class="row"><button class="btn ghost" data-a="casleave" ${busy ? 'disabled' : ''}>Leave</button>
+  const cost = casinoCost(), label = cost === null ? tl('Closed') : cost === 0 ? tl('Free play') : `${tl('Play')} <span class="pr">${fmt(cost)}</span>`;
+  return `<div class="row"><button class="btn ghost" data-a="casleave" ${busy ? 'disabled' : ''}>${tl('Leave')}</button>
     <button class="btn gold ${cost === null || (cost > 0 && run.souls < cost) || busy ? 'off' : ''}" data-a="casplay" id="casPlay">${label}</button></div>`;
 }
-function prizeTable(rows) { return `<div class="prizes">${rows.map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('')}</div>`; }
+function prizeTable(rows) { return `<div class="prizes">${rows.map(([a, b]) => `<span>${tl(a)}</span><b>${b ? tl(b) : ''}</b>`).join('')}</div>`; }
 
 // ---------------------------------------------------------------- screen
 let casBusy = false;
@@ -62,7 +62,7 @@ function showCasino() {
   else body = blackjackHTML();
   show(`<div class="screen cas-scr">
     ${topbar()}
-    <div class="sec-h"><span class="riso">${CASINO_GAMES[C.game]}</span><small>gambler's den</small></div>
+    <div class="sec-h"><span class="riso">${CASINO_GAMES[C.game]}</span><small>${tl('gambler’s den')}</small></div>
     ${body}
     <div id="casFoot">${casinoFooter(false)}</div>
   </div>`);
@@ -79,7 +79,7 @@ function slotsHTML() {
   return `<div class="cas-table slots-bg">
     ${prizeTable([['7 7 7', 'Legendary item + keepsake'], ['3 × heart/sword/goblin', 'Rare item'], ['3 × cherry/coin', 'Uncommon item'], ['Any pair', 'Souls or a common item']])}
     <div class="reels">${[0, 1, 2].map((i) => `<div class="reel"><div class="strip" id="strip${i}">${symHTML(SYMS[i])}</div></div>`).join('')}</div>
-    <div class="cas-result" id="casRes">Pull the lever!</div>
+    <div class="cas-result" id="casRes">${tl('Pull the lever!')}</div>
     <div class="reward" id="casRew"></div></div>`;
 }
 function slotsPlay() {
@@ -117,11 +117,11 @@ const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32,
 const numCol = (n) => n === 0 ? '#1f9a5a' : REDS.has(n) ? '#d81b3c' : '#1a1428';
 let rouBet = { type: 'red', n: 17 };
 function rouletteHTML() {
-  const bets = [['red', 'Red'], ['black', 'Black'], ['d1', '1–12'], ['d2', '13–24'], ['d3', '25–36'], ['num', 'Number']];
+  const bets = [['red', tl('Red')], ['black', tl('Black')], ['d1', '1–12'], ['d2', '13–24'], ['d3', '25–36'], ['num', tl('Number')]];
   return `<div class="cas-table roul-bg" style="justify-content:flex-start">
     ${prizeTable([['Red / Black (18 in 37)', 'Souls or a common item'], ['A dozen (12 in 37)', 'Uncommon item'], ['One number (1 in 37)', 'Legendary item + keepsake']])}
     <canvas class="wheel" id="wheel"></canvas>
-    <div class="cas-result" id="casRes">Pick a bet, then spin.</div>
+    <div class="cas-result" id="casRes">${tl('Pick a bet, then spin.')}</div>
     <div class="reward" id="casRew"></div>
     <div class="betgrid">${bets.map(([k, l]) => `<button class="btn small ${rouBet.type === k ? 'gold' : 'ghost'}" data-a="roubet" data-k="${k}">${l}${k === 'num' ? ' ' + rouBet.n : ''}</button>`).join('')}</div>
     ${rouBet.type === 'num' ? `<div class="numgrid">${Array.from({ length: 37 }, (_, n) => `<button style="background:${numCol(n)}" class="${rouBet.n === n ? 'on' : ''}" data-a="rounum" data-k="${n}">${n}</button>`).join('')}</div>` : ''}
@@ -153,7 +153,7 @@ function roulettePlay() {
   else if (b.type === 'num') win = n === b.n; else { const lo = { d1: 1, d2: 13, d3: 25 }[b.type]; win = n >= lo && n <= lo + 11; }
   if (win) tier = b.type === 'num' ? 4 : (b.type === 'red' || b.type === 'black') ? 1 : 2;
   const got = grantPrize(tier); saveRun();
-  casBusy = true; setFoot(true); $('#casRes').innerHTML = 'Spinning…'; $('#casRew').innerHTML = '';
+  casBusy = true; setFoot(true); $('#casRes').innerHTML = tl('Spinning…'); $('#casRew').innerHTML = '';
   const seg = TAU / WHEEL.length, endRot = -idx * seg + TAU * 5, dur = 3400, t0 = performance.now();
   let lastSeg = -1;
   const step = (now) => {
@@ -165,7 +165,7 @@ function roulettePlay() {
     else {
       casBusy = false;
       if (!$('#casRes')) return;
-      $('#casRes').innerHTML = casinoResultHTML(tier, got, `The ball lands on <span style="color:${n === 0 ? '#47f0bd' : REDS.has(n) ? '#ff6a7f' : '#f4ead5'}">${n}</span>`);
+      $('#casRes').innerHTML = casinoResultHTML(tier, got, tl('The ball lands on {0}', `<span style="color:${n === 0 ? '#47f0bd' : REDS.has(n) ? '#ff6a7f' : '#f4ead5'}">${n}</span>`));
       $('#casRew').innerHTML = prizeHTML(got);  
       tier === 4 ? Snd.jackpot() : tier ? Snd.win() : Snd.lose(); if (tier) buzz(tier * 15);
       refreshTopbar(); setFoot(false);
@@ -189,25 +189,25 @@ function blackjackHTML() {
   const dv = bj ? (bj.over ? handValue(bj.d) : '?') : '';
   return `<div class="cas-table">
     ${prizeTable([['Blackjack (21 in 2 cards)', 'Rare item'], ['Beat the dealer', 'Uncommon item'], ['Push (tie)', 'Souls or a common item'], ['Dealer draws to 17', '']])}
-    <div class="hand-lbl">Dealer<b>${dv}</b></div><div class="hand" id="dHand">${dealer}</div>
-    <div class="hand-lbl">You<b>${bj ? handValue(bj.p) : ''}</b></div><div class="hand" id="pHand">${player}</div>
-    <div class="cas-result" id="casRes">${bj && bj.over ? bj.msg : bj ? 'Hit or stand?' : 'Deal a hand.'}</div>
+    <div class="hand-lbl">${tl('Dealer')}<b>${dv}</b></div><div class="hand" id="dHand">${dealer}</div>
+    <div class="hand-lbl">${tl('You')}<b>${bj ? handValue(bj.p) : ''}</b></div><div class="hand" id="pHand">${player}</div>
+    <div class="cas-result" id="casRes">${bj && bj.over ? bj.msg : bj ? tl('Hit or stand?') : tl('Deal a hand.')}</div>
     <div class="reward" id="casRew">${bj && bj.over && bj.got ? prizeHTML(bj.got) : ''}</div></div>`;
 }
-function bjButtons() { return `<div class="row"><button class="btn ghost" data-a="bjhit">Hit</button><button class="btn gold" data-a="bjstand">Stand</button></div>`; }
+function bjButtons() { return `<div class="row"><button class="btn ghost" data-a="bjhit">${tl('Hit')}</button><button class="btn gold" data-a="bjstand">${tl('Stand')}</button></div>`; }
 function blackjackDeal() {
   const deck = shuffle(SUITS.flatMap((s) => RANKS.map((r) => r + s)));
   const bj = { deck, p: [deck.pop(), deck.pop()], d: [deck.pop(), deck.pop()], over: false, msg: '', got: null };
   run.casino.bj = bj;
   Snd.card();
-  if (handValue(bj.p) === 21) bjFinish(handValue(bj.d) === 21 ? 1 : 3, handValue(bj.d) === 21 ? 'Both have blackjack. Push.' : 'Blackjack!');
+  if (handValue(bj.p) === 21) bjFinish(handValue(bj.d) === 21 ? 1 : 3, handValue(bj.d) === 21 ? tl('Both have blackjack. Push.') : tl('Blackjack!'));
   else { saveRun(); rerenderBJ(); }
 }
 function bjHit() {
   const bj = run.casino.bj; if (!bj || bj.over) return;
   bj.p.push(bj.deck.pop()); Snd.card();
   const v = handValue(bj.p);
-  if (v > 21) bjFinish(0, `Bust with ${v}.`);
+  if (v > 21) bjFinish(0, tl('Bust with {0}.', v));
   else if (v === 21) bjStand();
   else { saveRun(); rerenderBJ(); }
 }
@@ -215,10 +215,10 @@ function bjStand() {
   const bj = run.casino.bj; if (!bj || bj.over) return;
   while (handValue(bj.d) < 17) bj.d.push(bj.deck.pop());
   const p = handValue(bj.p), d = handValue(bj.d);
-  if (d > 21) bjFinish(2, `Dealer busts with ${d}. You win!`);
-  else if (p > d) bjFinish(2, `${p} beats ${d}. You win!`);
-  else if (p === d) bjFinish(1, `Push at ${p}.`);
-  else bjFinish(0, `${d} beats ${p}.`);
+  if (d > 21) bjFinish(2, tl('Dealer busts with {0}. You win!', d));
+  else if (p > d) bjFinish(2, tl('{0} beats {1}. You win!', p, d));
+  else if (p === d) bjFinish(1, tl('Push at {0}.', p));
+  else bjFinish(0, tl('{0} beats {1}.', d, p));
 }
 function bjFinish(tier, msg) {
   const bj = run.casino.bj;

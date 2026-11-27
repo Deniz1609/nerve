@@ -26,18 +26,19 @@
       <div class="hud-mid" id="hMid"></div>
       <div class="hud-right"><div class="money" id="hMoney"></div><button class="pausebtn" id="hPause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button></div>
     </div>
-    <div id="bossbar"><div class="bn" id="bbName"></div><div class="hpbar" id="bbBar"><i class="lag" id="bbLag"></i><i class="hp" id="bbHp"></i></div></div>
+    <div id="bossbar"><div class="bn" id="bbName"></div><div class="hpbar" id="bbBar"><i class="lag" id="bbLag"></i><i class="hp" id="bbHp"></i></div><div class="buildbar" id="bbBuild"><i id="bbBuildFill"></i></div></div>
     <div id="score"><span class="cbox" id="sChips">0</span><span class="x">×</span><span class="mbox" id="sMult">1</span></div>
     <div id="perkrow"></div>
   </div>
   <div id="boxmsg"></div>
-  <div id="pausebar"><button class="btn ghost" data-a="settings">Settings</button><button class="btn ghost" data-a="abandon">Flee</button></div>
+  <div id="pausebar"><button class="btn ghost" data-a="settings" id="pbSet">Settings</button><button class="btn ghost" data-a="abandon" id="pbFlee">Flee</button></div>
   <div id="screen"></div>
   <div id="modal"></div>
   <div id="toast"></div>
 </div>
 <noscript>Heart Souls needs JavaScript to run.</noscript>
 <script src="js/core.js"></script>
+<script src="js/lang_de.js"></script>
 <script src="js/souls.js"></script>
 <script src="js/lore.js"></script>
 <script src="js/art.js"></script>

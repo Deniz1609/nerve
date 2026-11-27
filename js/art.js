@@ -490,7 +490,7 @@ function mapStatic(w, h, worldIdx, nodes, links, seed) {
   _mapCache.key = key; _mapCache.cv = cv; _mapCache.ry = ry; _mapCache.rw = rw;
   return cv;
 }
-const NODE_LABEL = { casino: "Gambler’s den", secret: "???" };
+const NODE_LABEL = { casino: 'Gambler’s den', secret: '???' };
 const MAP_BG = {};
 function mapBg(i) { if (!MAP_BG[i]) { const im = new Image(); im.decoding = 'async'; im.src = `art/bg/${String(i + 1).padStart(2, '0')}.webp`; MAP_BG[i] = im; } return MAP_BG[i]; }
 // the painting is shown whole (a square), centred; the leftover space shows a blurred, darkened copy
@@ -535,7 +535,7 @@ function drawBonfire(c, x, y, r, lit, t) {
 function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
   const t = state.t, tint = WORLDS[worldIdx].tint;
   const bd = mapBackdrop(w, h, worldIdx);
-  if (bd) c.drawImage(bd, 0, 0, w, h); else { c.fillStyle = '#0e0b09'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(230,220,203,.5)'; c.font = 'italic 13px Georgia,serif'; c.textAlign = 'center'; c.fillText('The road appears...', w / 2, h / 2); }
+  if (bd) c.drawImage(bd, 0, 0, w, h); else { c.fillStyle = '#0e0b09'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(230,220,203,.5)'; c.font = 'italic 13px Georgia,serif'; c.textAlign = 'center'; c.fillText(tl('The road appears...'), w / 2, h / 2); }
   c.fillStyle = 'rgba(8,6,5,.22)'; c.fillRect(0, 0, w, h); // a little darker, for the serious tone
   const nodeR = clamp(Math.min(w, h) * .05, 14, 23);
   c.lineCap = 'round'; c.lineJoin = 'round';
@@ -579,7 +579,7 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
     }
     if (n.type === 'level' && n.k === 5) { c.fillStyle = '#b8903a'; c.strokeStyle = '#0a0806'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(n.px - r * .5, n.py - r * .9); c.lineTo(n.px - r * .55, n.py - r * 1.35); c.lineTo(n.px - r * .25, n.py - r * 1.12); c.lineTo(n.px, n.py - r * 1.45); c.lineTo(n.px + r * .25, n.py - r * 1.12); c.lineTo(n.px + r * .55, n.py - r * 1.35); c.lineTo(n.px + r * .5, n.py - r * .9); c.closePath(); c.fill(); c.stroke(); }
     if (done && n.type === 'level') { c.strokeStyle = 'rgba(200,40,40,.85)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(n.px - r * .45, n.py - r * .45); c.lineTo(n.px + r * .45, n.py + r * .45); c.moveTo(n.px + r * .45, n.py - r * .45); c.lineTo(n.px - r * .45, n.py + r * .45); c.stroke(); }
-    const label = n.type === 'level' ? BOSSES[n.boss].name.replace(/^The /, '') : n.type === 'vault' ? RAR[n.rar] + ' prize' : n.type === 'fire' ? 'Bonfire' : n.type === 'merchant' ? 'Merchant' : NODE_LABEL[n.type] || '';
+    const label = n.type === 'level' ? BOSSES[n.boss].name.replace(/^The /, '') : n.type === 'vault' ? tl('{0} prize', RAR[n.rar]) : n.type === 'fire' ? tl('Bonfire') : n.type === 'merchant' ? tl('Merchant') : NODE_LABEL[n.type] ? tl(NODE_LABEL[n.type]) : '';
     if (label && (avail || sel || n.type === 'level' || n.type === 'fire' || n.type === 'merchant')) {
       c.font = '600 10px Georgia,"Palatino Linotype",serif'; const tw = c.measureText(label).width + 12, lx = clamp(n.px, tw / 2 + 2, w - tw / 2 - 2), ly = n.py + r + 10;
       c.fillStyle = sel ? 'rgba(217,171,76,.95)' : 'rgba(8,6,5,.82)'; c.beginPath(); c.roundRect(lx - tw / 2, ly - 7, tw, 14, 2); c.fill();
