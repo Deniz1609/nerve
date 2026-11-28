@@ -15,6 +15,7 @@ function toast(msg) { toastEl.innerHTML = msg; toastEl.classList.add('on'); clea
 function deny(msg) { Snd.deny(); buzz(20); toast(msg); }
 function leaveArena() {
   if (fireFx.active || $('#fireov')) closeFire(true);
+  if (typeof BF_VID !== 'undefined') BF_VID.pause();
   G.showArena = false; G.phase = 'idle'; hud.classList.remove('on'); pausebar.classList.remove('on');
   scr.style.pointerEvents = ''; boxCache = ''; boxmsg.innerHTML = ''; G.bgDim = 1; mapView.active = false;
 }
@@ -143,21 +144,46 @@ function drawMerchant(c, x, y, s, t) {
 // =====================================================================
 // title, save slots, classes
 // =====================================================================
-const TITLE_LEAF = '<svg class="leaf" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l1.6 3.4 2.6-1.2-.5 3.6 3.6-.9-1.6 3.4 3.3 1.4-3.5 1.8 1.1 2.2-3.2-.4.4 3.1-3.3-1.9L12 21.5l-.1-4.5-3.3 1.9.4-3.1-3.2.4 1.1-2.2-3.5-1.8 3.3-1.4-1.6-3.4 3.6.9-.5-3.6 2.6 1.2z"/><path class="stem" d="M12 17v5"/></svg>';
-const TITLE_VINE = '<svg class="vine" viewBox="0 0 120 150" aria-hidden="true"><path class="v" d="M30 146C10 120 8 92 26 70 42 50 40 30 22 18M26 70c18-6 30 2 34 16M22 18c10-8 24-8 30 2M40 40c14-14 34-14 46-4M86 36c10-10 22-8 28 0"/>'
-  + [[22, 18, -40], [52, 20, 30], [60, 86, 60], [86, 36, -20], [114, 36, 40], [12, 110, -70], [40, 40, 10]].map(([x, y, r]) => `<path class="lf" transform="translate(${x} ${y}) rotate(${r})" d="M0 0c4-6 12-7 16-4-2 6-10 9-16 4z"/>`).join('') + '</svg>';
+// raised, metal-looking icons for the title plates (gradients and a drop shadow give them depth)
+const DEFS = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const TITLE_ICON = {
+  sword: `<svg viewBox="0 0 48 48"><defs>${DEFS('tsB', [[0, '#f4f2ee'], [.45, '#a8a6a2'], [1, '#4a4844']])}${DEFS('tsG', [[0, '#f0d48a'], [.5, '#b8903a'], [1, '#5a4018']])}</defs>
+    <g transform="rotate(40 24 24)"><path d="M22.4 4 24 1.5 25.6 4v25h-3.2z" fill="url(#tsB)" stroke="#1a1612" stroke-width=".8"/><path d="M24 4v25" stroke="rgba(255,255,255,.55)" stroke-width=".7"/>
+    <rect x="16" y="29" width="16" height="3" rx="1.2" fill="url(#tsG)" stroke="#1a1208" stroke-width=".7"/><rect x="22.6" y="32" width="2.8" height="9" fill="#3a2414" stroke="#120a04" stroke-width=".6"/>
+    <circle cx="24" cy="43" r="2.6" fill="url(#tsG)" stroke="#1a1208" stroke-width=".7"/></g></svg>`,
+  helm: `<svg viewBox="0 0 48 48"><defs>${DEFS('thS', [[0, '#d8d6d0'], [.5, '#7a7872'], [1, '#2e2c28']])}${DEFS('thH', [[0, '#efe4c8'], [1, '#8a7a56']])}</defs>
+    <path d="M10 22C4 20 2 12 5 6c1 6 4 9 8 10z" fill="url(#thH)" stroke="#2a2016" stroke-width=".8"/><path d="M38 22c6-2 8-10 5-16-1 6-4 9-8 10z" fill="url(#thH)" stroke="#2a2016" stroke-width=".8"/>
+    <path d="M12 26c0-10 5-16 12-16s12 6 12 16v10l-4 6H16l-4-6z" fill="url(#thS)" stroke="#141210" stroke-width="1"/>
+    <path d="M24 10v32" stroke="#2a2824" stroke-width="1.6"/><path d="M15 27h7M26 27h7" stroke="#0a0908" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M17 33h3M17 36h3M28 33h3M28 36h3" stroke="#1a1816" stroke-width="1.2" stroke-linecap="round"/><path d="M15 16c3-3 6-4 9-4" stroke="rgba(255,255,255,.6)" stroke-width="1" fill="none"/></svg>`,
+  book: `<svg viewBox="0 0 48 48"><defs>${DEFS('tbP', [[0, '#f2e6c4'], [1, '#b8a072']])}${DEFS('tbC', [[0, '#7a3a1e'], [1, '#3a1608']])}</defs>
+    <path d="M3 14l21 3 21-3v24l-21 4-21-4z" fill="url(#tbC)" stroke="#1a0a04" stroke-width=".9"/>
+    <path d="M5 12c7-1 14 0 19 4v23c-5-3-12-4-19-3z" fill="url(#tbP)" stroke="#4a3a20" stroke-width=".7"/><path d="M43 12c-7-1-14 0-19 4v23c5-3 12-4 19-3z" fill="url(#tbP)" stroke="#4a3a20" stroke-width=".7"/>
+    <path d="M9 18c4-.4 8 .3 11 2M9 22c4-.4 8 .3 11 2M9 26c4-.4 8 .3 11 2M28 20c3-1.7 7-2.4 11-2M28 24c3-1.7 7-2.4 11-2M28 28c3-1.7 7-2.4 11-2" stroke="#6a5432" stroke-width=".9" fill="none"/>
+    <path d="M24 16v23" stroke="#2a1a0a" stroke-width="1"/></svg>`,
+  gear: `<svg viewBox="0 0 48 48"><defs><radialGradient id="tgG" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#f4d890"/><stop offset=".5" stop-color="#b08a3a"/><stop offset="1" stop-color="#4a3410"/></radialGradient></defs>
+    <path fill="url(#tgG)" stroke="#1a1206" stroke-width=".9" d="M21 3h6l1 5 4 1.7 4.2-3 4.2 4.2-3 4.2L39.1 19l5 1v6l-5 1-1.7 4 3 4.2-4.2 4.2-4.2-3-4 1.7-1 5h-6l-1-5-4-1.7-4.2 3-4.2-4.2 3-4.2L8.9 27l-5-1v-6l5-1 1.7-4-3-4.2 4.2-4.2 4.2 3L20 8z"/>
+    <circle cx="24" cy="23" r="7" fill="#1a140c" stroke="#5a4418" stroke-width="1.4"/><circle cx="24" cy="23" r="3" fill="#3a2c14"/></svg>`,
+};
+const TITLE_EMBER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5c-3.6 0-6.2-2.5-6.2-5.8 0-3.7 3.1-5.4 4.3-8.7.7 2.1.2 3.5-.4 4.8 1.7-.6 3.7-2.7 3.9-6.8 3.1 2.7 4.6 6.2 4.6 9.7 0 4.2-2.6 6.8-6.2 6.8z"/><path d="M12 18.5c-1.4 0-2.4-1-2.4-2.3 0-1.4 1.2-2.2 1.7-3.5.9 1.2 3.1 2 3.1 3.6 0 1.3-1 2.2-2.4 2.2z"/></svg>';
+const TITLE_RULE = '<svg class="ds-rule" viewBox="0 0 300 20" aria-hidden="true"><path d="M10 10H128M172 10H290" stroke="url(#trG)" stroke-width="1.2"/><defs><linearGradient id="trG"><stop offset="0" stop-color="#b8903a" stop-opacity="0"/><stop offset=".5" stop-color="#b8903a"/><stop offset="1" stop-color="#b8903a" stop-opacity="0"/></linearGradient></defs><path d="M150 1l3 7 7 2-7 2-3 7-3-7-7-2 7-2z" fill="#c8a050"/><circle cx="133" cy="10" r="1.6" fill="#b8903a"/><circle cx="167" cy="10" r="1.6" fill="#b8903a"/></svg>';
 function showTitle() {
   if (updateReady) { run = null; location.reload(); return; }
   leaveArena(); R = null; run = null; closeFire(); Snd.setArea(-1); Snd.setMusic('menu'); G.bgTint = null; closeModal();
-  const sv = lastSlot() != null;
-  const items = [sv && ['continue', tl('Continue')], ['slots', tl('New Game')], unlocks.rush && sv && ['rush', tl('Boss Rush')], ['lore', tl('Story')], ['settings', tl('Settings')]].filter(Boolean);
-  show(`<div class="screen title-scr">
+  const li = lastSlot(), sv = li != null ? loadSlot(li) : null;
+  const sub = sv ? `${CLASSES[sv.cls] ? CLASSES[sv.cls].name + ' · ' : ''}${tl('Level {0}', charLevel(sv.stats))} · ${tl('Chapter {0}', Math.min(sv.world, FINAL_WORLD))}` : '';
+  const plate = (a, ico, label, i) => `<button class="plate" data-a="${a}" style="--i:${i}"><span class="pl-ico">${TITLE_ICON[ico]}</span><span class="pl-sep"></span><span class="pl-lbl">${label}</span></button>`;
+  const grid = [['slots', 'sword', tl('New Game')], unlocks.rush && sv && ['rush', 'helm', tl('Boss Rush')], ['lore', 'book', tl('Story')], ['settings', 'gear', tl('Settings')]].filter(Boolean);
+  show(`<div class="screen title-scr ds">
     <video class="title-vid" src="art/hall.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
     <div class="title-shade"></div>
-    <div class="logo-wrap">${TITLE_VINE}<h1 class="logo" aria-label="Heart Souls"><span class="cap">H</span><span class="l1">eart</span><span class="l2">Souls</span></h1><p class="tagline">${tl('the fall of Kenem')}</p></div>
-    <nav class="menu">${items.map(([a, l], i) => `<button class="mbtn ${i === 0 ? 'first' : ''}" data-a="${a}" style="--i:${i}">${TITLE_LEAF}<span>${l}</span></button>`).join('')}</nav>
+    <div class="ds-logo"><h1 aria-label="Heart Souls"><span>Heart</span><i class="ds-ember">${TITLE_EMBER}</i><span>Souls</span></h1><p class="ds-tag">${tl('the fall of Kenem')}</p>${TITLE_RULE}</div>
+    <nav class="ds-menu">
+      ${sv ? `<button class="plate big" data-a="continue" style="--i:0"><span class="pl-ptr"></span><span class="pl-ico fire"><video src="art/bonfire.mp4" autoplay muted loop playsinline preload="auto"></video></span><span class="pl-sep"></span><span class="pl-txt"><b>${tl('Continue')}</b><small>${sub}</small></span><i class="pl-flag">${TITLE_EMBER}</i></button>` : ''}
+      <div class="ds-grid ${grid.length % 2 ? 'odd' : ''}">${grid.map(([a, ico, l], i) => plate(a, ico, l, i + 1)).join('')}</div>
+    </nav>
   </div>`);
-  const v = scr.querySelector('video'); if (v) { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  scr.querySelectorAll('video').forEach((v) => { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); });
 }
 // five slots: an empty one begins a new character, a filled one carries on with it
 function showSlots() {
@@ -217,15 +243,31 @@ function enterChapter(n) {
   run.world = n; run.map = makeWorldMap(n); run.done = [0]; run.walked = []; run.at = 0; run.lit = [0]; run.lastFire = 0; run.merch = null;
   run.top = Math.max(run.top || 1, n);
 }
+// text appears letter by letter with a little voice (a blip per letter); returns a function that finishes at once
+function typeOut(el, html, pitch, done) {
+  const parts = html.match(/<[^>]+>|&[a-z#0-9]+;|[\s\S]/gi) || [];
+  let k = 0, timer = null;
+  const finish = () => { clearInterval(timer); el.innerHTML = html; done && done(); };
+  timer = setInterval(() => {
+    if (!el.isConnected) { clearInterval(timer); return; }
+    let ch = parts[k++]; while (ch && ch[0] === '<') ch = parts[k++];
+    el.innerHTML = parts.slice(0, k).join('');
+    if (ch && /[\p{L}\p{N}]/u.test(ch) && k % 2) Snd.blip(pitch);
+    if (k >= parts.length) finish();
+  }, 30);
+  return finish;
+}
 // a few pages of story, one at a time
 function showPages(pages, done, last) {
   let i = 0;
   const render = () => {
     const P = pages[i], end = i === pages.length - 1;
-    sheetActs = [{ fn: () => { if (end) { closeModal(); done && done(); } else { i++; Snd.select(); render(); } } }];
+    let typing = null;
+    sheetActs = [{ fn: () => { if (typing) { typing(); return; } if (end) { closeModal(); done && done(); } else { i++; Snd.select(); render(); } } }];
     modal.innerHTML = `<div class="modal-bg center"><div class="dialog story"><div class="story-dots">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-      ${P.img ? `<img class="story-img" src="art/${P.img}.webp" alt="">` : ''}<h2 class="riso">${P.h}</h2><p>${P.p}</p><button class="btn" data-a="sheet" data-i="0">${end ? (last || tl('Continue')) : tl('Next')}</button></div></div>`;
+      ${P.img ? `<img class="story-img" src="art/${P.img}.webp" alt="">` : ''}<h2 class="riso">${P.h}</h2><p>${P.voice ? '' : P.p}</p><button class="btn" data-a="sheet" data-i="0">${end ? (last || tl('Continue')) : tl('Next')}</button></div></div>`;
     modal.classList.add('on');
+    if (P.voice) typing = typeOut(modal.querySelector('.story p'), P.p, P.voice, () => { typing = null; });
   };
   render();
 }
@@ -288,7 +330,14 @@ function mapGraph() {
   return { prev, front, back };
 }
 function availNodes() { return [...mapGraph().front]; }
-function canVisit(id) { if (id === run.at) return run.map.nodes[id].type === 'fire' || run.map.nodes[id].type === 'merchant'; const g = mapGraph(); return g.front.has(id) || g.back.has(id); }
+// a bonfire you walked away from is behind you for good (dying brings you back to the last one you rested at);
+// one beside the road can only be reached from the spot right next to it
+function canVisit(id, g) {
+  const n = run.map.nodes[id]; if (id === run.at) return n.type === 'fire' || n.type === 'merchant';
+  g = g || mapGraph();
+  if (n.type === 'fire') return g.front.has(id) && run.map.links.some((lk) => lk.a === run.at && lk.b === id);
+  return g.front.has(id) || g.back.has(id);
+}
 function pathTo(id) {
   const g = mapGraph(), steps = []; let cur = id;
   while (g.prev[cur]) { steps.unshift(g.prev[cur].e); cur = g.prev[cur].from; }
@@ -338,14 +387,15 @@ function layoutMap() {
 }
 // the painting always covers the screen where it can; where it is smaller it sits a little above the middle
 function clampView() {
-  const V = mapView, X = mapXf(V.w, V.h); V.z = clamp(V.z, 1, 3);
+  const V = mapView, X = mapXf(V.w, V.h); V.z = clamp(V.z, mapZoom0(), 3);
   const pw = X.S * V.z, px0 = X.ox * V.z, py0 = X.oy * V.z;
   V.ox = pw <= V.w ? (V.w - pw) / 2 - px0 : clamp(V.ox, V.w - pw - px0, -px0);
-  V.oy = pw <= V.h ? V.h * .46 - pw / 2 - py0 : clamp(V.oy, V.h - pw - py0, -py0);
+  const below = 110, above = 30; // a little room past the edges, painted as a soft continuation
+  V.oy = pw < V.h - 1 ? V.h * .46 - pw / 2 - py0 : clamp(V.oy, V.h - pw - py0 - below, -py0 + above);
 }
 // a tall phone shows the painting larger than its width allows: drag sideways to look around
-const mapZoom0 = () => clamp(mapView.h / mapView.w * .72, 1, 1.6);
-function focusMap(x, y) { const V = mapView; V.ox = V.w / 2 - x * V.z; V.oy = V.h * .46 - y * V.z; clampView(); }
+const mapZoom0 = () => { const V = mapView, X = mapXf(V.w, V.h); return clamp(Math.max(V.w, V.h) / X.S, 1, 3); };
+function focusMap(x, y) { const V = mapView; V.ox = V.w / 2 - x * V.z; V.oy = V.h * .42 - y * V.z; clampView(); }
 function zoomAt(sx, sy, nz) { const V = mapView, wx = (sx - V.ox) / V.z, wy = (sy - V.oy) / V.z; V.z = clamp(nz, 1, 3); V.ox = sx - wx * V.z; V.oy = sy - wy * V.z; clampView(); }
 function drawNpc(c, p, fresh, reach, sel, t) {
   const x = p.x, y = p.y, s = clamp(Math.min(mapView.w, mapView.h) * .03, 9, 13), P = NPCS[run.world - 1][p.i];
@@ -381,14 +431,15 @@ function drawMapFrame() {
     const i = Math.min(A.pts.length - 1, Math.floor(A.t * (A.pts.length - 1)));
     token = A.pts[i];
     if (Math.floor(A.t * 8) !== A.step) { A.step = Math.floor(A.t * 8); Snd.walk(); }
-    if (!V.drag && !V.pinch) { const tx = V.w / 2 - token.x * V.z; V.ox += (tx - V.ox) * .08; clampView(); }
+    if (!V.drag && !V.pinch) { V.ox += (V.w / 2 - token.x * V.z - V.ox) * .08; V.oy += (V.h * .42 - token.y * V.z - V.oy) * .08; clampView(); }
     if (A.t >= 1) { const fn = A.done; V.anim = null; fn(); return; }
   } else token = { x: nodes[run.at].px, y: nodes[run.at].py };
   const g = V.anim ? null : mapGraph();
   drawMapScene(c, V.w, V.h, run.world - 1, nodes, run.map.links, {
-    seed: run.map.seed, t: G.time, avail: g ? [...g.front] : [], back: g ? [...g.back] : [], done: new Set(run.done), sel: V.sel, at: run.at,
-    walked: new Set(run.walked), token, lit: new Set(run.lit || []), blood: run.blood && run.blood.w === run.world ? run.blood.node : null });
-  for (const p of V.npcs || []) drawNpc(c, p, !run.talked.includes(run.world + ':' + p.i), npcReached(p.i), V.sel === 'npc' + p.i, G.time);
+    seed: run.map.seed, t: G.time, avail: g ? [...g.front].filter((id) => canVisit(id, g)) : [], back: g ? [...g.back].filter((id) => canVisit(id, g)) : [], done: new Set(run.done), sel: V.sel, at: run.at,
+    walked: new Set(run.walked), token, lit: new Set(run.lit || []), blood: run.blood && run.blood.w === run.world ? run.blood.node : null, z: V.z });
+  const q = 1.15 / V.z;
+  for (const p of V.npcs || []) { c.save(); c.translate(p.x, p.y); c.scale(q, q); c.translate(-p.x, -p.y); drawNpc(c, p, !run.talked.includes(run.world + ':' + p.i), npcReached(p.i), V.sel === 'npc' + p.i, G.time); c.restore(); }
 }
 let updateReady = false;
 function applyUpdate() {
@@ -407,6 +458,7 @@ function showMap() {
   </div>`);
   mapView.cv = $('#mapcv'); mapView.w = 0; mapView.active = true; mapView.hold = false; mapView.anim = null; mapView.z = 1; mapView.ox = 0; mapView.oy = 0; mapView.ptrs.clear(); mapView.pinch = null; mapView.drag = null;
   layoutMap(); mapView.z = mapZoom0(); { const n = run.map.nodes[run.at]; focusMap(n.px, n.py); }
+  BF_VID.play().catch(() => {});
   const cv2 = mapView.cv;
   cv2.addEventListener('pointerdown', mapPtrDown); cv2.addEventListener('pointermove', mapPtrMove);
   cv2.addEventListener('pointerup', mapPtrUp); cv2.addEventListener('pointercancel', mapPtrUp);
@@ -443,7 +495,7 @@ function mapPtrUp(e) {
 }
 function onMapTap(sx, sy) {
   if (mapView.anim) return;
-  const V = mapView, x = (sx - V.ox) / V.z, y = (sy - V.oy) / V.z, reach = 40 / Math.sqrt(V.z);
+  const V = mapView, x = (sx - V.ox) / V.z, y = (sy - V.oy) / V.z, reach = 34 / V.z;
   let best = null, bd = reach;
   for (const p of V.npcs || []) { if (!npcReached(p.i)) continue; const d = Math.hypot(p.x - x, p.y - y + 6); if (d < bd) { bd = d; best = 'npc' + p.i; } }
   for (const n of run.map.nodes) { if (!canVisit(n.id)) continue; const d = Math.hypot(n.px - x, n.py - y); if (d < bd) { bd = d; best = n.id; } }
@@ -502,8 +554,8 @@ function talkTo(i) {
   if (!npcReached(i)) return deny(tl('Walk the road until you stand beside them.'));
   const P = NPCS[run.world - 1][i], key = run.world + ':' + i;
   if (!run.talked.includes(key)) { run.talked.push(key); saveRun(); }
-  Snd.talk(5, i === 0 ? .8 : 1.1);
-  showPages(P.pages.map((p) => ({ h: `${P.name}<small class="story-role">${P.role}</small>`, p, img: P.img })), () => renderNodePanel(), tl('Farewell'));
+  const voice = .8 + ((run.world * 7 + i * 3) % 6) * .09; // every person has a voice of their own
+  showPages(P.pages.map((p) => ({ h: `${P.name}<small class="story-role">${P.role}</small>`, p, img: P.img, voice })), () => renderNodePanel(), tl('Farewell'));
 }
 function walkTo(id, then) {
   if (id === run.at) { then(); return; }
@@ -616,6 +668,7 @@ function onLevelWon() {
   if (run.blood && run.blood.w === w && run.blood.node === cfg.node) { lines.push({ t: tl('Lost souls recovered'), v: run.blood.souls }); run.blood = null; }
   const total = lines.reduce((a, l) => a + l.v, 0);
   run.souls += total; run.st.levels++; run.st.bosses++;
+  if (run.best && cfg.boss) delete run.best[cfg.boss];
   markVisited(cfg.node);
   let drop = null;
   if (cfg.secret) { drop = rollDrop(5); unlock('skins', 'void'); }
@@ -682,6 +735,7 @@ function onDeath() {
   if (run.rush) { showEnd(false); return; }
   const cfg = R.cfg; run.st.deaths = (run.st.deaths || 0) + 1;
   const lostOld = run.blood && run.blood.souls, carried = run.souls;
+  if (R.boss && cfg.boss) { run.best = run.best || {}; const f = clamp(R.boss.hp / R.boss.max, 0, 1); run.best[cfg.boss] = Math.min(run.best[cfg.boss] == null ? 1 : run.best[cfg.boss], f); }
   run.blood = null;
   if (carried > 0 && !cfg.secret && cfg.node != null) run.blood = { w: run.world, node: cfg.node, souls: carried };
   if (cfg.secret) markVisited(cfg.node);
@@ -719,13 +773,28 @@ function onCatchEnd(ok) {
   else unlock(prize.kind, prize.id);
   saveRun(); showMap(); showGot(prize, r);
 }
+function applyItem(it) {
+  if (it.kind === 'spell' && !run.eq.spells.includes(it.id) && run.eq.spells.length >= stats.slots) { deny(tl('All {0} spell slots are full. Raise Mind for more, or forget a spell first.', stats.slots)); return false; }
+  setEquipped(it.kind, it.id, true); return true;
+}
 function showGot(item, r) {
-  if (item.kind === 'souls') { toast(tl('The prize held {0}.', soulsHTML(item.v))); return; }
-  const quick = ['tech', 'skins', 'trails'].includes(item.kind);
-  sheetActs = [{ fn: () => { closeModal(); } }, { fn: () => { setEquipped(item.kind, item.id, true); closeModal(); } }];
-  openModal(`<div class="dialog st-sheet got" style="--rc:${RHEX[r] || 'var(--gold)'}">${itemCard(item.kind, item.id, { got: true })}
-    ${quick ? `<div class="row"><button class="btn ghost" data-a="sheet" data-i="0">${tl('Later')}</button><button class="btn" data-a="sheet" data-i="1">${tl('Equip')}</button></div>` : `<p class="ic-foot">${tl('Added to your inventory. Equip it at a bonfire.')}</p><button class="btn" data-a="sheet" data-i="0">${tl('Onward')}</button>`}</div>`, true);
-  if (r >= 4 || item.kind === 'tech') Snd.jackpot(); else Snd.pack();
+  const col = RHEX[r] || '#d9ab4c', souls = item.kind === 'souls';
+  sheetActs = [{ fn: closeModal }, { fn: () => { if (applyItem(item)) closeModal(); } }];
+  openModal(`<div class="dialog reveal" style="--rc:${col}">
+    <div class="rv-stage"><i class="rv-ray"></i><span class="rv-dia"><i></i></span><i class="rv-flash"></i>
+      <div class="rv-item">${souls ? `<span class="rv-souls">${svg('soul', 1.4)}</span>` : itemArt(item.kind, item.id, 112)}</div></div>
+    <div class="rv-body">${souls ? `<div class="st-new" style="color:${col}">${tl('THE PRIZE HELD')}</div><h2 class="riso ic-name">${soulsHTML(item.v)}</h2>` : itemCard(item.kind, item.id, { got: true, noArt: true })}
+      ${souls ? `<button class="btn" data-a="sheet" data-i="0">${tl('Onward')}</button>`
+        : `<p class="rv-ask">${tl('Apply now?')}</p><div class="row"><button class="btn ghost" data-a="sheet" data-i="0">${tl('Later')}</button><button class="btn" data-a="sheet" data-i="1">${tl('Apply now')}</button></div>`}
+    </div></div>`, true);
+  const box = modal.querySelector('.reveal'), dia = box.querySelector('.rv-dia'), tint = dia.querySelector('i');
+  let f = 0;
+  const frameTo = (k) => { const p = `${(k % 4) * 33.333}% ${Math.floor(k / 4) * 33.333}%`; dia.style.backgroundPosition = p; tint.style.webkitMaskPosition = p; tint.style.maskPosition = p; };
+  frameTo(0);
+  const spin = setInterval(() => { if (!box.isConnected) { clearInterval(spin); return; } frameTo(++f % 16); }, 65);
+  Snd.charge(1.6);
+  setTimeout(() => { if (box.isConnected) { box.classList.add('tint'); Snd.select(); } }, 900);
+  setTimeout(() => { clearInterval(spin); if (!box.isConnected) return; box.classList.add('open'); buzz([20, 30, 60]); if (r >= 4 || item.kind === 'tech') Snd.jackpot(); else Snd.pack(); }, 1900);
 }
 
 // =====================================================================
@@ -740,7 +809,7 @@ function fxShort(W) {
 function itemCard(kind, key, o = {}) {
   const s = run ? run.stats : BASE_STATS, row = (k, v, cls = '') => `<div class="ic-row ${cls}"><span>${k}</span><b>${v}</b></div>`;
   const req = (r) => Object.keys(r || {}).map((k) => `<span class="${s[k] < r[k] ? 'r' : ''}">${STAT_INFO[k].short} ${r[k]}</span>`).join(' ') || '—';
-  let r = 0, name = '', type = '', rows = '', warn = '', lore = '', art = itemArt(kind, key, 84), what = '';
+  let r = 0, name = '', type = '', rows = '', warn = '', lore = '', art = o.noArt ? '' : itemArt(kind, key, 84), what = '';
   if (kind === 'weapon') { const W = WEAPONS[key], A = weaponAR(key, s); r = W.r; name = W.name; type = WCLASS[W.cls].name; what = tl('WEAPON');
     rows = row(tl('Damage'), A.ar) + row(tl('Speed'), speedWord(WCLASS[W.cls].speed)) + row(tl('Scaling'), Object.keys(W.sc).map((k) => `${STAT_INFO[k].short} ${W.sc[k]}`).join(' · ')) + row(tl('Requires'), req(W.req)) + (W.fx ? row(tl('Effect'), `<span style="color:${WFX[W.fx].col}">${fxShort(W)}</span>`) : '');
     if (A.lacking.length) warn = tl('Too weak to wield it properly: damage is almost halved.');
@@ -757,7 +826,7 @@ function itemCard(kind, key, o = {}) {
     lore = kind === 'skins' ? tl('Changes how your heart looks. Kept forever.') : tl('What bursts out of the foe when your weapon lands. Kept forever.'); }
   const col = r ? RHEX[r] : 'var(--gold)';
   return `${o.got ? `<div class="st-new" style="color:${col}">${tl('NEW {0}', what)}${r ? ' · ' + RAR[r].toUpperCase() : ''}</div>` : ''}
-    <div class="st-art">${art}</div><h2 class="riso ic-name">${o.unknown ? '???' : name}</h2>
+    ${art ? `<div class="st-art">${art}</div>` : ''}<h2 class="riso ic-name">${o.unknown ? '???' : name}</h2>
     <div class="ic-type">${type}${r ? ` · <span style="color:${col}">${RAR[r]}</span>` : ''}${o.tag ? ` · <span class="${o.on ? 'g' : ''}">${o.tag}</span>` : ''}</div>
     ${rows ? `<div class="ic-table">${rows}</div>` : ''}${warn ? `<p class="ic-warn">${warn}</p>` : ''}${lore ? `<p class="ic-lore">${lore}</p>` : ''}`;
 }
@@ -783,13 +852,11 @@ function openFire(id) {
   let ov = $('#fireov');
   if (!ov) {
     ov = document.createElement('div'); ov.id = 'fireov';
-    ov.innerHTML = '<div class="bf-bg"></div><div class="bf-glow"></div><canvas class="sparks"></canvas><div class="fire-panel"></div>';
-    app.appendChild(ov); fireFx.cv = ov.querySelector('canvas'); fireFx.parts = [];
+    ov.innerHTML = '<video class="bf-vid" src="art/bonfire.mp4" autoplay muted loop playsinline preload="auto"></video><div class="bf-shade"></div><div class="fire-panel"></div>';
+    app.appendChild(ov); fireFx.cv = null; fireFx.parts = [];
+    const v = ov.querySelector('video'); v.muted = true; const pv = v.play(); if (pv && pv.catch) pv.catch(() => {});
     requestAnimationFrame(() => ov.classList.add('on'));
   }
-  const P = fireScreenPos(); fireFx.x = P.x; fireFx.y = P.y;
-  const gl = ov.querySelector('.bf-glow'); gl.style.left = P.x + 'px'; gl.style.top = P.y + 'px';
-  for (let i = 0; i < 14; i++) fireFx.parts.push(spark(true));
   fireFx.active = true; fireFx.boost = 1; mapView.hold = true;
   renderFire();
   if (!unlocks.fireTut) setTimeout(fireTutorial, 700);
@@ -832,8 +899,7 @@ function fireRest() {
   refreshStats();
   const from = run.hp, to = stats.maxHP, need = from < to;
   run.hp = to; run.vials = run.vialMax; saveRun(); Snd.rest(); buzz([20, 40, 20]);
-  fireFx.boost = 2.2; const gl = $('#fireov .bf-glow'); if (gl) { gl.classList.remove('flare'); void gl.offsetWidth; gl.classList.add('flare'); }
-  for (let i = 0; i < 40; i++) fireFx.parts.push(spark(true));
+  const gl = $('#fireov .bf-vid'); if (gl) { gl.classList.remove('flare'); void gl.offsetWidth; gl.classList.add('flare'); }
   const bar = $('#fireov .fire-hp .fill'), num = $('#fireov .fire-hp small');
   if (bar && need) {
     bar.style.transition = 'none'; bar.style.transform = `scaleX(${(from / to).toFixed(4)})`; void bar.offsetWidth;
@@ -905,7 +971,7 @@ function lvlConfirm() {
   run.souls -= cost; for (const k of STAT_KEYS) run.stats[k] += lvlAdd[k];
   refreshStats(); run.hp = Math.min(stats.maxHP, run.hp + Math.max(0, stats.maxHP - hp0));
   lvlAdd = Object.fromEntries(STAT_KEYS.map((k) => [k, 0])); saveRun(); Snd.levelup(); buzz([20, 30, 40]);
-  fireFx.boost = 1.8; for (let i = 0; i < 30; i++) fireFx.parts.push(spark(true));
+  { const gl = $('#fireov .bf-vid'); if (gl) { gl.classList.remove('flare'); void gl.offsetWidth; gl.classList.add('flare'); } }
   toast(tl('You feel stronger. {0}', `<b>${tl('Level {0}', charLevel(run.stats))}</b>`)); renderFire();
 }
 // ---- inventory
@@ -1255,7 +1321,7 @@ const A = {
   none: () => {},
 };
 app.addEventListener('click', (e) => {
-  if (e.target.classList && e.target.classList.contains('modal-bg')) { if (!modal.querySelector('.story,.prep')) closeModal(); return; }
+  if (e.target.classList && e.target.classList.contains('modal-bg')) { if (!modal.querySelector('.story,.prep,.reveal')) closeModal(); return; }
   const el = e.target.closest('[data-a]'); if (!el || !app.contains(el) || el.disabled) return;
   Snd.init();
   const a = el.dataset.a;

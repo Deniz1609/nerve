@@ -307,22 +307,57 @@ function bossPortrait(canvas, id, size = 66) {
   renderBoss(c, id, canvas.width / 2, canvas.height / 2 + size * .05 * dpr, size * .52 * dpr, { t: 0, hurt: 0, blink: false, angry: false, attack: 0, lx: 0, ly: .3, tint: 0 }, 1);
 }
 
-// ---------- prize gem: the reward of a minigame spot, coloured by rarity ----------
+// ---------- the prize of a trial: a black diamond (its colour shows only once it is won) ----------
 function drawPrize(c, x, y, s, rar, t) {
-  const col = RHEX[rar] || '#f4ead5';
-  c.save(); c.translate(x, y);
-  const g = c.createRadialGradient(0, 0, s * .2, 0, 0, s * 1.7); g.addColorStop(0, col + '70'); g.addColorStop(1, col + '00');
+  const im = artImg('ui/diamond'), f = Math.floor((t || 0) * 9) % 16;
+  c.save(); c.translate(x, y + Math.sin((t || 0) * 2.4) * s * .06);
+  const g = c.createRadialGradient(0, 0, s * .2, 0, 0, s * 1.7); g.addColorStop(0, 'rgba(150,170,220,.22)'); g.addColorStop(1, 'rgba(150,170,220,0)');
   c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * 1.7, 0, TAU); c.fill();
-  if (rar >= 4) { c.save(); c.rotate(t * .6); c.fillStyle = col + '30'; for (let i = 0; i < (rar === 5 ? 10 : 6); i++) { c.rotate(TAU / (rar === 5 ? 10 : 6)); c.beginPath(); c.moveTo(0, 0); c.lineTo(-s * .18, -s * 2); c.lineTo(s * .18, -s * 2); c.fill(); } c.restore(); }
-  c.translate(0, Math.sin(t * 2.4) * s * .06); c.rotate(Math.sin(t * 1.7) * .06);
-  const P = [[-1, -.25], [-.55, -.8], [.55, -.8], [1, -.25], [0, 1]];
-  c.beginPath(); P.forEach(([a, b], i) => (i ? c.lineTo(a * s, b * s) : c.moveTo(a * s, b * s))); c.closePath();
-  const gg = c.createLinearGradient(-s, -s, s, s); gg.addColorStop(0, '#ffffff'); gg.addColorStop(.35, col); gg.addColorStop(1, shade(col, -.35));
-  c.fillStyle = gg; c.fill(); c.lineJoin = 'round'; c.lineWidth = Math.max(1, s * .11); c.strokeStyle = INK; c.stroke();
-  c.lineWidth = Math.max(.6, s * .05); c.strokeStyle = 'rgba(10,7,18,.45)';
-  c.beginPath(); c.moveTo(-s, -.25 * s); c.lineTo(s, -.25 * s); c.moveTo(-.55 * s, -.8 * s); c.lineTo(-.3 * s, -.25 * s); c.lineTo(0, s); c.lineTo(.3 * s, -.25 * s); c.lineTo(.55 * s, -.8 * s); c.stroke();
-  const tw = (Math.sin(t * 4) + 1) / 2; c.fillStyle = 'rgba(255,255,255,' + (.5 + .5 * tw).toFixed(2) + ')';
-  c.beginPath(); c.moveTo(-.45 * s, -.62 * s); c.lineTo(-.38 * s, -.45 * s); c.lineTo(-.2 * s, -.4 * s); c.lineTo(-.38 * s, -.35 * s); c.lineTo(-.45 * s, -.18 * s); c.lineTo(-.52 * s, -.35 * s); c.lineTo(-.7 * s, -.4 * s); c.lineTo(-.52 * s, -.45 * s); c.closePath(); c.fill();
+  if (imgOk(im)) { const d = s * 2.5; c.drawImage(im, (f % 4) * 128, Math.floor(f / 4) * 128, 128, 128, -d / 2, -d / 2, d, d); }
+  else { c.fillStyle = '#16161c'; c.beginPath(); c.moveTo(-s, -.3 * s); c.lineTo(-.55 * s, -.8 * s); c.lineTo(.55 * s, -.8 * s); c.lineTo(s, -.3 * s); c.lineTo(0, s); c.closePath(); c.fill(); }
+  c.restore();
+}
+// a die of old bone, drawn in three dimensions (the gambler's den on the map)
+function drawDie(c, x, y, s, t) {
+  const h = s * .58, w = s * .86, b = Math.sin(t * 2) * s * .04;
+  c.save(); c.translate(x, y + b); c.lineJoin = 'round';
+  c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(0, h * 1.25, w * 1.05, h * .38, 0, 0, TAU); c.fill();
+  const faces = [
+    { o: [-w, -h * .55], u: [w, -h * .6], v: [w, h * .55], g: ['#f2e8cc', '#c8b286'], pips: [[.5, .5, '#7a1010']] },
+    { o: [-w, -h * .55], u: [w, h * .55], v: [0, h * 1.15], g: ['#a88a5a', '#6a5232'], pips: [[.3, .3], [.7, .7]] },
+    { o: [0, 0], u: [w, -h * .55], v: [0, h * 1.15], g: ['#d2bc8e', '#94784a'], pips: [[.25, .25], [.5, .5], [.75, .75]] },
+  ];
+  for (const F of faces) {
+    const [ox, oy] = F.o, [ux, uy] = F.u, [vx, vy] = F.v;
+    const gr = c.createLinearGradient(ox, oy, ox + ux + vx, oy + uy + vy); gr.addColorStop(0, F.g[0]); gr.addColorStop(1, F.g[1]);
+    c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + ux, oy + uy); c.lineTo(ox + ux + vx, oy + uy + vy); c.lineTo(ox + vx, oy + vy); c.closePath();
+    c.fillStyle = gr; c.fill(); c.strokeStyle = '#2a1e12'; c.lineWidth = s * .07; c.stroke();
+    for (const [pu, pv, col] of F.pips) {
+      c.save(); c.transform(ux, uy, vx, vy, ox, oy); c.fillStyle = col || '#24160e'; c.beginPath(); c.arc(pu, pv, .12, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,240,210,.35)'; c.beginPath(); c.arc(pu + .03, pv + .04, .05, 0, TAU); c.fill(); c.restore();
+    }
+  }
+  c.strokeStyle = 'rgba(255,248,225,.55)'; c.lineWidth = s * .04; c.beginPath(); c.moveTo(-w * .9, -h * .58); c.lineTo(0, -h * 1.12); c.stroke(); // a worn highlight on the top edge
+  c.restore();
+}
+// a bonfire on the map: the burning sword of the bonfire screen, framed (dim and still while unlit)
+const BF_VID = (() => {
+  const v = document.createElement('video'); v.src = 'art/bonfire.mp4'; v.muted = true; v.loop = true; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+  Object.assign(v.style, { position: 'fixed', left: '-2px', top: '-2px', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none' });
+  document.body.appendChild(v); return v;
+})();
+function drawBonfireIcon(c, x, y, r, lit, t) {
+  const live = lit && BF_VID.readyState >= 2 && !BF_VID.paused, still = artImg('ui/bonfire-still');
+  c.save();
+  if (lit) { const g = c.createRadialGradient(x, y, r * .3, x, y, r * 2.2); g.addColorStop(0, 'rgba(255,140,50,.42)'); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 2.2, 0, TAU); c.fill(); }
+  c.fillStyle = '#050302'; c.beginPath(); c.arc(x, y, r * 1.12, 0, TAU); c.fill();
+  c.save(); c.beginPath(); c.arc(x, y, r * 1.02, 0, TAU); c.clip();
+  if (live) c.drawImage(BF_VID, 40, 300, 460, 460, x - r * 1.15, y - r * 1.15, r * 2.3, r * 2.3);
+  else if (imgOk(still)) { c.globalAlpha = lit ? 1 : .55; c.drawImage(still, x - r * 1.15, y - r * 1.15, r * 2.3, r * 2.3); c.globalAlpha = 1; }
+  if (!lit) { c.fillStyle = 'rgba(8,6,10,.6)'; c.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); }
+  c.restore();
+  const rim = c.createLinearGradient(x, y - r, x, y + r); rim.addColorStop(0, lit ? '#e0b060' : '#8a7a62'); rim.addColorStop(1, lit ? '#6a4418' : '#3a3228');
+  c.strokeStyle = rim; c.lineWidth = Math.max(2, r * .14); c.beginPath(); c.arc(x, y, r * 1.06, 0, TAU); c.stroke();
   c.restore();
 }
 // ---------- critters (companions and wild animals) ----------
@@ -518,9 +553,13 @@ function mapBackdrop(w, h, worldIdx) {
   const k = 2, cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
   const c = cv.getContext('2d'); c.scale(k, k);
   const X = mapXf(w, h), C = Math.max(w, h);
-  c.filter = 'blur(16px) brightness(.45) saturate(1.2)'; c.drawImage(im, (w - C) / 2 - 20, (h - C) / 2 - 20, C + 40, C + 40); c.filter = 'none';
+  c.fillStyle = '#0a0806'; c.fillRect(0, 0, w, h);
   c.drawImage(im, X.ox, X.oy, X.S, X.S);
-  if (X.oy > 0) { for (const [y0, dir] of [[X.oy, 1], [X.oy + X.S, -1]]) { const g = c.createLinearGradient(0, y0, 0, y0 + dir * 26); g.addColorStop(0, 'rgba(6,4,12,.55)'); g.addColorStop(1, 'rgba(6,4,12,0)'); c.fillStyle = g; c.fillRect(0, Math.min(y0, y0 + dir * 26), w, 26); } }
+  const ext = X.S * .3, iw = im.naturalWidth, ih = im.naturalHeight;
+  c.save(); c.translate(0, X.oy + X.S); c.scale(1, -1); c.drawImage(im, 0, ih * (1 - .3), iw, ih * .3, X.ox, -ext, X.S, ext); c.restore();
+  c.save(); c.translate(0, X.oy); c.scale(1, -1); c.drawImage(im, 0, 0, iw, ih * .3, X.ox, 0, X.S, ext); c.restore();
+  for (const [y0, dir] of [[X.oy + X.S, 1], [X.oy, -1]]) { const g = c.createLinearGradient(0, y0, 0, y0 + dir * ext); g.addColorStop(0, 'rgba(8,6,5,0)'); g.addColorStop(1, 'rgba(8,6,5,.92)'); c.fillStyle = g; c.fillRect(0, Math.min(y0, y0 + dir * ext), w, ext); }
+  if (false) { for (const [y0, dir] of [[X.oy, 1], [X.oy + X.S, -1]]) { const g = c.createLinearGradient(0, y0, 0, y0 + dir * 26); g.addColorStop(0, 'rgba(6,4,12,.55)'); g.addColorStop(1, 'rgba(6,4,12,0)'); c.fillStyle = g; c.fillRect(0, Math.min(y0, y0 + dir * 26), w, 26); } }
   const v = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .75); v.addColorStop(0, 'rgba(6,4,12,0)'); v.addColorStop(1, 'rgba(6,4,12,.45)'); c.fillStyle = v; c.fillRect(0, 0, w, h);
   _mapCache.key = key; _mapCache.cv = cv; return cv;
 }
@@ -552,23 +591,25 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
   const bd = mapBackdrop(w, h, worldIdx);
   if (bd) c.drawImage(bd, 0, 0, w, h); else { c.fillStyle = '#0e0b09'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(230,220,203,.5)'; c.font = 'italic 13px Georgia,serif'; c.textAlign = 'center'; c.fillText(tl('The road appears...'), w / 2, h / 2); }
   c.fillStyle = 'rgba(8,6,5,.22)'; c.fillRect(0, 0, w, h); // a little darker, for the serious tone
-  const nodeR = clamp(Math.min(w, h) * .05, 14, 23);
+  const nodeR = clamp(Math.min(w, h) * .05, 14, 23), q = 1.15 / (state.z || 1);
+  const around = (x, y) => { c.translate(x, y); c.scale(q, q); c.translate(-x, -y); };
   c.lineCap = 'round'; c.lineJoin = 'round';
   const near = (lk) => { const a = nodes[lk.a]; return state.token && Math.hypot(state.token.x - a.px, state.token.y - a.py) < 3; };
   for (const lk of links) {
     const pts = lk.pts.map((p) => mapPt(w, h, p));
     const done = state.walked.has(lk.a + '>' + lk.b), next = state.avail.includes(lk.b) && (near(lk) || state.done.has(lk.a));
-    const line = (col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.stroke(); };
+    const line = (col, lw) => { c.strokeStyle = col; c.lineWidth = lw * q; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.stroke(); };
     if (done) { line('rgba(5,4,3,.4)', 6); line('rgba(230,210,170,.6)', 2); }
-    else if (next) { line('rgba(5,4,3,.5)', 7); c.setLineDash([3, 8]); c.lineDashOffset = -t * 22; line('rgba(240,150,70,1)', 3.5); c.setLineDash([]); }
-    else { c.setLineDash([1, 7]); line('rgba(230,220,203,.38)', 2.5); c.setLineDash([]); }
+    else if (next) { line('rgba(5,4,3,.5)', 7); c.setLineDash([3 * q, 8 * q]); c.lineDashOffset = -t * 22 * q; line('rgba(240,150,70,1)', 3.5); c.setLineDash([]); }
+    else { c.setLineDash([1 * q, 7 * q]); line('rgba(230,220,203,.38)', 2.5); c.setLineDash([]); }
   }
   for (const n of nodes) {
+    c.save(); around(n.px, n.py);
     const avail = state.avail.includes(n.id) || state.back.includes(n.id) || (n.id === state.at && (n.type === 'fire' || n.type === 'merchant')), done = state.done.has(n.id), sel = state.sel === n.id;
     const r = nodeR * (n.type === 'level' && n.k === 5 ? 1.45 : n.type === 'level' && n.k === 4 ? 1.2 : n.type === 'level' ? 1.08 : n.type === 'fire' ? 1.1 : 1) * (sel ? 1.08 : 1);
     if (avail) { const pr = r + 6 + Math.sin(t * 4) * 2; c.strokeStyle = sel ? 'rgba(217,171,76,.28)' : 'rgba(232,121,43,.25)'; c.lineWidth = 6; c.beginPath(); c.arc(n.px, n.py, pr, 0, TAU); c.stroke(); c.strokeStyle = sel ? '#d9ab4c' : 'rgba(240,150,70,.9)'; c.lineWidth = 2; c.stroke(); }
     if (state.blood === n.id) { const p = .6 + .4 * Math.sin(t * 3); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(n.px, n.py, 2, n.px, n.py, r * 2.4); g.addColorStop(0, `rgba(220,30,30,${(.7 * p).toFixed(2)})`); g.addColorStop(1, 'rgba(160,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(n.px, n.py, r * 2.4, 0, TAU); c.fill(); c.restore(); }
-    if (n.type === 'fire') { drawBonfire(c, n.px, n.py + r * .1, r, state.lit.has(n.id), t); }
+    if (n.type === 'fire') { drawBonfireIcon(c, n.px, n.py, r * .92, state.lit.has(n.id), t); }
     else if (n.type === 'merchant') { E(c, n.px, n.py + r * .4, r, r * .5, 'rgba(5,4,3,.55)'); if (typeof drawMerchant === 'function') drawMerchant(c, n.px, n.py - r * .05, r * .82, t); }
     else {
       const base = n.type === 'level' ? (n.k === 5 ? '#6a1a1a' : n.k === 4 ? '#5a4a2a' : '#3a342e') : n.type === 'casino' ? '#3a2a4a' : n.type === 'vault' ? '#3a3226' : '#1a1014';
@@ -581,30 +622,35 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
       if (port) {
         c.save(); c.beginPath(); c.arc(n.px, n.py, r - 3, 0, TAU); c.clip(); c.fillStyle = 'rgba(5,4,3,.6)'; c.fillRect(n.px - r, n.py - r, r * 2, r * 2);
         c.filter = done ? 'grayscale(1) brightness(.5)' : 'saturate(.75) brightness(.9)'; c.drawImage(port, n.px - r * 1.15, n.py - r * 1.15, r * 2.3, r * 2.3); c.filter = 'none'; c.restore();
-        const bx = n.px - r * .78, by = n.py + r * .7; E(c, bx, by, 8, 8, n.k === 5 ? '#6a1a1a' : '#2a2420', 1.5);
+        const bx = n.px - r * .78, by = n.py + r * .7, bg = c.createRadialGradient(bx - 2.5, by - 3, 1, bx, by, 9);
+        bg.addColorStop(0, n.k === 5 ? '#b8443a' : '#6a5a48'); bg.addColorStop(1, n.k === 5 ? '#3a0a08' : '#14100c');
+        c.fillStyle = bg; c.beginPath(); c.arc(bx, by, 8.5, 0, TAU); c.fill(); c.strokeStyle = n.k === 5 ? '#d9ab4c' : '#8a7452'; c.lineWidth = 1.3; c.stroke();
         c.fillStyle = n.k === 5 ? '#d9ab4c' : '#e6dccb'; c.font = '700 10px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n.k === 5 ? '♛' : ['I', 'II', 'III', 'IV'][n.k - 1], bx, by + .5);
       } else {
-        c.save(); c.translate(n.px, n.py);
-        const gname = n.type === 'casino' ? 'dice' : n.type === 'vault' ? 'star' : 'skull';
-        const sc = r * 1.2 / 24; c.scale(sc, sc); c.translate(-12, -12);
-        c.lineWidth = 2; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = n.type === 'secret' ? '#c0303a' : (done ? 'rgba(230,220,203,.4)' : '#e6dccb');
-        if (n.type !== 'vault') c.stroke(glyph(gname)); c.restore();
-        if (n.type === 'vault') { c.save(); if (done) c.globalAlpha = .4; drawPrize(c, n.px, n.py, r * .5, 0, t); c.restore(); }
+        if (n.type === 'casino') { c.save(); if (done) c.globalAlpha = .45; drawDie(c, n.px, n.py - r * .05, r * .62, t); c.restore(); }
+        else if (n.type === 'vault') { c.save(); if (done) c.globalAlpha = .4; drawPrize(c, n.px, n.py, r * .55, 0, t); c.restore(); }
+        else { // the horror's door: a skull of old bone
+          c.save(); c.translate(n.px, n.py); const sc = r * 1.25 / 24; c.scale(sc, sc); c.translate(-12, -12);
+          const bone = c.createLinearGradient(0, 4, 0, 20); bone.addColorStop(0, '#e8dcc0'); bone.addColorStop(1, '#8a7a5a');
+          c.fillStyle = bone; c.fill(glyph('skull')); c.lineWidth = 1.4; c.lineJoin = 'round'; c.strokeStyle = '#2a0a08'; c.stroke(glyph('skull'));
+          c.fillStyle = '#3a0606'; c.beginPath(); c.arc(9.5, 11.5, 1.9, 0, TAU); c.arc(14.5, 11.5, 1.9, 0, TAU); c.fill(); c.restore();
+        }
       }
     }
-    if (n.type === 'level' && n.k === 5) { c.fillStyle = '#b8903a'; c.strokeStyle = '#0a0806'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(n.px - r * .5, n.py - r * .9); c.lineTo(n.px - r * .55, n.py - r * 1.35); c.lineTo(n.px - r * .25, n.py - r * 1.12); c.lineTo(n.px, n.py - r * 1.45); c.lineTo(n.px + r * .25, n.py - r * 1.12); c.lineTo(n.px + r * .55, n.py - r * 1.35); c.lineTo(n.px + r * .5, n.py - r * .9); c.closePath(); c.fill(); c.stroke(); }
+    if (n.type === 'level' && n.k === 5) { const cr = artImg('ui/crown'); if (imgOk(cr)) { const cw = r * 2.3, ch = cw * cr.naturalHeight / cr.naturalWidth; c.drawImage(cr, n.px - cw / 2, n.py - r * .72 - ch, cw, ch); } }
     if (done && n.type === 'level') { c.strokeStyle = 'rgba(200,40,40,.85)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(n.px - r * .45, n.py - r * .45); c.lineTo(n.px + r * .45, n.py + r * .45); c.moveTo(n.px + r * .45, n.py - r * .45); c.lineTo(n.px - r * .45, n.py + r * .45); c.stroke(); }
     const label = n.type === 'vault' ? tl('Trial') : n.type === 'fire' ? tl('Bonfire') : n.type === 'merchant' ? tl('Merchant') : NODE_LABEL[n.type] ? tl(NODE_LABEL[n.type]) : '';
     if (label && (avail || sel || n.type === 'fire' || n.type === 'merchant')) {
-      c.font = '600 10px Georgia,"Palatino Linotype",serif'; const tw = c.measureText(label).width + 12, lx = clamp(n.px, tw / 2 + 2, w - tw / 2 - 2), ly = n.py + r + 10;
+      c.font = '600 10px Georgia,"Palatino Linotype",serif'; const tw = c.measureText(label).width + 12, lx = n.px, ly = n.py + r + 10;
       c.fillStyle = sel ? 'rgba(217,171,76,.95)' : 'rgba(8,6,5,.82)'; c.beginPath(); c.roundRect(lx - tw / 2, ly - 7, tw, 14, 2); c.fill();
       if (!sel) { c.strokeStyle = 'rgba(200,170,110,.3)'; c.lineWidth = .8; c.stroke(); }
       c.fillStyle = sel ? '#0a0806' : avail ? '#e6dccb' : 'rgba(230,220,203,.55)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, lx, ly + .5);
     }
+    c.restore();
   }
   // embers drift over the map
   c.fillStyle = tint;
-  for (let i = 0; i < 16; i++) { const s = i * 97.13, x = (Math.sin(s) * .5 + .5) * w + Math.sin(t * .7 + s) * 14, y = (Math.cos(s * 1.7) * .5 + .5) * h + Math.cos(t * .5 + s) * 10; c.globalAlpha = .2 + .4 * Math.abs(Math.sin(t * 1.8 + s)); c.beginPath(); c.arc(x, y, 1.4, 0, TAU); c.fill(); }
+  for (let i = 0; i < 16; i++) { const s = i * 97.13, x = (Math.sin(s) * .5 + .5) * w + Math.sin(t * .7 + s) * 14, y = (Math.cos(s * 1.7) * .5 + .5) * h + Math.cos(t * .5 + s) * 10; c.globalAlpha = .2 + .4 * Math.abs(Math.sin(t * 1.8 + s)); c.beginPath(); c.arc(x, y, 1.4 * q, 0, TAU); c.fill(); }
   c.globalAlpha = 1;
-  if (state.token) { const k = state.token, bob = Math.sin(t * 6) * 3; E(c, k.x, k.y - nodeR - 2, 9, 3.5, 'rgba(0,0,0,.4)'); drawHeartSkin(c, k.x, k.y - nodeR - 12 + bob, 20, settings.skin, t); }
+  if (state.token) { const k = state.token, bob = Math.sin(t * 6) * 3; c.save(); around(k.x, k.y); E(c, k.x, k.y - nodeR - 2, 9, 3.5, 'rgba(0,0,0,.4)'); drawHeartSkin(c, k.x, k.y - nodeR - 12 + bob, 20, settings.skin, t); c.restore(); }
 }

@@ -630,3 +630,21 @@ Object.assign(DE, {
   'Your <b>heal flasks</b>. Drink one before a fight to heal. Resting at a bonfire refills them and your health.': 'Deine <b>Heilflaschen</b>. Trink eine vor dem Kampf, um dich zu heilen. Rasten am Leuchtfeuer füllt sie und deine Gesundheit wieder auf.',
   'Everything else happens here: rest, level up, change your gear, look at your journey, or save and quit.': 'Alles andere geschieht hier: rasten, aufsteigen, Ausrüstung wechseln, deine Reise ansehen oder speichern und beenden.',
 });
+
+// v11
+Object.assign(DE, {
+  'Apply now?': 'Jetzt anlegen?',
+  'Apply now': 'Jetzt anlegen',
+  'THE PRIZE HELD': 'DER PREIS ENTHIELT',
+  'A HIDDEN PRIZE': 'EIN VERBORGENER PREIS',
+  '3 × crown': '3 × Krone',
+  '3 × heart/sword/gargoyle': '3 × Herz/Schwert/Gargoyle',
+  '3 × flask/coin': '3 × Flasche/Münze',
+  'Falling masonry': 'Einstürzendes Mauerwerk',
+  'Grasping hands': 'Greifende Hände',
+  'Pendulum blade': 'Pendelklinge',
+  'Shadows gather on the floor, then <b class="r">stones crash down</b> on them, one after another.': 'Schatten sammeln sich am Boden, dann <b class="r">stürzen Steine</b> auf sie, einer nach dem anderen.',
+  'Dark circles open <b class="r">where you stand</b>, three times in a row. Keep moving.': 'Dunkle Kreise öffnen sich <b class="r">wo du stehst</b>, dreimal hintereinander. Bleib in Bewegung.',
+  'A <b class="r">blade on a chain</b> swings through the middle. Its path glows first; the chain is harmless.': 'Eine <b class="r">Klinge an einer Kette</b> schwingt durch die Mitte. Ihr Weg leuchtet zuerst auf; die Kette ist harmlos.',
+});
+if (LANG === 'de') for (const k of ['rubble', 'hands', 'pendulum']) if (HAZARDS[k]) { HAZARDS[k].name = tl(HAZARDS[k].name); HAZARDS[k].desc = tl(HAZARDS[k].desc); }

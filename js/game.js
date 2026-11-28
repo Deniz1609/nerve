@@ -34,7 +34,7 @@ function resize() {
   cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr);
   const hudBottom = $('.hud-top').getBoundingClientRect().bottom - r.top;
   // top to bottom: HUD, boss, play box, perk strip, thumb pad (the thumb never covers the box)
-  const padMin = clamp(view.h * .3, 170, 272), strip = 26;
+  const padMin = clamp(view.h * .3, 170, 272), strip = 52;
   const avail = view.h - hudBottom - padMin - strip;
   const bossH = clamp(avail * .36, 118, 250);
   const S = Math.floor(Math.max(150, Math.min(view.w * .9, avail - bossH - 6, 460)));
@@ -47,7 +47,8 @@ function resize() {
   bossA.cx = view.w / 2; bossA.size = clamp(Math.min(artH * .8, (bossA.top + artH - 4) / 2.3), 44, 165); bossA.cy = bossA.top + artH - bossA.size * 1.15;
   bossbarEl.style.top = (bossA.bottom - barH + 2) + 'px';
   Object.assign(boxmsg.style, { left: box.x + 'px', top: box.y + 'px', width: S + 'px', height: S + 'px' });
-  perkrowEl.style.top = (box.y + S + 4) + 'px';
+  perkrowEl.style.top = (box.y + S + 28) + 'px';
+  Object.assign($('#hVitals').style, { left: box.x + 'px', width: S + 'px', top: (box.y + S + 7) + 'px' });
   const py = box.y + S + strip + 4;
   Object.assign(pad, { x: 0, y: py, w: view.w, h: Math.max(90, view.h - py - 12) });
   // the touch square is a small copy of the box: each spot in it maps to the same spot in the box
@@ -462,8 +463,21 @@ function bossHit(dmg, col, quiet) {
   if (!quiet) { if (pf > .5 && f <= .5) bossSay('half', true); else if (pf > .2 && f <= .2) bossSay('low', true); else if (Math.random() < .3) bossSay('hurt'); }
 }
 // the weapon (or a spell) reached the foe: damage, then the weapon's effect, then the technique counts the hit
+const HIT_SHEETS = {
+  bleed: ['raked-cut', 'arterial-fan', 'crosscut'], burn: ['kindle-wound', 'scouring-flame', 'cinder-scar'], ash: ['windworn-ash', 'charred-scales', 'pale-slough'],
+  ice: ['rime-needles', 'veinfrost', 'glacial-spall'], lightning: ['gilded-fork', 'silver-crawler', 'fulmination'], blast: ['ember-breach', 'powder-vent', 'iron-spall'],
+  abyss: ['veil-tear', 'grasping-gloom', 'obsidian-collapse'] };
+const FX_CAT = { bleed: 'bleed', fire: 'burn', frost: 'ice', bolt: 'lightning', dark: 'abyss', poison: 'ash', holy: 'lightning' };
+const SCHOOL_CAT = { pyro: 'burn', sorc: 'ice', mir: 'lightning', hex: 'abyss' };
+const hitSheets = (cat) => (HIT_SHEETS[cat] || HIT_SHEETS.blast).map((n) => `hit/${HIT_SHEETS[cat] ? cat : 'blast'}-${n}`);
+function hitMark(cat) {
+  if (!R || !R.boss) return;
+  R.hfx = R.hfx || []; if (R.hfx.length > 3) R.hfx.shift();
+  R.hfx.push({ src: pick(hitSheets(cat)), t0: G.time, ox: rand(-.32, .32), oy: rand(-.5, .12), s: rand(.9, 1.12) });
+}
 function landHit(f) {
   const B = R.boss; if (!B || G.phase !== 'play') return;
+  hitMark(f.kind === 'spell' ? SCHOOL_CAT[SPELLS[f.spell].school] : FX_CAT[stats.weapon.fx] || 'blast');
   if (f.kind === 'spell') { spellLand(f); return; }
   let dmg = f.dmg; if (R.empower > 0) { R.empower--; dmg *= 2; }
   const Wp = stats.weapon, fx = Wp.fx;
@@ -560,6 +574,74 @@ function boltsUpdate(h) {
 }
 
 // ---------------------------------------------------------------- obstacles (they join fights as the journey goes on)
+// the newer ones: every danger is shown before it can hurt, and only hurts in the moment it strikes
+function haz2(z, hr) {
+  if (z.st !== 'on') return false;
+  const safe = H.inv > 0 || R.gold > 0;
+  if (z.kind === 'rubble') {
+    for (const p of z.pts) if (!p.hit && z.t >= p.d) {
+      p.hit = true; p.ht = z.t; Snd.crack(); G.shake = Math.max(G.shake, .45); burstParts(p.x, p.y, 12, '#8a7a62', 26, .5, 1.2);
+      if (!safe && Math.hypot(H.x - p.x, H.y - p.y) < p.r + hr * .4) { hurt(); if (G.phase !== 'play') return true; }
+    }
+  } else if (z.kind === 'hands') {
+    if (z.n < 3 && z.t >= z.n * .75) { z.pts.push({ x: clamp(H.x, 8, 92), y: clamp(H.y, 8, 92), r: 6.2, t0: z.t }); z.n++; Snd.charge(.9); }
+    for (const p of z.pts) {
+      const k = z.t - p.t0;
+      if (k >= .95 && !p.up) { p.up = true; Snd.squish(); G.shake = Math.max(G.shake, .25); }
+      if (k >= .95 && k < 1.3 && !safe && Math.hypot(H.x - p.x, H.y - p.y) < p.r + hr * .4) { hurt(); if (G.phase !== 'play') return true; }
+    }
+  } else if (z.kind === 'pendulum') {
+    z.ang = z.A * Math.sin(z.t * z.w) * Math.min(1, z.t / .4, (z.life - z.t) / .4 + .001);
+    if (Math.abs(z.ang) < .08) { if (!z.wh) { Snd.sword(); z.wh = true; } } else if (Math.abs(z.ang) > .3) z.wh = false;
+    if (!safe) { const s = Math.sin(z.ang), co = Math.cos(z.ang);
+      if (segPointDist(50 + s * 75, -32 + co * 75, 50 + s * 94, -32 + co * 94, H.x, H.y) < 3.2 + hr * .5) { hurt(); if (G.phase !== 'play') return true; } }
+  }
+  return false;
+}
+function drawHaz2(c, z, warn, t) {
+  if (z.kind === 'rubble') {
+    const age = warn ? z.t : z.warn + z.t;
+    for (const p of z.pts) {
+      const land = z.warn + p.d, k = clamp(age / land, 0, 1);
+      if (!p.hit) {
+        c.fillStyle = `rgba(0,0,0,${(.15 + .45 * k).toFixed(3)})`; c.beginPath(); c.ellipse(p.x, p.y, p.r * (.4 + .6 * k), p.r * (.4 + .6 * k) * .8, 0, 0, TAU); c.fill();
+        c.strokeStyle = `rgba(200,170,110,${(.25 + .35 * k).toFixed(3)})`; c.lineWidth = .35; c.setLineDash([1.2, 1.2]); c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.stroke(); c.setLineDash([]);
+        const fall = land - age;
+        if (fall < .35) { const fy = p.y - fall * 90, s = p.r * (.7 + .3 * (1 - fall / .35)); c.save(); c.translate(p.x, fy); c.rotate(p.x); c.fillStyle = '#5a5248'; c.beginPath();
+          for (let q = 0; q < 7; q++) { const a = q / 7 * TAU, rr = s * (q % 2 ? .78 : 1); c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); c.strokeStyle = '#1e1a16'; c.lineWidth = .5; c.stroke();
+          c.fillStyle = 'rgba(220,200,170,.35)'; c.beginPath(); c.arc(-s * .3, -s * .3, s * .3, 0, TAU); c.fill(); c.restore(); }
+      } else {
+        const kk = clamp((z.t - p.ht) / .55, 0, 1);
+        c.strokeStyle = `rgba(190,170,140,${(.55 * (1 - kk)).toFixed(3)})`; c.lineWidth = 1.2 * (1 - kk) + .2; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + kk * .8), 0, TAU); c.stroke();
+        c.fillStyle = `rgba(60,52,44,${(.8 * (1 - kk * .6)).toFixed(3)})`; c.beginPath(); c.arc(p.x, p.y, p.r * .55, 0, TAU); c.fill();
+      }
+    }
+  } else if (z.kind === 'hands') {
+    for (const p of z.pts) {
+      const k = z.t - p.t0;
+      if (k < .95) { const q = k / .95;
+        c.fillStyle = `rgba(30,8,40,${(.18 + .35 * q).toFixed(3)})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill();
+        c.strokeStyle = `rgba(160,110,220,${(.4 + .5 * q).toFixed(3)})`; c.lineWidth = .5; c.beginPath(); c.arc(p.x, p.y, p.r * (1.6 - .6 * q), 0, TAU); c.stroke();
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t; c.beginPath(); c.moveTo(p.x + Math.cos(a) * p.r * .8, p.y + Math.sin(a) * p.r * .8); c.lineTo(p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r); c.stroke(); }
+      } else if (k < 1.6) { const q = clamp((k - .95) / .2, 0, 1), out = clamp(1 - (k - 1.3) / .3, 0, 1);
+        c.globalAlpha = out; c.fillStyle = '#140a18'; c.strokeStyle = '#9a6ad0'; c.lineWidth = .35;
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + p.x, bx = p.x + Math.cos(a) * p.r * .55, by = p.y + Math.sin(a) * p.r * .55, hh = p.r * 1.1 * q;
+          c.beginPath(); c.moveTo(bx - 1.1, by + 1); c.quadraticCurveTo(bx + Math.cos(a) * 2, by - hh * .6, bx + Math.cos(a) * 1.5, by - hh); c.lineTo(bx + 1.1, by + 1); c.closePath(); c.fill(); c.stroke(); }
+        c.globalAlpha = 1; }
+    }
+  } else if (z.kind === 'pendulum') {
+    const px = 50, py = -32;
+    if (warn) { const fl = .35 + .3 * Math.abs(Math.sin(t * 8));
+      c.fillStyle = `rgba(200,40,40,${(.1 + .12 * fl).toFixed(3)})`; c.beginPath(); c.arc(px, py, 94, Math.PI / 2 - z.A - .1, Math.PI / 2 + z.A + .1); c.arc(px, py, 75, Math.PI / 2 + z.A + .1, Math.PI / 2 - z.A - .1, true); c.closePath(); c.fill();
+      c.strokeStyle = `rgba(255,120,100,${fl.toFixed(3)})`; c.lineWidth = .4; c.setLineDash([2, 2]); c.beginPath(); c.arc(px, py, 84.5, Math.PI / 2 - z.A, Math.PI / 2 + z.A); c.stroke(); c.setLineDash([]);
+    } else {
+      const s = Math.sin(z.ang), co = Math.cos(z.ang), bx = px + s * 84, by = py + co * 84;
+      c.strokeStyle = 'rgba(110,100,90,.9)'; c.lineWidth = .9; c.setLineDash([1.6, .9]); c.beginPath(); c.moveTo(px + s * 30, py + co * 30); c.lineTo(px + s * 76, py + co * 76); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = 'rgba(255,190,140,.12)'; c.lineWidth = 6; c.beginPath(); c.arc(px, py, 84, Math.PI / 2 - z.ang - .18 * Math.sign(z.ang || 1), Math.PI / 2 - z.ang, z.ang < 0); c.stroke();
+      if (!drawArt(c, 'hz/scythe', bx, by, 26, -z.ang + Math.PI)) { c.fillStyle = '#8a8478'; c.beginPath(); c.arc(bx, by, 4, 0, TAU); c.fill(); }
+    }
+  }
+}
 function hazCovers(z, x, y, pad = 0) {
   if (z.kind === 'crush') return z.ax === 'h' ? (x < 26 + pad || x > 74 - pad) : (y < 26 + pad || y > 74 - pad);
   return false;
@@ -567,7 +649,8 @@ function hazCovers(z, x, y, pad = 0) {
 function clearHaz() { for (const z of W.haz) if (z.st !== 'out') { z.st = 'out'; z.t = 0; } }
 function hazSpawn() {
   const busy = (k) => W.haz.some((z) => z.kind === k && z.st !== 'out');
-  const opts = R.haz.filter((k) => !((k === 'crush' || k === 'sweep') && (busy('crush') || busy('sweep'))));
+  const big = (k) => k === 'crush' || k === 'sweep' || k === 'pendulum';
+  const opts = R.haz.filter((k) => !(big(k) && (busy('crush') || busy('sweep') || busy('pendulum'))));
   if (!opts.length) return;
   const kind = pick(opts), d = R.d;
   hintOnce('haz_' + kind, tl('<b>New obstacle: {0}.</b> {1}', HAZARDS[kind].name, HAZARDS[kind].desc), 4.2);
@@ -578,6 +661,14 @@ function hazSpawn() {
     W.haz.push({ kind, ax: Math.random() < .5 ? 'h' : 'v', st: 'warn', t: 0, warn: 1.1, depth: 0, life: 3.8 });
   } else if (kind === 'sweep') {
     W.haz.push({ kind, ang: rand(0, TAU), dir: Math.random() < .5 ? 1 : -1, st: 'warn', t: 0, warn: 1.4, life: 3.2, hub: 15 });
+  } else if (kind === 'rubble') { // three stones: one where you stand, two elsewhere, each shadow grows before it lands
+    const pts = [{ x: clamp(H.x + rand(-3, 3), 9, 91), y: clamp(H.y + rand(-3, 3), 9, 91), r: 7, d: 0 }];
+    for (let k = 1; k < 3; k++) { const p = farPoint(22, 10); pts.push({ x: p.x, y: p.y, r: 7, d: k * .38 }); }
+    W.haz.push({ kind, pts, st: 'warn', t: 0, warn: 1.05, life: 1.4 }); Snd.rumble(.6);
+  } else if (kind === 'hands') {
+    W.haz.push({ kind, pts: [], n: 0, st: 'warn', t: 0, warn: .2, life: 3.1 });
+  } else if (kind === 'pendulum') {
+    W.haz.push({ kind, st: 'warn', t: 0, warn: 1.4, life: 5.4, A: .95, w: TAU / 2.7, ang: 0 });
   }
 }
 function hazUpdate(h, K) {
@@ -596,6 +687,7 @@ function hazUpdate(h, K) {
     if (z.kind === 'crush') z.depth = z.st === 'warn' ? 0 : z.st === 'on' ? 24 * Math.min(1, z.t / 1.1, (z.life - z.t) / .9 + .0001) : 0;
     if (z.kind === 'sweep' && z.st === 'on') z.ang += z.dir * TAU / z.life * h;
     if (z.kind === 'beam') z.ang = z.st === 'on' ? lerp(z.a0, z.a1, clamp(z.t / z.life, 0, 1)) : z.a0;
+    if (z.kind === 'rubble' || z.kind === 'hands' || z.kind === 'pendulum') { if (haz2(z, hr)) return; continue; }
     if (z.st !== 'on' || H.inv > 0 || R.gold > 0) continue;
     let hit = false;
     if (z.kind === 'wisp') hit = segPointDist(H.px, H.py, H.x, H.y, z.x, z.y) < z.r + hr;
@@ -610,6 +702,7 @@ function drawHaz(c) {
   for (const z of W.haz) {
     const a = z.st === 'out' ? clamp(1 - z.t / .4, 0, 1) : 1, warn = z.st === 'warn', wk = warn ? z.t / z.warn : 1;
     c.globalAlpha = a;
+    if (z.kind === 'rubble' || z.kind === 'hands' || z.kind === 'pendulum') { if (z.st !== 'out') drawHaz2(c, z, warn, t); continue; }
     if (z.kind === 'beam') {
       const L = 170, a0 = z.a0, a1 = z.a1, ccw = a1 < a0;
       if (warn) {
@@ -656,8 +749,8 @@ function drawHaz(c) {
 function bossSay(kind, force, txt) {
   const B = R && R.boss; if (!B || (G.phase !== 'play' && G.phase !== 'bossdie')) return;
   if (!force && (R.t - (R.lastSay || -9) < 4.5 || (G.say && G.say.t < G.say.dur))) return;
-  G.say = { txt: txt || taunt(B.id, kind), t: 0, dur: 2.8 }; R.lastSay = R.t; B.attackT = Math.max(B.attackT, .5);
-  Snd.talk(Math.min(6, 2 + Math.floor(G.say.txt.length / 8)), B.def.unique ? .8 : 1);
+  const line = txt || taunt(B.id, kind);
+  G.say = { txt: line, t: 0, dur: Math.max(2.8, line.length / 30 + 1.4), n: 0, pitch: B.def.unique ? .62 : .85 }; R.lastSay = R.t; B.attackT = Math.max(B.attackT, .5);
 }
 function bossDefeat() {
   G.phase = 'bossdie'; G.endT = 0; G.done = false;
@@ -721,7 +814,10 @@ const RG = {
   simon: { n: [0, 3, 3, 4, 5, 5], rounds: [0, 1, 2, 3, 3, 5], len0: [0, 3, 3, 3, 4, 4], flash: [0, .62, .56, .5, .46, .42], tries: [0, 2, 2, 2, 1, 1] },
   maze: { n: [0, 6, 7, 8, 9, 10], tries: [0, 3, 3, 2, 2, 2], time: [0, 30, 34, 38, 44, 50] },
 };
-const SIMON_COL = ['#ff4060', '#47f0bd', '#4cc3ff', '#ffc23d', '#c07aff'];
+const SIMON_COL = ['#d0482a', '#5aa878', '#5a86d8', '#d9ab4c', '#9a6ad0'];
+// runes cut into the stones of the Simon trial
+const RUNES = ['M-3 4L0-4 3 4M-1.8 1h3.6', 'M0-4.5v9M-3-1.5L0-4.5 3-1.5', 'M-3-4h6L-3 4h6', 'M-3 4V-4l3 3 3-3v8', 'M0-4.5L3.5 0 0 4.5-3.5 0z'];
+const _rune = {}; const runePath = (i) => _rune[i] || (_rune[i] = new Path2D(RUNES[i % RUNES.length]));
 const triesTxt = (n) => n === 1 ? tl('{0} try', n) : tl('{0} tries', n);
 const CATCH_GAMES = {
   cups: { name: 'Shell Game', how: (C) => tl('Watch the cup that hides the prize, then touch that cup.') + (C.rounds > 1 ? ' ' + tl('Win <b>{0} rounds</b> in a row.', C.rounds) : '') },
@@ -848,57 +944,72 @@ function drawCatchTarget(c) {
   const C = R.critter, t = G.time, over = G.phase === 'caught' || G.phase === 'fled';
   if (C.game === 'cups') {
     const k0 = C.k, showGem = C.stage === 'show' || C.stage === 'drop' || C.stage === 'reveal' || over;
-    if (showGem) { const cp = C.cups[C.hide], hop = G.phase === 'caught' ? Math.abs(Math.sin(G.endT * 9)) * 6 : 0; drawPrize(c, cp.x, cp.y - 1 - hop, 4.4 * k0, C.rar, t); }
+    if (showGem) { const cp = C.cups[C.hide], hop = G.phase === 'caught' ? Math.abs(Math.sin(G.endT * 9)) * 6 : 0; drawPrize(c, cp.x, cp.y - 1 - hop, 4.4 * k0, 0, t); }
     C.cups.forEach((cp, i) => {
       const up = (C.stage === 'reveal' || over) ? (i === C.pick || i === C.hide ? C.lift : 0) : C.lift;
       c.save(); c.translate(cp.x, cp.y - up * 13 * k0); c.scale(k0, k0);
-      c.lineJoin = 'round'; c.lineWidth = .6; c.strokeStyle = INK;
-      c.beginPath(); c.moveTo(-8, 6); c.lineTo(-5.5, -9); c.quadraticCurveTo(0, -11, 5.5, -9); c.lineTo(8, 6); c.quadraticCurveTo(0, 8, -8, 6); c.closePath();
-      c.fillStyle = i === C.pick && C.stage === 'reveal' ? '#ffd24a' : '#d0603a'; c.fill(); c.stroke();
-      c.fillStyle = '#f4ead5'; c.fillRect(-6.6, -1.5, 13.2, 2.2); c.strokeRect(-6.6, -1.5, 13.2, 2.2);
+      // an old bronze chalice turned upside down: foot and stem on top, the bowl over the prize
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(0, 7 + up * 13, 8.5, 1.8, 0, 0, TAU); c.fill();
+      const br = c.createLinearGradient(-8, 0, 8, 0); br.addColorStop(0, '#2a1c10'); br.addColorStop(.32, '#b08a44'); br.addColorStop(.55, '#6a4c24'); br.addColorStop(1, '#1e140a');
+      c.lineJoin = 'round'; c.lineWidth = .5; c.strokeStyle = '#120c06';
+      c.beginPath(); c.moveTo(-8, 6); c.bezierCurveTo(-8.5, -1, -6, -5.5, -2, -6.2); c.lineTo(2, -6.2); c.bezierCurveTo(6, -5.5, 8.5, -1, 8, 6); c.quadraticCurveTo(0, 7.6, -8, 6); c.closePath(); c.fillStyle = br; c.fill(); c.stroke();
+      c.fillStyle = br; c.fillRect(-1.1, -10, 2.2, 4); c.strokeRect(-1.1, -10, 2.2, 4);
+      c.beginPath(); c.ellipse(0, -10.4, 4.2, 1.3, 0, 0, TAU); c.fill(); c.stroke();
+      c.strokeStyle = 'rgba(240,210,140,.55)'; c.lineWidth = .45; c.beginPath(); c.moveTo(-7.3, 3); c.quadraticCurveTo(0, 4.4, 7.3, 3); c.stroke();
+      c.fillStyle = '#7a1010'; c.beginPath(); c.arc(0, -.5, 1.2, 0, TAU); c.fill(); // a garnet set in the bowl
+      if (i === C.pick && C.stage === 'reveal') { c.strokeStyle = '#e8c66a'; c.lineWidth = .7; c.beginPath(); c.moveTo(-8.6, 6.4); c.bezierCurveTo(-9, -1.4, -6.4, -6, -2, -6.8); c.lineTo(2, -6.8); c.bezierCurveTo(6.4, -6, 9, -1.4, 8.6, 6.4); c.stroke(); }
       c.restore();
     });
-    if (C.stage === 'pick') { c.fillStyle = 'rgba(244,234,213,.85)'; c.font = '800 4.4px system-ui'; c.textAlign = 'center'; c.fillText(tl('Which cup?'), 50, 22); }
+    if (C.stage === 'pick') { c.fillStyle = 'rgba(232,214,170,.9)'; c.font = `600 4.4px ${SERIF}`; c.textAlign = 'center'; c.fillText(tl('Which cup?'), 50, 22); }
     return;
   }
   if (C.game === 'maze') {
-    c.fillStyle = RHEX[C.rar] + '22'; c.beginPath(); c.arc(C.gx, C.gy, C.cs * .42, 0, TAU); c.fill();
-    c.fillStyle = 'rgba(244,234,213,.06)'; c.fillRect(C.sx - C.cs / 2, C.sy - C.cs / 2, C.cs, C.cs);
-    c.fillStyle = C.hitT > 0 ? '#ff4060' : '#a57cff';
-    for (const wl of C.walls) c.fillRect(Math.max(0, wl.x), Math.max(0, wl.y), Math.min(100, wl.x + wl.w) - Math.max(0, wl.x), Math.min(100, wl.y + wl.h) - Math.max(0, wl.y));
+    // a crypt: worn flagstones, stone walls, the light of your heart
+    const tl0 = c.createRadialGradient(H.x, H.y, 2, H.x, H.y, 38); tl0.addColorStop(0, 'rgba(255,170,90,.16)'); tl0.addColorStop(1, 'rgba(255,170,90,0)'); c.fillStyle = tl0; c.fillRect(0, 0, 100, 100);
+    c.fillStyle = 'rgba(232,214,170,.06)'; c.fillRect(C.sx - C.cs / 2, C.sy - C.cs / 2, C.cs, C.cs);
+    const hitW = C.hitT > 0;
+    for (const wl of C.walls) { const x0 = Math.max(0, wl.x), y0 = Math.max(0, wl.y), w0 = Math.min(100, wl.x + wl.w) - x0, h0 = Math.min(100, wl.y + wl.h) - y0;
+      c.fillStyle = hitW ? '#6a1a16' : '#3e362e'; c.fillRect(x0, y0, w0, h0);
+      c.fillStyle = hitW ? 'rgba(255,90,70,.45)' : 'rgba(200,180,150,.28)'; c.fillRect(x0, y0, w0, Math.min(h0, .45));
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(x0, y0 + h0 - Math.min(h0, .45), w0, Math.min(h0, .45)); }
     const hop = G.phase === 'caught' ? Math.abs(Math.sin(G.endT * 9)) * 3 : 0;
-    drawPrize(c, C.gx, C.gy - hop, C.cs * .26, C.rar, t);
+    drawPrize(c, C.gx, C.gy - hop, C.cs * .3, 0, t);
     return;
   }
   // simon: coloured dots around the middle
   const input = C.stage === 'input' && G.phase === 'play';
   C.dots.forEach((d, i) => {
     const col = SIMON_COL[i], lit = d.lit > 0 ? 1 : 0;
-    if (lit) { const g = c.createRadialGradient(d.x, d.y, 3, d.x, d.y, 17); g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(d.x, d.y, 17, 0, TAU); c.fill(); }
-    c.fillStyle = lit ? '#ffffff' : shade(col, input ? -.15 : -.45); c.beginPath(); c.arc(d.x, d.y, 8.5 * (lit ? 1.08 : 1), 0, TAU); c.fill();
-    c.lineWidth = .9; c.strokeStyle = lit ? col : INK; c.stroke();
-    c.fillStyle = lit ? col : shade(col, input ? .1 : -.25); c.beginPath(); c.arc(d.x, d.y, 6.2, 0, TAU); c.fill();
+    // a runestone: grey stone, its rune burning in its colour when lit
+    if (lit) { const g = c.createRadialGradient(d.x, d.y, 3, d.x, d.y, 17); g.addColorStop(0, col + '88'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(d.x, d.y, 17, 0, TAU); c.fill(); }
+    const sg = c.createRadialGradient(d.x - 3, d.y - 3.5, 1, d.x, d.y, 9.5); sg.addColorStop(0, lit ? '#8a8276' : '#5e5850'); sg.addColorStop(1, lit ? '#3a342e' : '#221e1a');
+    c.fillStyle = sg; c.beginPath(); c.arc(d.x, d.y, 8.5 * (lit ? 1.06 : 1), 0, TAU); c.fill();
+    c.lineWidth = .7; c.strokeStyle = lit ? col : '#0e0c0a'; c.stroke();
+    c.save(); c.translate(d.x, d.y); c.scale(1.05, 1.05); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.lineWidth = 1.3; c.strokeStyle = lit ? col : shade(col, input ? -.35 : -.6); c.stroke(runePath(i));
+    if (lit) { c.lineWidth = .5; c.strokeStyle = '#fff6e0'; c.stroke(runePath(i)); }
+    c.restore();
   });
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 5px ${MONO}`;
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 5px ${SERIF}`;
   const L = simonLen(C);
   if (G.phase === 'play') {
     c.fillStyle = 'rgba(244,234,213,.85)';
     if (C.stage === 'watch') c.fillText(tl('WATCH'), 50, 6.5);
-    else if (input) { for (let i = 0; i < L; i++) { c.fillStyle = i < C.idx ? '#47f0bd' : 'rgba(244,234,213,.25)'; c.beginPath(); c.arc(50 + (i - (L - 1) / 2) * 3.4, 6.5, 1.1, 0, TAU); c.fill(); } }
+    else if (input) { for (let i = 0; i < L; i++) { c.fillStyle = i < C.idx ? '#d9ab4c' : 'rgba(244,234,213,.25)'; c.beginPath(); c.arc(50 + (i - (L - 1) / 2) * 3.4, 6.5, 1.1, 0, TAU); c.fill(); } }
   }
-  if (G.phase === 'caught') drawPrize(c, 50, 52 - Math.abs(Math.sin(G.endT * 9)) * 6, 6, C.rar, t);
+  if (G.phase === 'caught') drawPrize(c, 50, 52 - Math.abs(Math.sin(G.endT * 9)) * 6, 6, 0, t);
 }
 // above the box: the prize, its rarity and the round counter
 function drawCatchHeader(c) {
   const C = R.critter, top = bossA.top, bot = bossA.bottom - 30, cx = view.w / 2, cy = (top + bot) / 2 + 4;
   const s = Math.min(bossA.size * .42, (bot - top) * .3), hop = G.phase === 'caught' ? Math.abs(Math.sin(G.endT * 9)) * s * .3 : 0;
-  if (G.phase !== 'fled') drawPrize(c, cx, cy - hop, s, C.rar, G.time);
+  if (G.phase !== 'fled') drawPrize(c, cx, cy - hop, s, 0, G.time);
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = '900 13px system-ui,sans-serif'; c.fillStyle = RHEX[C.rar];
-  c.fillText(tl('{0} PRIZE', RAR[C.rar].toUpperCase()), cx, Math.min(bot - 2, cy + s * 1.35 + 8));
+  c.font = `600 12px ${SERIF}`; c.fillStyle = '#d9ab4c';
+  c.fillText(tl('A HIDDEN PRIZE'), cx, Math.min(bot - 2, cy + s * 1.35 + 8));
   if (C.rounds > 1) {
     const n = C.rounds, gap = 16, x0 = cx - (n - 1) * gap / 2, y = top + 12;
-    for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x0 + i * gap, y, 5, 0, TAU); c.fillStyle = i < C.round - 1 || G.phase === 'caught' ? '#47f0bd' : i === C.round - 1 ? '#f4ead5' : 'rgba(244,234,213,.2)'; c.fill(); }
+    for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x0 + i * gap, y, 5, 0, TAU); c.fillStyle = i < C.round - 1 || G.phase === 'caught' ? '#d9ab4c' : i === C.round - 1 ? '#f4ead5' : 'rgba(244,234,213,.2)'; c.fill(); }
   }
 }
 
@@ -1137,6 +1248,8 @@ function startLevel(cfg) {
   for (const k of ['bullets', 'lasers', 'marks', 'parts', 'pops', 'swords', 'flying', 'minions', 'trail', 'haz', 'garg', 'threads', 'bolts']) W[k].length = 0;
   H.x = H.px = 50; H.y = H.py = 62; H.inv = 0; H.vx = H.vy = 0; ptr.dx = ptr.dy = 0; ptr.holdT = 0;
   if (R.critter) catchInit(R.critter);
+  if (R.boss) { for (const cat of new Set([FX_CAT[stats.weapon.fx] || 'blast', ...R.spells.map((s) => SCHOOL_CAT[SPELLS[s.id].school])])) for (const s of hitSheets(cat)) artImg(s);
+    R.best = !run.rush && run.best && run.best[cfg.boss] != null ? run.best[cfg.boss] : null; R.hfx = []; }
   if (R.tech && R.tech.id === 'arrow' && (run.arrowHits || 0) >= 10) spawnArrow();
   G.cine = null; G.hpLag = run.hp;
   G.say = null; SP.length = 0; G.longDeath = false;
@@ -1500,6 +1613,12 @@ function drawBossArea(c, dpr) {
     renderBoss(c, B.id, x, y, S, st, dpr);
     c.restore();
   }
+  if (R.hfx && R.hfx.length) for (let i = R.hfx.length - 1; i >= 0; i--) {
+    const h = R.hfx[i], f = Math.floor((G.time - h.t0) * 30); if (f >= 20) { R.hfx.splice(i, 1); continue; }
+    const im = artImg(h.src); if (!imgOk(im)) continue;
+    const fw = im.naturalWidth / 5, fh = im.naturalHeight / 4, d = S * 1.4 * h.s;
+    c.globalAlpha = alpha; c.drawImage(im, (f % 5) * fw, Math.floor(f / 5) * fh, fw, fh, x + h.ox * S - d / 2, y + h.oy * S - d / 2, d, d); c.globalAlpha = 1;
+  }
   if (G.phase === 'play' || G.phase === 'paused') drawBossStatus(c, B, x, y);
   drawSP(c, SP);
   c.globalAlpha = 1;
@@ -1507,7 +1626,8 @@ function drawBossArea(c, dpr) {
 }
 function drawSpeech(c, say, bx, by) {
   const S = bossA.size, k = Math.min(1, say.t / .15), out = say.dur - say.t < .25 ? (say.dur - say.t) / .25 : 1;
-  const shown = say.txt.slice(0, Math.ceil(say.t * 45));
+  const shown = say.txt.slice(0, Math.ceil(say.t * 30));
+  if (shown.length > (say.n || 0)) { const ch = shown[shown.length - 1]; say.n = shown.length; if (/[\p{L}\p{N}]/u.test(ch) && say.n % 2) Snd.blip(say.pitch || .85); }
   c.save(); c.font = `italic 15px "Cormorant Garamond","Palatino Linotype","Book Antiqua",Georgia,serif`;
   const words = say.txt.split(' '), lines = []; let ln = '';
   for (const w of words) { const tst = ln ? ln + ' ' + w : w; if (c.measureText(tst).width > 150 && ln) { lines.push(ln); ln = w; } else ln = tst; }
@@ -1880,6 +2000,8 @@ function updateHUD() {
     $('#bbHp').style.transform = `scaleX(${(B.hp / B.max).toFixed(4)})`;
     $('#bbLag').style.transform = `scaleX(${(B.lag / B.max).toFixed(4)})`;
     $('#bbBar').classList.remove('catch');
+    const pbE = $('#bbPB'), pbV = R.best != null && R.best < 1 ? R.best : null;
+    if (hudCache.pb !== pbV) { hudCache.pb = pbV; pbE.classList.toggle('on', pbV != null); if (pbV != null) pbE.style.left = (pbV * 100).toFixed(2) + '%'; }
     const Wp = stats.weapon, bu = (Wp.fx === 'bleed' || Wp.fx === 'frost' || Wp.fx === 'poison'), bb = $('#bbBuild');
     if (bb) { bb.classList.toggle('on', bu); if (bu) { if (hudCache.buc !== Wp.fx) { hudCache.buc = Wp.fx; bb.style.setProperty('--c', WFX[Wp.fx].col); } $('#bbBuildFill').style.transform = `scaleX(${clamp((R.fxN || 0) / (Wp.fxN || 4), 0, 1).toFixed(3)})`; } }
   } else if (R.critter) {
@@ -1892,7 +2014,7 @@ function updateHUD() {
     setHTML($('#bbName'), 'bn', txt);
     $('#bbHp').style.transform = `scaleX(${clamp(frac, 0, 1).toFixed(4)})`;
     $('#bbLag').style.transform = 'scaleX(0)';
-    $('#bbBar').classList.add('catch');
+    $('#bbBar').classList.add('catch'); $('#bbPB').classList.remove('on'); hudCache.pb = undefined;
   }
   const J = (run.journey || 1) > 1 ? `<small>${tl('JOURNEY {0}', run.journey)}</small>` : '';
   setHTML($('#hMid'), 'mid', (run.rush ? tl('BOSS RUSH {0}/{1}', run.rushIdx + 1, FINAL_WORLD) : R.cfg.secret ? tl('SECRET') : R.mode === 'catch' ? tl('PRIZE GAME') : R.cfg.k === 5 ? tl('CH {0} · KING', run.world) : R.cfg.k === 4 ? tl('CH {0} · COMMANDER', run.world) : tl('CH {0} · FOE {1}', run.world, R.cfg.k)) + J);

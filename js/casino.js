@@ -74,10 +74,12 @@ function setFoot(busy) { const f = $('#casFoot'); if (!f) return; if (run.casino
 
 // ---------------------------------------------------------------- slots
 const SYMS = [{ id: 'cherry', w: 30, col: '#ff7a8a' }, { id: 'coin', w: 25, col: '#ffc23d' }, { id: 'sword', w: 20, col: '#4cc3ff' }, { id: 'heart', w: 15, col: '#ff4060' }, { id: 'goblin', w: 7, col: '#47f0bd' }, { id: 'seven', w: 3, col: '#a57cff' }];
-const symHTML = (s) => `<div class="sym" style="background:${s.col}22">${svg(s.id === 'heart' ? 'heart' : s.id, 2.6)}</div>`;
+// the reels show relics of the old kingdom: a flask, a coin of souls, a sword, a heart, a gargoyle, the crown
+const SYM_ART = { cherry: 'w/flask', coin: 'tq/jackpot', sword: 'w/knightsword', heart: 'hs/classic', goblin: 'hz/garg0', seven: 'ui/crown' };
+const symHTML = (s) => `<div class="sym"><img src="art/${SYM_ART[s.id]}.webp" alt="" draggable="false"></div>`;
 function slotsHTML() {
   return `<div class="cas-table slots-bg">
-    ${prizeTable([['7 7 7', 'Legendary item + keepsake'], ['3 × heart/sword/goblin', 'Rare item'], ['3 × cherry/coin', 'Uncommon item'], ['Any pair', 'Souls or a common item']])}
+    ${prizeTable([['3 × crown', 'Legendary item + keepsake'], ['3 × heart/sword/gargoyle', 'Rare item'], ['3 × flask/coin', 'Uncommon item'], ['Any pair', 'Souls or a common item']])}
     <div class="reels">${[0, 1, 2].map((i) => `<div class="reel"><div class="strip" id="strip${i}">${symHTML(SYMS[i])}</div></div>`).join('')}</div>
     <div class="cas-result" id="casRes">${tl('Pull the lever!')}</div>
     <div class="reward" id="casRew"></div></div>`;
@@ -114,7 +116,7 @@ function slotsPlay() {
 // ---------------------------------------------------------------- roulette
 const WHEEL = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
 const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
-const numCol = (n) => n === 0 ? '#1f9a5a' : REDS.has(n) ? '#d81b3c' : '#1a1428';
+const numCol = (n) => n === 0 ? '#2e5a3a' : REDS.has(n) ? '#7a1a16' : '#16120e';
 let rouBet = { type: 'red', n: 17 };
 function rouletteHTML() {
   const bets = [['red', tl('Red')], ['black', tl('Black')], ['d1', '1–12'], ['d2', '13–24'], ['d3', '25–36'], ['num', tl('Number')]];
@@ -133,18 +135,20 @@ function drawWheel(rot, ballAt) {
   if (cvw.width !== Math.round(S * dpr)) { cvw.width = Math.round(S * dpr); cvw.height = Math.round(S * dpr); }
   const c = cvw.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
   const cx = S / 2, cy = S / 2, R0 = S / 2 - 4, seg = TAU / WHEEL.length;
-  c.fillStyle = '#3a2210'; c.beginPath(); c.arc(cx, cy, R0, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+  { const g = c.createRadialGradient(cx, cy, R0 * .6, cx, cy, R0); g.addColorStop(0, '#4a2e18'); g.addColorStop(1, '#1e120a'); c.fillStyle = g; } // old oak, iron-bound
+  c.beginPath(); c.arc(cx, cy, R0, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = '#6a5a44'; c.stroke();
   for (let i = 0; i < WHEEL.length; i++) {
     const a0 = rot + i * seg - Math.PI / 2 - seg / 2;
     c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R0 - 8, a0, a0 + seg); c.closePath(); c.fillStyle = numCol(WHEEL[i]); c.fill();
-    c.strokeStyle = 'rgba(244,234,213,.35)'; c.lineWidth = .8; c.stroke();
-    c.save(); c.translate(cx, cy); c.rotate(a0 + seg / 2); c.fillStyle = '#f4ead5'; c.font = `900 ${Math.max(7, S * .04)}px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.strokeStyle = 'rgba(200,170,110,.35)'; c.lineWidth = .8; c.stroke();
+    c.save(); c.translate(cx, cy); c.rotate(a0 + seg / 2); c.fillStyle = '#e8d8b0'; c.font = `600 ${Math.max(7, S * .042)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.translate(R0 - 20, 0); c.rotate(Math.PI / 2); c.fillText(String(WHEEL[i]), 0, 0); c.restore();
   }
-  c.fillStyle = '#c9a23a'; c.beginPath(); c.arc(cx, cy, R0 * .42, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
-  c.fillStyle = '#7a5a20'; c.beginPath(); c.arc(cx, cy, R0 * .14, 0, TAU); c.fill();
-  c.fillStyle = '#ffc23d'; c.beginPath(); c.moveTo(cx - 9, 1); c.lineTo(cx + 9, 1); c.lineTo(cx, 16); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
-  if (ballAt) { c.fillStyle = '#fff'; c.beginPath(); c.arc(cx + Math.cos(ballAt.a) * ballAt.r * R0, cy + Math.sin(ballAt.a) * ballAt.r * R0, 5, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); }
+  { const g = c.createRadialGradient(cx - R0 * .12, cy - R0 * .14, 2, cx, cy, R0 * .42); g.addColorStop(0, '#d8b868'); g.addColorStop(.6, '#8a6828'); g.addColorStop(1, '#3a2a10'); c.fillStyle = g; }
+  c.beginPath(); c.arc(cx, cy, R0 * .42, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+  c.fillStyle = '#2a1e0c'; c.beginPath(); c.arc(cx, cy, R0 * .14, 0, TAU); c.fill(); c.strokeStyle = '#b8903a'; c.lineWidth = 1.5; c.stroke();
+  c.fillStyle = '#d9ab4c'; c.beginPath(); c.moveTo(cx - 9, 1); c.lineTo(cx + 9, 1); c.lineTo(cx, 16); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+  if (ballAt) { c.fillStyle = '#d8d2c4'; c.beginPath(); c.arc(cx + Math.cos(ballAt.a) * ballAt.r * R0, cy + Math.sin(ballAt.a) * ballAt.r * R0, 5, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); }
 }
 function roulettePlay() {
   const idx = randi(0, 36), n = WHEEL[idx], b = rouBet;

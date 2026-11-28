@@ -203,6 +203,7 @@ const Snd = (() => {
     evaporate() { whoosh(300, 9000, 1.6, .25); [1047, 1319, 1568, 2093].forEach((f, i) => bell(f, 2, .05, .2 + i * .15)); thud(55, 1.2, .5); },
     squish() { noise({ f: 1600, f2: 250, dur: .14, vol: .22, q: 3 }); thud(200, .1, .12); },
     cackle() { [520, 640, 520].forEach((f, i) => tone({ f, f2: f * .85, type: 'triangle', dur: .07, vol: .05, delay: i * .07 })); },
+    blip(p = 1) { tone({ f: 230 * p * (1 + (Math.random() - .5) * .05), type: 'sawtooth', dur: .05, vol: .05, a: .002 }); },
     talk(n = 4, pitch = 1) { for (let i = 0; i < n; i++) tone({ f: (150 + Math.random() * 60) * pitch, f2: (110 + Math.random() * 40) * pitch, type: 'triangle', dur: .06, vol: .07, delay: i * .075 }); },
     slotTick() { noise({ f: 3500, dur: .02, vol: .06, q: 5 }); },
     stop() { thud(220, .12, .15); noise({ f: 2500, dur: .04, vol: .1, q: 3 }); },
@@ -442,6 +443,9 @@ const HAZARDS = {
   wisp: { name: 'Wisps', from: 3, desc: 'A <b class="r">wisp</b> follows your heart for a few seconds. Lead it away.' },
   crush: { name: 'Closing walls', from: 14, desc: 'Two walls <b class="r">close in</b> from the sides, then pull back.' },
   sweep: { name: 'Scythe', from: 26, desc: 'A <b class="r">scythe</b> sweeps around the arena. Watch the warning arc.' },
+  rubble: { name: 'Falling masonry', from: 8, desc: 'Shadows gather on the floor, then <b class="r">stones crash down</b> on them, one after another.' },
+  hands: { name: 'Grasping hands', from: 18, desc: 'Dark circles open <b class="r">where you stand</b>, three times in a row. Keep moving.' },
+  pendulum: { name: 'Pendulum blade', from: 30, desc: 'A <b class="r">blade on a chain</b> swings through the middle. Its path glows first; the chain is harmless.' },
 };
 const hazardsFor = (w, k, j = 1) => Object.keys(HAZARDS).filter((id) => j > 1 || levelIndex(w, k) >= HAZARDS[id].from);
 const DEBUFFS = {
