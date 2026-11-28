@@ -353,6 +353,7 @@ Object.assign(DE, {
   'Rest': 'Rasten',
   'Level Up': 'Aufsteigen',
   'Inventory': 'Inventar',
+  'Inventory{0}': 'Ausrüstung',
   'Travel': 'Reisen',
   'You rest by the fire. <b class="r">HP restored</b>, vials refilled.': 'Du rastest am Feuer. <b class="r">HP wiederhergestellt</b>, Phiolen aufgefüllt.',
   'You rest by the fire. Your vials are full.': 'Du rastest am Feuer. Deine Phiolen sind voll.',

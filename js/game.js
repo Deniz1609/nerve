@@ -46,7 +46,7 @@ function resize() {
   const barH = 34, artH = bossA.bottom - bossA.top - barH;
   bossA.cx = view.w / 2; bossA.size = clamp(Math.min(artH * .8, (bossA.top + artH - 4) / 2.3), 44, 165); bossA.cy = bossA.top + artH - bossA.size * 1.15;
   // the foe's bar hangs right under the foe and always ends above the box, whatever its height
-  Object.assign(bossbarEl.style, { top: 'auto', bottom: (view.h - box.y + 7) + 'px' });
+  Object.assign(bossbarEl.style, { top: (box.y - 7) + 'px', bottom: 'auto', transform: 'translateY(-100%)' }); // anchored to the top like the canvas, so a changing toolbar cannot move it
   Object.assign(boxmsg.style, { left: box.x + 'px', top: box.y + 'px', width: S + 'px', height: S + 'px' });
   perkrowEl.style.top = (box.y + S + 4) + 'px';
   const py = box.y + S + strip + 4;
@@ -1140,6 +1140,7 @@ function drawSP(c, list) {
       case 'petal': c.save(); c.translate(p.x, p.y); c.rotate(rot); c.beginPath(); c.ellipse(0, 0, s, s * .45, 0, 0, TAU); c.fill(); c.restore(); break;
       case 'star': c.save(); c.translate(p.x, p.y); c.rotate(rot); c.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? s * .35 : s, a = i / 8 * TAU; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); c.restore(); break;
       case 'shard': c.save(); c.translate(p.x, p.y); c.rotate(rot); c.beginPath(); c.moveTo(0, -s); c.lineTo(s * .45, s * .5); c.lineTo(-s * .3, s * .35); c.closePath(); c.fill(); c.globalAlpha *= .6; c.strokeStyle = '#ffffff'; c.lineWidth = .8; c.stroke(); c.restore(); break;
+      case 'ash': { c.save(); c.translate(p.x, p.y); c.rotate(rot); c.scale(1, .35 + .65 * Math.abs(Math.sin(p.t * 4 + p.ph))); c.beginPath(); c.moveTo(-s, -s * .2); c.lineTo(-s * .2, -s * .7); c.lineTo(s * .9, -s * .3); c.lineTo(s * .6, s * .5); c.lineTo(-s * .5, s * .6); c.closePath(); c.fill(); if (p.ember) { c.globalAlpha *= .9; c.strokeStyle = p.ember; c.lineWidth = .7; c.stroke(); } c.restore(); break; }
       case 'splat': c.beginPath(); c.arc(p.x, p.y, s * (1 + p.t * 2.5), 0, TAU); c.fill(); break;
       case 'bolt': { c.lineWidth = s; c.lineJoin = 'round'; c.beginPath(); let x = p.x, y = p.y - 220 * (s / 3); c.moveTo(x, y);
         for (let i = 1; i <= 7; i++) { y = lerp(p.y - 220 * (s / 3), p.y, i / 7); x = p.x + (i < 7 ? Math.sin(p.seed + i * 2.7) * 14 * (s / 3) : 0); c.lineTo(x, y); } c.stroke();
@@ -1357,7 +1358,7 @@ function startLevel(cfg) {
   H.x = H.px = 50; H.y = H.py = 62; H.inv = 0; H.vx = H.vy = 0; ptr.dx = ptr.dy = 0; ptr.holdT = 0;
   if (R.critter) catchInit(R.critter);
   if (R.boss) { for (const cat of new Set([FX_CAT[stats.weapon.fx] || 'blast', ...R.spells.map((s) => SCHOOL_CAT[SPELLS[s.id].school])])) for (const s of hitSheets(cat)) artImg(s);
-    R.best = !run.rush && run.best && run.best[cfg.boss] != null ? run.best[cfg.boss] : null; R.hfx = []; }
+    R.best = !run.rush && run.best && run.best[cfg.boss] != null ? run.best[cfg.boss] : null; R.hfx = []; R.sfx = {}; }
   if (R.tech && R.tech.id === 'arrow' && (run.arrowHits || 0) >= 10) spawnArrow();
   G.cine = null; G.hpLag = run.hp;
   G.say = null; SP.length = 0; G.longDeath = false;
@@ -1596,7 +1597,7 @@ function update(rdt) {
       while (G.bloodAcc > iv) { G.bloodAcc -= iv; bloodBurst(rand(-.4, .4), rand(-.5, .2), rand(.8, 1.35)); if (Math.random() < .45) Snd.fx('blood', .35, rand(.85, 1.15)); }
       G.shake = Math.max(G.shake, (G.longDeath ? .3 : .15) + (G.longDeath ? .6 : .3) * (G.endT / bEnd));
     }
-    if (pe < bEnd && G.endT >= bEnd) { for (let i = 0; i < 4; i++) bloodBurst(rand(-.25, .25), rand(-.35, .1), rand(1.4, 1.9)); Snd.fx('hit-crush2', .9, .8); Snd.fx('blood', .9); G.flash = .45; G.shake = 1.2; buzz([40, 30, 200]); }
+    if (pe < bEnd && G.endT >= bEnd) { for (let i = 0; i < 4; i++) bloodBurst(rand(-.25, .25), rand(-.35, .1), rand(1.4, 1.9)); Snd.fx('hit-crush2', .9, .8); Snd.fx('blood', .9); for (let i = 0; i < 46; i++) SP.push(ashFlake(bossA.cx + rand(-1, 1) * bossA.size * .5, bossA.cy + rand(-1, 1) * bossA.size * .5, 2.2)); G.flash = .45; G.shake = 1.2; buzz([40, 30, 200]); }
     if (G.endT > L && !G.done) { G.done = true; onLevelWon(); }
   } else if (G.phase === 'caught' || G.phase === 'fled') {
     G.endT += rdt; if (G.endT > (G.phase === 'caught' ? 2 : 2.2) && !G.done) { G.done = true; onCatchEnd(G.phase === 'caught'); }
@@ -1606,7 +1607,7 @@ function update(rdt) {
   const pdt = G.phase === 'paused' ? 0 : rdt * (G.hitstop > 0 ? .3 : 1);
   for (const arr of [W.parts, W.trail]) for (let i = arr.length - 1; i >= 0; i--) { const p = arr[i]; p.t += pdt; p.x += p.vx * pdt; p.y += p.vy * pdt; p.vx *= 1 - 2.5 * pdt; p.vy *= 1 - 2.5 * pdt; if (p.t >= p.life) arr.splice(i, 1); }
   for (let i = W.pops.length - 1; i >= 0; i--) { const p = W.pops[i]; p.t += pdt; if (p.t >= p.life) W.pops.splice(i, 1); }
-  for (let i = SP.length - 1; i >= 0; i--) { const p = SP[i]; p.t += rdt; p.x += p.vx * rdt; p.y += p.vy * rdt; p.vy += (p.g || 0) * rdt; if (p.t >= p.life) SP.splice(i, 1); }
+  for (let i = SP.length - 1; i >= 0; i--) { const p = SP[i]; p.t += rdt; p.x += p.vx * rdt; p.y += p.vy * rdt; p.vy += (p.g || 0) * rdt; if (p.sw) p.x += Math.sin(p.t * p.sw + p.ph) * 26 * rdt; if (p.t >= p.life) SP.splice(i, 1); }
   if (G.say) { G.say.t += rdt; if (G.say.t > G.say.dur) G.say = null; }
   if (R && R.boss) Snd.setRage(rageK());
   if (run && G.hpLag != null) G.hpLag = G.hpLag > run.hp ? Math.max(run.hp, G.hpLag - rdt * stats.maxHP * .35) : run.hp;
@@ -1711,7 +1712,7 @@ function drawBossArea(c, dpr) {
     x = bossA.cx + rand(-1, 1) * amp; y = bossA.cy + rand(-1, 1) * amp * .5 + k2 * k2 * S * .3;
     st.hurt = 1; st.tint = k2 > 0 ? .6 * (1 - k2) : (Math.floor(G.endT * (5 + 6 * k1)) % 2 ? .55 : .12);
     alpha = 1 - k2 * k2; sx = sy = 1 - .06 * k2;
-    if (k2 > 0 && k2 < 1) for (let i = 0; i < 4; i++) SP.push({ x: bossA.cx + rand(-S, S) * .7, y: y + rand(-S, S) * .8, vx: rand(-14, 14), vy: rand(-90, -40), g: -16, t: 0, life: rand(.8, 1.5), col: pick(['#3a0a0c', '#6a1014', '#20100c', '#8a7a6a']), sz: rand(2, 4) });
+    if (k2 > 0 && k2 < 1) for (let i = 0; i < 6; i++) SP.push(ashFlake(bossA.cx + rand(-S, S) * .75, y + rand(-S, S) * .85, 1));
   }
   st.ice = B.freezeT > 0 ? 1 : 0; st.burn = B.burnT > 0 ? 1 : 0; st.shock = B.shockT > 0 ? 1 : 0; st.frozen = B.freezeT > 0;
   if (st.frozen) { st.hurt = 0; x = bossA.cx; }
@@ -1784,37 +1785,16 @@ function drawSpeech(c, say, bx, by) {
 function drawBossStatus(c, B, x, y) {
   const s = bossA.size, t = G.time;
   if (R.rotT > 0) { // rot: drops running down the foe
+    statusFx(c, 'rot', 'ash', x, y, s, 1, false);
     for (let i = 0; i < 6; i++) { const ph = (t * .7 + i * .37) % 1, bx = x + (i / 5 - .5) * s * .9, by = y - s * .3 + ph * s * .9; c.globalAlpha = .85 * (1 - ph); c.fillStyle = '#7a8a2a'; c.beginPath(); c.ellipse(bx, by, 2.2, 3.4, 0, 0, TAU); c.fill(); }
     if (Math.random() < .25) SP.push({ x: x + rand(-1, 1) * s * .45, y: y + rand(-.2, .4) * s, vx: rand(-10, 10), vy: rand(10, 40), g: 260, t: 0, life: .6, col: '#5a6a1a', sz: rand(1.5, 3) });
     c.globalAlpha = 1;
   }
-  if (B.burnT > 0) {
-    for (let i = 0; i < 9; i++) {
-      const a = i / 9, fx = x + (a - .5) * s * 1.5, fh = s * (.35 + .25 * Math.sin(t * 9 + i * 1.7)), fy = y + s * .75 - Math.abs(a - .5) * s * .5;
-      c.globalAlpha = .75; c.fillStyle = i % 2 ? '#ff7a2a' : '#ffd24a';
-      c.beginPath(); c.moveTo(fx - s * .12, fy); c.quadraticCurveTo(fx - s * .08, fy - fh * .6, fx + Math.sin(t * 7 + i) * s * .06, fy - fh); c.quadraticCurveTo(fx + s * .1, fy - fh * .5, fx + s * .12, fy); c.closePath(); c.fill();
-    }
-    c.globalAlpha = 1;
-  }
-  if (B.shockT > 0) {
-    c.strokeStyle = '#bfefff'; c.lineWidth = 2; c.globalAlpha = .9;
-    for (let k = 0; k < 3; k++) {
-      if (Math.sin(t * 23 + k * 2.1) < 0) continue;
-      let a = rand(0, TAU), px = x + Math.cos(a) * s * .9, py = y + Math.sin(a) * s * .8;
-      c.beginPath(); c.moveTo(px, py);
-      for (let j = 0; j < 4; j++) { a += rand(-.6, .6); px = x + Math.cos(a) * s * rand(.5, 1.1); py = y + Math.sin(a) * s * rand(.4, .95); c.lineTo(px, py); }
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-  }
+  if (B.burnT > 0) statusFx(c, 'burn', 'burn', x, y, s, 2, true);
+  if (B.shockT > 0) statusFx(c, 'shock', 'lightning', x, y, s, 2, true);
   if (B.freezeT > 0) {
+    statusFx(c, 'ice', 'ice', x, y, s, 2, false);
     c.save(); c.globalAlpha = .85;
-    for (let i = 0; i < 7; i++) {
-      const a = Math.PI * (.15 + .7 * i / 6), r0 = s * .95;
-      const bx = x + Math.cos(a + Math.PI) * r0 * .9, by = y + s * .55;
-      c.fillStyle = i % 2 ? '#bfe8ff' : '#e8f8ff'; c.strokeStyle = '#3a6a8a'; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(bx - s * .09, by); c.lineTo(bx + Math.cos(a + Math.PI) * s * .05, by - s * (.3 + .12 * (i % 3))); c.lineTo(bx + s * .09, by); c.closePath(); c.fill(); c.stroke();
-    }
     c.strokeStyle = '#ffffff'; c.lineWidth = 1.6;
     for (let k = 0; k < B.freezeHits; k++) { // cracks, one per sword
       c.beginPath(); let px = x + (k - 1) * s * .35, py = y - s * .6; c.moveTo(px, py);
@@ -2236,4 +2216,25 @@ function setArenaBg(cfg) {
   el.style.backgroundImage = `url(art/bg/${String(w).padStart(2, '0')}.webp)`;
   el.style.backgroundPosition = `${px.toFixed(1)}% ${py.toFixed(1)}%`;
   el.className = 'on' + (cfg.k === 5 || cfg.secret ? ' grand' : '') + (cfg.mode === 'catch' ? ' trial' : '');
+}
+
+// white ash: flakes that flutter, sway and drift up as a felled foe falls apart
+function ashFlake(x, y, burst) {
+  const a = rand(0, TAU), v = burst > 1 ? rand(40, 160) : rand(4, 20);
+  return { k: 'ash', x, y, vx: Math.cos(a) * v, vy: -rand(30, 80) - (burst > 1 ? Math.abs(Math.sin(a)) * v * .6 : 0), g: -10, t: 0, life: rand(1.4, 2.6), col: pick(['#f4f1ea', '#e6e1d8', '#d2ccc2', '#b9b2a8', '#ffffff']), sz: rand(1.6, 3.4), spin: rand(-4, 4), ph: rand(0, TAU), sw: rand(1.5, 3.5), ember: Math.random() < .18 ? 'rgba(255,170,90,.8)' : null };
+}
+
+// a lasting condition on the foe (burning, shocked, frozen, rotting): the painted effect sheets play in a loop over it,
+// each loop at a new spot, staggered so the foe never looks stamped
+function statusFx(c, key, cat, x, y, s, n, glow) {
+  R.sfx = R.sfx || {}; const L = R.sfx[key] = R.sfx[key] || [];
+  while (L.length < n) L.push({ src: pick(hitSheets(cat)), t0: G.time + L.length * .33, ox: rand(-.35, .35), oy: rand(-.45, .3), s: rand(.8, 1.05) });
+  for (const h of L) {
+    let f = Math.floor((G.time - h.t0) * 24); if (f < 0) continue;
+    if (f >= 20) { Object.assign(h, { src: pick(hitSheets(cat)), t0: G.time, ox: rand(-.35, .35), oy: rand(-.45, .3), s: rand(.8, 1.05) }); f = 0; }
+    const im = artImg(h.src); if (!imgOk(im)) continue;
+    const fw = im.naturalWidth / 5, fh = im.naturalHeight / 4, d = s * 1.6 * h.s;
+    c.save(); if (glow) c.globalCompositeOperation = "lighter"; c.globalAlpha = 1;
+    c.drawImage(im, (f % 5) * fw, Math.floor(f / 5) * fh, fw, fh, x + h.ox * s - d / 2, y + h.oy * s - d / 2, d, d); c.restore();
+  }
 }

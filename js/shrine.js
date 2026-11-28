@@ -281,3 +281,70 @@ Object.assign(A, {
   mighty: showMighty, mightynew: mightyNew,
   mightycont: () => { const sv = loadSlot(MIGHTY_SLOT); if (!sv) return; Snd.kindle(); A.slotload({ dataset: { k: String(MIGHTY_SLOT) } }); },
 });
+
+// ---------------------------------------------------------------- entering a fight: you are pulled through the fog into the arena,
+// the foe speaks one line of its story, then the fight begins (a tap hurries the line along)
+function storyLine(id) {
+  const B = BOSSES[id] || {};
+  if (B.king != null) { const L = KINGS[B.king].lines; if (L.start && L.start.length) return pick(L.start); }
+  const own = (BOSS_LINES[id] || []).filter((l) => l.replace(/[.\s]/g, '').length > 3), area = B.area != null ? AREA_LINES[B.area] || [] : [];
+  return pick(own.length ? own : area.length ? area : TAUNTS.start);
+}
+fightIntro = function () {
+  const b = R.boss.def, big = b.king != null || b.secret, deb = R.debuff ? DEBUFFS[R.debuff] : null;
+  const el = document.createElement('div'); el.className = 'warp' + (big ? ' big' : '');
+  el.innerHTML = `<i class="wp-streak"></i><i class="wp-ring"></i><i class="wp-flash"></i>${deb ? `<div class="wp-rule"><span class="debuff">${deb.name}</span> ${deb.desc}</div>` : ''}`;
+  app.appendChild(el); buzz([15, 40, 25]); Snd.charge(big ? 1.4 : 1);
+  let gone = false, sayAt = 0;
+  const begin = () => {
+    if (gone) return; gone = true; el.remove();
+    if (G.phase !== 'intro' || !R) return;
+    G.say = null; regrab(); R.main.gap = Math.max(R.main.gap, 1.1); if (R.side) R.side.gap = Math.max(R.side.gap, 3);
+    beginPlay(false); R.started = true; R.sayT = rand(10, 15);
+  };
+  setTimeout(() => {
+    if (gone || G.phase !== 'intro') return;
+    if (big) Snd.fx('roar', .6);
+    const line = tl(storyLine(R.boss.id));
+    G.say = { txt: line, t: 0, dur: Math.max(2.4, line.length / 30 + 1.5), n: 0, pitch: b.unique ? .62 : .85 }; R.boss.attackT = .6; sayAt = performance.now();
+    el.classList.add('talk');
+    setTimeout(begin, G.say.dur * 1000 - 150);
+  }, big ? 1500 : 1100);
+  // a tap: the line shows in full at once, a second tap starts the fight
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!sayAt || !G.say) return; if (G.say.t < G.say.txt.length / 30) G.say.t = G.say.txt.length / 30 + .01; else if (performance.now() - sayAt > 400) begin(); });
+};
+
+// ---------------------------------------------------------------- the fight card: change weapon, shield and spells before the fight
+let prepInvOn = false, prepTab = 'weapons';
+const _renderPrep = renderPrep;
+renderPrep = function () {
+  prepInvOn = false; _renderPrep();
+  const g = modal.querySelector('.dialog.prep .pr-gear'); if (!g) return;
+  g.insertAdjacentHTML('afterend', `<button class="btn ghost pr-inv" data-a="prepinv">${tl('Inventory{0}', '')}</button>`);
+  g.setAttribute('data-a', 'prepinv'); g.style.cursor = 'pointer';
+};
+function prepInv() {
+  prepInvOn = true; refreshStats();
+  const tabs = [['weapons', tl('Weapons')], ['shields', tl('Shields')], ['spells', tl('Spells')]];
+  const cell = (kind, key) => { const i = itemState(kind, key), r = itemRar(kind, key);
+    return `<button class="st-item ${i.on ? 'on' : ''}" data-a="sitem" data-k="${kind}" data-i="${key}" style="--rc:${r ? RHEX[r] : 'var(--line)'}">${itemArt(kind, key, 52)}<b>${itemName(kind, key)}</b>${i.tag ? `<small>${i.tag}</small>` : ''}</button>`; };
+  const list = prepTab === 'weapons' ? run.inv.weapons.map((id) => cell('weapon', id)) : prepTab === 'shields' ? (run.inv.shields || []).map((id) => cell('shield', id)) : run.inv.spells.map((id) => cell('spell', id));
+  const note = prepTab === 'spells' ? `<p class="st-note">${tl('{0} of {1} spell slots attuned', run.eq.spells.length, stats.slots)}</p>` : '';
+  openModal(`<div class="dialog prep-inv"><h2 class="riso">${tl('Inventory{0}', '')}</h2>
+    <div class="st-tabs">${tabs.map(([k, l]) => `<button class="${k === prepTab ? 'on' : ''}" data-a="preptab" data-k="${k}">${l}</button>`).join('')}</div>${note}
+    <div class="st-grid">${list.join('') || `<p class="st-note">${tl('Nothing here yet.')}</p>`}</div>
+    <button class="btn" data-a="prepinvback">${tl('Back')}</button></div>`, true);
+}
+// an item opened from here returns here, not to the bonfire
+const _storageItem = storageItem;
+storageItem = function (kind, key) {
+  _storageItem(kind, key);
+  if (prepInvOn && prepCfg) sheetActs = sheetActs.map((a) => Object.assign({}, a, { fn: () => { a.fn(); prepInv(); } }));
+};
+Object.assign(A, {
+  prepinv: () => { Snd.fx('open', .5); prepInv(); },
+  preptab: (el) => { prepTab = el.dataset.k; Snd.select(); prepInv(); },
+  prepinvback: () => { Snd.select(); renderPrep(); },
+  prepinfoback: () => renderPrep(),
+  sitem: (el) => storageItem(el.dataset.k, el.dataset.i),
+});
