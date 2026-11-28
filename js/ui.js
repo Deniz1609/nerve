@@ -25,6 +25,12 @@ ICON.vial = '<path d="M9.5 3h5M10.5 3v4.2L6.6 13.5a5.6 5.6 0 1 0 10.8 0L13.5 7.2
 ICON.fireico = '<path d="M12 3c1 3.5 5 5.2 5 9.6a5 5 0 0 1-10 0c0-2.6 1.6-3.6 2.1-5.7 1.1 1 1.7 2.3 1.7 3.7 1.2-2 1.5-4.7 1.2-7.6z"/><path d="M5 21h14"/>';
 ICON.x = '<path d="M6 6l12 12M18 6L6 18"/>';
 ICON.info = '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>';
+ICON.gear = '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/><circle cx="12" cy="12" r="6.4"/>';
+ICON.door = '<path d="M6 21V4.5L15 3v18"/><path d="M15 5h3v16M3.5 21h17"/><path d="M12 12.5v.5"/>';
+ICON.rest = '<path d="M12 3c1 3.5 5 5.2 5 9.6a5 5 0 0 1-10 0c0-2.6 1.6-3.6 2.1-5.7 1.1 1 1.7 2.3 1.7 3.7 1.2-2 1.5-4.7 1.2-7.6z"/><path d="M4 21l16-3M20 21L4 18"/>';
+ICON.levelup = '<path d="M12 3l3 5h-6z"/><path d="M12 8v13"/><path d="M6.5 13.5l5.5-3 5.5 3M6.5 18l5.5-3 5.5 3"/>';
+ICON.journey = '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/>';
+ICON.leave = '<path d="M14 6l-6 6 6 6"/><path d="M8.5 12H20"/>';
 ICON.shieldico = '<path d="M5 4.5c4.7-1.2 9.3-1.2 14 0 .3 8-2.2 13-7 16-4.8-3-7.3-8-7-16z"/><path d="M12 4v16.5M5.4 10h13.2"/>';
 const soulsHTML = (n) => `<span class="souls-n">${svg('soul', 1.8)}<i>${fmt(n || 0)}</i></span>`;
 function hpBarHTML(cur, max, cls = '') { return `<div class="hpline ${cls}"><div class="pbar hp" style="width:${(clamp(max / 1200, .45, 1) * 100).toFixed(1)}%"><i class="fill" style="transform:scaleX(${clamp(cur / max, 0, 1).toFixed(4)})"></i></div><small>${fmt(Math.ceil(cur))} / ${fmt(max)}</small></div>`; }
@@ -42,17 +48,20 @@ function countUp(el, from, to, ms, done) {
   const step = (now) => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); else if (done) done(); };
   requestAnimationFrame(step);
 }
-// item art as canvases, painted by paintCritters
+// item art: the painted pictures (art/w weapons and shields, sp spells, tq techniques, hs hearts, fx hit effects)
+const ART_DIR = { weapon: 'w', shield: 'w', spell: 'sp', tech: 'tq', skins: 'hs', trails: 'fx' };
 function itemArt(kind, id, size = 64) {
   const st = `style="width:${size}px;height:${size}px"`;
-  if (kind === 'weapon') return `<canvas data-weapon="${id}" ${st}></canvas>`;
-  if (kind === 'shield') return `<canvas data-shield="${id}" ${st}></canvas>`;
-  if (kind === 'spell') return `<canvas data-spell="${id}" ${st}></canvas>`;
-  if (kind === 'tech') return `<canvas data-tech="${id}" ${st}></canvas>`;
-  if (kind === 'skins') return `<canvas data-skin="${id}" ${st}></canvas>`;
-  if (kind === 'trails') return `<canvas data-trail="${id}" ${st}></canvas>`;
-  if (kind === 'vial') return `<span class="st-icon vialico" ${st}>${svg('vial', 1.6)}</span>`;
+  if (ART_DIR[kind]) return `<span class="it-art" ${st}><img src="art/${ART_DIR[kind]}/${id}.webp" alt="" decoding="async" draggable="false"></span>`;
+  if (kind === 'vial') return `<span class="it-art" ${st}><img src="art/w/flask.webp" alt="" draggable="false"></span>`;
   return `<span class="st-icon" ${st}>${svg('soul', 1.6)}</span>`;
+}
+// a class's starting gear, laid out together
+function classArt(cls, size) {
+  const K = CLASSES[cls] || CLASSES.knight, a = [['w', K.weapon]];
+  if (K.shield) a.unshift(['w', K.shield]);
+  if (!K.shield && K.spells && K.spells[0]) a.push(['sp', K.spells[0]]);
+  return `<span class="cls-art n${a.length}" style="width:${size}px;height:${size}px">${a.map(([d, id]) => `<img src="art/${d}/${id}.webp" alt="" draggable="false">`).join('')}</span>`;
 }
 function paintItem(cvs, draw) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2), S = cvs.getBoundingClientRect().width || parseFloat(cvs.style.width) || 64;
@@ -134,22 +143,18 @@ function drawMerchant(c, x, y, s, t) {
 // =====================================================================
 // title, save slots, classes
 // =====================================================================
+const TITLE_LEAF = '<svg class="leaf" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l1.6 3.4 2.6-1.2-.5 3.6 3.6-.9-1.6 3.4 3.3 1.4-3.5 1.8 1.1 2.2-3.2-.4.4 3.1-3.3-1.9L12 21.5l-.1-4.5-3.3 1.9.4-3.1-3.2.4 1.1-2.2-3.5-1.8 3.3-1.4-1.6-3.4 3.6.9-.5-3.6 2.6 1.2z"/><path class="stem" d="M12 17v5"/></svg>';
+const TITLE_VINE = '<svg class="vine" viewBox="0 0 120 150" aria-hidden="true"><path class="v" d="M30 146C10 120 8 92 26 70 42 50 40 30 22 18M26 70c18-6 30 2 34 16M22 18c10-8 24-8 30 2M40 40c14-14 34-14 46-4M86 36c10-10 22-8 28 0"/>'
+  + [[22, 18, -40], [52, 20, 30], [60, 86, 60], [86, 36, -20], [114, 36, 40], [12, 110, -70], [40, 40, 10]].map(([x, y, r]) => `<path class="lf" transform="translate(${x} ${y}) rotate(${r})" d="M0 0c4-6 12-7 16-4-2 6-10 9-16 4z"/>`).join('') + '</svg>';
 function showTitle() {
-  leaveArena(); R = null; run = null; closeFire(); Snd.setMusic('menu'); G.bgTint = null; closeModal();
-  const li = lastSlot(), sv = li != null ? loadSlot(li) : null;
-  const sub = sv ? `${CLASSES[sv.cls] ? CLASSES[sv.cls].name + ' · ' : ''}${tl('Level {0}', charLevel(sv.stats))} · ${tl('Chapter {0}', Math.min(sv.world, FINAL_WORLD))}${journeyTag(sv.journey)}` : tl('Ten kings. One heart.');
+  leaveArena(); R = null; run = null; closeFire(); Snd.setArea(-1); Snd.setMusic('menu'); G.bgTint = null; closeModal();
+  const sv = lastSlot() != null;
+  const items = [sv && ['continue', tl('Continue')], ['slots', tl('New Game')], unlocks.rush && sv && ['rush', tl('Boss Rush')], ['lore', tl('Story')], ['settings', tl('Settings')]].filter(Boolean);
   show(`<div class="screen title-scr">
     <video class="title-vid" src="art/hall.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
     <div class="title-shade"></div>
-    <div class="logo-wrap"><h1 class="logo">Heart<span class="logo-mid">${svg('soul', 1.4)}</span>Souls</h1><p class="tagline">${tl('the fall of Kenem')}</p></div>
-    <nav class="menu">
-      ${sv ? `<button class="mbtn" data-a="continue">${tl('Continue')}</button>` : ''}
-      <button class="mbtn" data-a="slots">${tl('New Game')}</button>
-      ${unlocks.rush && sv ? `<button class="mbtn" data-a="rush">${tl('Boss Rush')}</button>` : ''}
-      <button class="mbtn" data-a="lore">${tl('Story')}</button>
-      <button class="mbtn" data-a="settings">${tl('Settings')}</button>
-    </nav>
-    <div class="best">${sub}</div>
+    <div class="logo-wrap">${TITLE_VINE}<h1 class="logo" aria-label="Heart Souls"><span class="cap">H</span><span class="l1">eart</span><span class="l2">Souls</span></h1><p class="tagline">${tl('the fall of Kenem')}</p></div>
+    <nav class="menu">${items.map(([a, l], i) => `<button class="mbtn ${i === 0 ? 'first' : ''}" data-a="${a}" style="--i:${i}">${TITLE_LEAF}<span>${l}</span></button>`).join('')}</nav>
   </div>`);
   const v = scr.querySelector('video'); if (v) { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
 }
@@ -161,7 +166,7 @@ function showSlots() {
     const s = loadSlot(i);
     if (!s) { rows.push(`<button class="slot empty" data-a="slotnew" data-k="${i}"><span class="sl-n">${i + 1}</span><span class="sl-txt"><b>${tl('Empty slot')}</b><small>${tl('Begin a new character')}</small></span></button>`); continue; }
     const K = CLASSES[s.cls] || CLASSES.knight;
-    rows.push(`<div class="slot-wrap"><button class="slot" data-a="slotload" data-k="${i}"><span class="sl-n">${i + 1}</span><canvas data-cls="${s.cls || 'knight'}" style="width:46px;height:46px"></canvas>
+    rows.push(`<div class="slot-wrap"><button class="slot" data-a="slotload" data-k="${i}"><span class="sl-n">${i + 1}</span>${classArt(s.cls || 'knight', 46)}
       <span class="sl-txt"><b>${K.name} · ${tl('Level {0}', charLevel(s.stats))}</b><small>${tl('Chapter {0}', Math.min(s.world, FINAL_WORLD))}: ${WORLDS[Math.min(s.world, FINAL_WORLD) - 1].name}${journeyTag(s.journey)}</small></span></button>
       <button class="sl-del" data-a="slotdel" data-k="${i}" aria-label="${tl('Delete')}">${svg('x', 2)}</button></div>`);
   }
@@ -185,7 +190,7 @@ function showClasses(slot) {
     <div class="sec-h"><span class="riso">${tl('Choose a Class')}</span><small>${tl('Slot {0}', newSlot + 1)}</small></div>
     <div class="cs-tabs">${tabs}</div>
     <div class="cs-card" key="${clsPick}">
-      <div class="cs-top"><canvas data-cls="${clsPick}" style="width:92px;height:92px"></canvas><div><h2 class="riso">${K.name}</h2><span class="cs-lv">${tl('Level {0}', charLevel(s))}</span><p>${K.desc}</p></div></div>
+      <div class="cs-top">${classArt(clsPick, 92)}<div><h2 class="riso">${K.name}</h2><span class="cs-lv">${tl('Level {0}', charLevel(s))}</span><p>${K.desc}</p></div></div>
       <div class="cs-stats">${st}</div>
       <div class="cs-gearrow"><small>${tl('Starting gear')}</small>${gear}</div>
     </div>
@@ -199,7 +204,7 @@ function newRun(slot, cls) {
     st: { grazes: 0, lasers: 0, levels: 0, hits: 0, bosses: 0, deaths: 0 }, talked: [], blood: null, screen: 'map' });
   enterChapter(1); refreshStats(); run.hp = stats.maxHP;
   saveRun();
-  const go = () => { showMap(); if (!store.get('howSeen', false)) { store.set('howSeen', true); setTimeout(() => { if (run && !G.showArena && !modal.classList.contains('on')) openHow(); }, 300); } };
+  const go = () => showMap();
   if (!unlocks.intro) { unlocks.intro = true; saveUnlocks(); showMap(); showPages(LORE_INTRO, go, tl('Rise')); } else go();
 }
 function loadRun(slot) {
@@ -230,7 +235,7 @@ function showPages(pages, done, last) {
 function makeWorldMap(w) {
   const A = WORLDS[w - 1], nodes = [], links = [], j = (run && run.journey) || 1;
   const add = (type, p, extra) => { nodes.push(Object.assign({ id: nodes.length, type, x: p[0], y: p[1] }, extra || {})); return nodes.length - 1; };
-  const RARW = rarWeights(w, j), rollRar = () => weighted([1, 2, 3, 4, 5], (q) => RARW[q]);
+  const RARW = trialWeights(w, j), rollRar = () => weighted([1, 2, 3, 4, 5], (q) => RARW[q]);
   const special = (type) => type === 'vault' ? { rar: rollRar(), game: pick(Object.keys(CATCH_GAMES)) } : type === 'casino' ? { game: pick(Object.keys(CASINO_GAMES)) } : {};
   const m0 = A.main[0], m1 = A.main[A.stops[0]], dd = Math.hypot(m0[0] - m1[0], m0[1] - m1[1]) || 1, k0 = Math.max(1, .095 / dd);
   const start = add('fire', [m1[0] + (m0[0] - m1[0]) * k0, Math.min(1.04, m1[1] + (m0[1] - m1[1]) * k0)], { fk: 'start' });
@@ -250,6 +255,18 @@ function makeWorldMap(w) {
     links.push({ a, b: id, pts: A.main.slice(A.stops[sd.after], sd.from + 1).concat(sd.pts) });
     links.push({ a: id, b, pts: sd.pts.slice().reverse().concat(A.main.slice(sd.from, A.stops[sd.after + 1] + 1)) });
   });
+  // a third bonfire in the middle of the road, beside the merchant (a short path that ends at the fire)
+  { const mi = stopIds[STOP_KINDS.indexOf('M')], M = nodes[mi], road = [], np = npcSpots(w)[0].p, taken = nodes.map((n) => [n.x, n.y]);
+    for (const lk of links) for (let i = 1; i < lk.pts.length; i++) for (let q = 0; q <= 5; q++) road.push([lerp(lk.pts[i - 1][0], lk.pts[i][0], q / 5), lerp(lk.pts[i - 1][1], lk.pts[i][1], q / 5)]);
+    let best = null, bd = 1e9;
+    for (let x = .08; x <= .92; x += .015) for (let y = .12; y <= .92; y += .015) {
+      const d = Math.hypot(x - M.x, y - M.y); if (d < .12 || d >= bd) continue;
+      if (Math.hypot(np[0] - x, np[1] - y) < .12 || taken.some((p) => Math.hypot(p[0] - x, p[1] - y) < .12)) continue;
+      if (road.some((p) => Math.hypot(p[0] - x, p[1] - y) < .07)) continue;
+      bd = d; best = [x, y];
+    }
+    if (best) { const f = add('fire', best, { fk: 'mid' }); links.push({ a: mi, b: f, pts: [[M.x, M.y], best] }); }
+  }
   const v = nodes.find((n) => n.type === 'vault'); if (v && w === 5) v.rar = 5;
   return { nodes, links, seed: randi(1, 1e9) };
 }
@@ -318,7 +335,16 @@ function layoutMap() {
   mapView.npcs = npcSpots(run.world).map((s, i) => Object.assign({ i }, mapPt(mapView.w, mapView.h, s.p)));
   clampView();
 }
-function clampView() { const V = mapView; V.z = clamp(V.z, 1, 3); V.ox = clamp(V.ox, V.w - V.w * V.z, 0); V.oy = clamp(V.oy, V.h - V.h * V.z, 0); }
+// the painting always covers the screen where it can; where it is smaller it sits a little above the middle
+function clampView() {
+  const V = mapView, X = mapXf(V.w, V.h); V.z = clamp(V.z, 1, 3);
+  const pw = X.S * V.z, px0 = X.ox * V.z, py0 = X.oy * V.z;
+  V.ox = pw <= V.w ? (V.w - pw) / 2 - px0 : clamp(V.ox, V.w - pw - px0, -px0);
+  V.oy = pw <= V.h ? V.h * .46 - pw / 2 - py0 : clamp(V.oy, V.h - pw - py0, -py0);
+}
+// a tall phone shows the painting larger than its width allows: drag sideways to look around
+const mapZoom0 = () => clamp(mapView.h / mapView.w * .72, 1, 1.6);
+function focusMap(x, y) { const V = mapView; V.ox = V.w / 2 - x * V.z; V.oy = V.h * .46 - y * V.z; clampView(); }
 function zoomAt(sx, sy, nz) { const V = mapView, wx = (sx - V.ox) / V.z, wy = (sy - V.oy) / V.z; V.z = clamp(nz, 1, 3); V.ox = sx - wx * V.z; V.oy = sy - wy * V.z; clampView(); }
 function drawNpc(c, p, fresh, reach, sel, t) {
   const x = p.x, y = p.y, s = clamp(Math.min(mapView.w, mapView.h) * .03, 9, 13), P = NPCS[run.world - 1][p.i];
@@ -354,6 +380,7 @@ function drawMapFrame() {
     const i = Math.min(A.pts.length - 1, Math.floor(A.t * (A.pts.length - 1)));
     token = A.pts[i];
     if (Math.floor(A.t * 8) !== A.step) { A.step = Math.floor(A.t * 8); Snd.walk(); }
+    if (!V.drag && !V.pinch) { const tx = V.w / 2 - token.x * V.z; V.ox += (tx - V.ox) * .08; clampView(); }
     if (A.t >= 1) { const fn = A.done; V.anim = null; fn(); return; }
   } else token = { x: nodes[run.at].px, y: nodes[run.at].py };
   const g = V.anim ? null : mapGraph();
@@ -366,17 +393,13 @@ function showMap() {
   leaveArena(); R = null; run.screen = 'map'; refreshStats(); saveRun(); Snd.setArea(run.world - 1); Snd.setMusic('map');
   for (const id of WORLDS[run.world - 1].bosses.concat(WORLDS[run.world - 1].secret)) bossImg(id);
   G.bgTint = hexRGB(WORLDS[run.world - 1].tint);
-  const av = availNodes();
-  if (!(typeof mapView.sel === 'string' || (typeof mapView.sel === 'number' && mapView.sel < run.map.nodes.length && (av.includes(mapView.sel) || canVisit(mapView.sel))))) mapView.sel = av.length === 1 ? av[0] : null;
+  if (!(typeof mapView.sel === 'string' || (typeof mapView.sel === 'number' && mapView.sel < run.map.nodes.length && canVisit(mapView.sel)))) mapView.sel = null;
   show(`<div class="screen map-scr">
-    ${topbar()}
-    <div class="map-wrap"><canvas id="mapcv"></canvas><div class="map-title">${WORLDS[run.world - 1].name}<small>${tl('CHAPTER {0} OF {1}', run.world, FINAL_WORLD)}${journeyTag(run.journey)}</small></div>
-      <div class="map-zoom"><button data-a="zoomin" aria-label="${tl('Zoom in')}">${svg('zoomin', 2)}</button><button data-a="zoomout" aria-label="${tl('Zoom out')}">${svg('zoomout', 2)}</button></div></div>
+    <div class="map-wrap"><canvas id="mapcv"></canvas><div class="map-title">${WORLDS[run.world - 1].name}</div></div>
     <div class="nodepanel" id="nodepanel"></div>
-    <div class="row"><button class="btn ghost small" data-a="runmenu">${tl('Menu')}</button><button class="btn ghost small vial-btn" data-a="drink">${vialLabel()}</button><button class="btn ghost small" data-a="how">${svg('info', 1.8)} ${tl('Info')}</button></div>
   </div>`);
-  mapView.cv = $('#mapcv'); mapView.w = 0; mapView.active = true; mapView.anim = null; mapView.z = 1; mapView.ox = 0; mapView.oy = 0; mapView.ptrs.clear(); mapView.pinch = null; mapView.drag = null;
-  layoutMap();
+  mapView.cv = $('#mapcv'); mapView.w = 0; mapView.active = true; mapView.hold = false; mapView.anim = null; mapView.z = 1; mapView.ox = 0; mapView.oy = 0; mapView.ptrs.clear(); mapView.pinch = null; mapView.drag = null;
+  layoutMap(); mapView.z = mapZoom0(); { const n = run.map.nodes[run.at]; focusMap(n.px, n.py); }
   const cv2 = mapView.cv;
   cv2.addEventListener('pointerdown', mapPtrDown); cv2.addEventListener('pointermove', mapPtrMove);
   cv2.addEventListener('pointerup', mapPtrUp); cv2.addEventListener('pointercancel', mapPtrUp);
@@ -402,7 +425,7 @@ function mapPtrMove(e) {
   } else if (V.drag) {
     const D = V.drag, x = e.clientX - r.left, y = e.clientY - r.top;
     if (Math.hypot(x - D.x, y - D.y) > 7) D.moved = true;
-    if (D.moved && V.z > 1) { V.ox = D.ox + x - D.x; V.oy = D.oy + y - D.y; clampView(); }
+    if (D.moved) { V.ox = D.ox + x - D.x; V.oy = D.oy + y - D.y; clampView(); }
   }
 }
 function mapPtrUp(e) {
@@ -415,9 +438,9 @@ function onMapTap(sx, sy) {
   if (mapView.anim) return;
   const V = mapView, x = (sx - V.ox) / V.z, y = (sy - V.oy) / V.z, reach = 40 / Math.sqrt(V.z);
   let best = null, bd = reach;
-  for (const p of V.npcs || []) { const d = Math.hypot(p.x - x, p.y - y + 6); if (d < bd) { bd = d; best = 'npc' + p.i; } }
-  for (const n of run.map.nodes) { const d = Math.hypot(n.px - x, n.py - y); if (d < bd) { bd = d; best = n.id; } }
-  if (best == null) return;
+  for (const p of V.npcs || []) { if (!npcReached(p.i)) continue; const d = Math.hypot(p.x - x, p.y - y + 6); if (d < bd) { bd = d; best = 'npc' + p.i; } }
+  for (const n of run.map.nodes) { if (!canVisit(n.id)) continue; const d = Math.hypot(n.px - x, n.py - y); if (d < bd) { bd = d; best = n.id; } }
+  if (best == null) { if (V.sel != null) { V.sel = null; renderNodePanel(); } return; }
   Snd.select(); V.sel = best; renderNodePanel();
 }
 // attack names and a one-line explanation of each (for the Info sheet)
@@ -441,18 +464,19 @@ function nodeInfo(n) {
     const tag = n.k === 5 ? [tl('THE KING'), 'var(--blood)'] : n.k === 4 ? [tl('COMMANDER'), 'var(--gold)'] : [tl('FOE {0}', n.k), 'var(--dim)'];
     const was = b.king != null ? `<i class="dim">${tl('Once {0}.', KINGS[b.king].was)}</i>` : '';
     const blood = run.blood && run.blood.w === w && run.blood.node === n.id ? `<b class="r">${tl('Your lost souls lie here.')}</b>` : '';
-    return { tag, name: b.name, desc: [was, blood].filter(Boolean).join('<br>') || `<span class="dim">${n.k === 4 ? tl('A commander of the king.') : tl('A servant of the soured kingdom.')}</span>`, art: `<canvas data-boss="${n.boss}"></canvas>`, btn: tl('Fight') };
+    return { tag, name: n.k === 5 ? tl('The King') : n.k === 4 ? tl('The Commander') : tl('A Foe'), desc: [was, blood].filter(Boolean).join('<br>') || `<span class="dim">${n.k === 4 ? tl('A commander of the king.') : tl('A servant of the soured kingdom.')}</span>`, art: `<canvas data-boss="${n.boss}"></canvas>`, btn: tl('Fight') };
   }
-  if (n.type === 'fire') { const lit = (run.lit || []).includes(n.id); return { tag: [tl('BONFIRE'), 'var(--ember)'], name: n.fk === 'start' ? tl('Bonfire of the Road') : tl('Bonfire before the King'), desc: lit ? tl('Rest, level up and change your gear. You rise here if you fall.') : tl('An unlit bonfire. Kindle it to rise here when you fall.'), icon: 'fireico', btn: lit ? tl('Sit') : tl('Kindle') }; }
+  if (n.type === 'fire') return { fire: true, btn: tl('Sit') };
   if (n.type === 'merchant') { const M = merchantOf(run.world); return { tag: [tl('MERCHANT {0} OF {1}', run.world, FINAL_WORLD), 'var(--gold)'], name: M.name, desc: tl('Spells, weapons and vial shards, for souls.'), art: '<img class="np-portrait" src="art/merchant.webp" alt="">', btn: tl('Trade') }; }
   if (n.type === 'casino') return { tag: [tl('GAMBLER’S DEN'), 'var(--violet)'], name: CASINO_GAMES[n.game], desc: tl('One free play, then more for souls.'), icon: 'dice', btn: tl('Enter') };
-  if (n.type === 'vault') { const g = CATCH_GAMES[n.game]; return { tag: [tl('{0} PRIZE', RAR[n.rar].toUpperCase()), RHEX[n.rar]], name: g.name, desc: tl('Win the trial for a {0} item.', `<b style="color:${RHEX[n.rar]}">${RAR[n.rar].toLowerCase()}</b>`), art: `<canvas data-prize="${n.rar}"></canvas>`, btn: tl('Play') }; }
+  if (n.type === 'vault') { const g = CATCH_GAMES[n.game]; return { tag: [tl('A TRIAL'), 'var(--gold)'], name: g.name, desc: tl('Win the trial for a hidden prize.'), art: '<canvas data-prize="0"></canvas>', btn: tl('Play') }; }
   return { tag: [tl('DANGER'), 'var(--blood)'], name: '???', desc: tl('Something <b class="r">very dangerous</b> crawled out of the sour water here.'), icon: 'skull', btn: tl('Approach') };
 }
 function renderNodePanel() {
   const el = $('#nodepanel'); if (!el) return;
   const sel = mapView.sel;
-  if (sel == null) { el.innerHTML = `<div class="np-txt"><div class="np-name">${tl('Choose your path')}</div><div class="np-desc">${tl('Tap a glowing spot on the road.')}</div></div>`; return; }
+  if (sel == null) { el.innerHTML = ''; el.className = 'nodepanel hide'; return; }
+  el.className = 'nodepanel';
   if (typeof sel === 'string') {
     const i = +sel.slice(3), P = NPCS[run.world - 1][i], reach = npcReached(i);
     el.innerHTML = `<img class="np-portrait" src="art/${P.img}.webp" alt=""><div class="np-txt"><span class="np-tag" style="--c:var(--gold)">${P.role.toUpperCase()}</span><div class="np-name">${P.name}</div><div class="np-desc">${reach ? tl('Wants to talk to you.') : tl('Too far away. Walk the road until you stand beside them.')}</div></div>${reach ? `<button class="btn" data-a="talk" data-k="${i}">${tl('Talk')}</button>` : `<button class="btn ghost off" data-a="npcfar">${tl('Too far')}</button>`}`;
@@ -460,6 +484,7 @@ function renderNodePanel() {
     return;
   }
   const n = run.map.nodes[sel], info = nodeInfo(n), ok = canVisit(n.id), done = run.done.includes(n.id) && !ok;
+  if (info.fire && ok) { el.className = 'nodepanel np-sit'; el.innerHTML = `<button class="btn big sit" data-a="enter">${svg('rest', 1.6)}<span>${info.btn}</span></button>`; el.classList.add('np-in'); return; }
   const art = info.art ? info.art : `<span class="np-icon">${svg(info.icon || 'map', 1.8)}</span>`;
   const btn = ok ? `<button class="btn" data-a="enter">${info.btn}</button>` : `<button class="btn ghost off" data-a="locked" data-k="${done ? 'done' : 'far'}">${done ? tl('Done') : tl('Locked')}</button>`;
   el.innerHTML = `${art}<div class="np-txt"><span class="np-tag" style="--c:${info.tag[1]}">${info.tag[0]}</span><div class="np-name">${info.name}</div><div class="np-desc">${info.desc}</div></div>${btn}`;
@@ -509,7 +534,7 @@ function enterNode(n) {
       { fn: () => { closeModal(); prepFight(Object.assign({ mode: 'boss', boss: WORLDS[w - 1].secret, secret: true, k: 5, hp: Math.round(bossHP(w, 5, j) * 1.15 / 5) * 5, d: levelD(w, 5, j) + .3, dmg: bossDamage(w, 5, j, true), debuff: null, node: n.id }, fightExtras(w, 5, j), { side: true })); } }];
     openModal(`<div class="dialog danger"><h2 class="riso">${tl('A horror waits')}</h2>
       <p>${tl('<b class="r">{0}</b> crawled out of the sour water here. It is far harder than this chapter’s king.', BOSSES[WORLDS[w - 1].secret].name)}</p>
-      <p class="dim">${tl('Beat it for a legendary item. Fall, and your souls are gone.')}</p>
+      <p class="dim">${tl('Beat it for a legendary item. Die, and your souls are gone.')}</p>
       <div class="row"><button class="btn ghost" data-a="sheet" data-i="0">${tl('Walk on')}</button><button class="btn" data-a="sheet" data-i="1">${tl('Face it')}</button></div></div>`, true);
   }
 }
@@ -537,8 +562,8 @@ function renderPrep() {
 function prepInfo() {
   const cfg = prepCfg, b = BOSSES[cfg.boss], sig = WORLDS[run.world - 1].sig, pats = [...new Set(b.pool)];
   const row = (k, v) => `<div class="ic-row"><span>${k}</span><b>${v}</b></div>`;
-  const att = pats.map((p) => `<li><b class="${p === sig && b.king != null ? 'sig' : ''}">${PAT_NAME[p] || p}</b><span>${PAT_DESC[p] ? tl(PAT_DESC[p]) : ''}</span></li>`).join('');
-  const hz = (cfg.haz || []).map((h) => `<li><b>${HAZARDS[h].name}</b><span>${HAZARDS[h].desc}</span></li>`).join('');
+  const att = pats.map((p) => `<li class="wi"><img src="art/pat/${p}.webp" alt="" draggable="false"><b class="${p === sig && b.king != null ? 'sig' : ''}">${PAT_NAME[p] || p}</b><span>${PAT_DESC[p] ? tl(PAT_DESC[p]) : ''}</span></li>`).join('');
+  const hz = (cfg.haz || []).map((h) => `<li class="wi"><img src="art/hz/${{ wisp: 'wisp', crush: 'wall', sweep: 'scythe' }[h] || 'wisp'}.webp" alt="" draggable="false"><b>${HAZARDS[h].name}</b><span>${HAZARDS[h].desc}</span></li>`).join('');
   const Wp = stats.weapon, sp = (run.eq.spells || []).filter((id) => SPELLS[id]).slice(0, stats.slots);
   openModal(`<div class="dialog info-sheet">
     <h2 class="riso">${b.name}</h2>
@@ -613,7 +638,7 @@ function showCashout() {
   const tdl = 1.5 + C.lines.length * .2, notes = [];
   if (C.drop) { const [k, id] = C.drop, it = k === 'weapon' ? WEAPONS[id] : SPELLS[id];
     notes.push(`<button class="drop late" data-a="dropinfo" style="--dl:${(tdl + .1).toFixed(2)}s;--rc:${RHEX[it.r]}">${itemArt(k, id, 52)}<div><small>${C.king ? tl('THE KING LEFT BEHIND') : tl('IT LEFT BEHIND')}</small><b>${it.name}</b><span class="dim">${RAR[it.r]} · ${k === 'weapon' ? WCLASS[it.cls].name : SCHOOL[it.school].name}</span></div></button>`); }
-  if (C.journeyDone) notes.push(`<div class="note late" style="--dl:${(tdl + .2).toFixed(2)}s">${tl('Every king of Kenem has fallen. <b class="g">The Sacred Water</b> is waiting.')}</div>`);
+  if (C.journeyDone) notes.push(`<div class="note late" style="--dl:${(tdl + .2).toFixed(2)}s">${tl('Every king of Kenem is dead. <b class="g">The Sacred Water</b> is waiting.')}</div>`);
   else if (C.worldDone) notes.push(`<div class="note late" style="--dl:${(tdl + .2).toFixed(2)}s">${tl('The road opens: <b>Chapter {0}, {1}</b>.', C.world, WORLDS[C.world - 1].name)}</div>`);
   show(`<div class="screen win-scr">
     ${C.journeyDone ? '' : topbar(C.before)}
@@ -645,7 +670,7 @@ function flySouls(C) {
   }
   setTimeout(() => { Snd.buy(); to.classList.add('glow'); countUp(num, C.before, C.before + C.total, 700, () => to.classList.remove('glow')); }, 950);
 }
-// your heart shattered: the souls stay where you fell, you rise at the last bonfire
+// you died: the souls stay where you died, you rise at the last bonfire
 function onDeath() {
   if (run.rush) { showEnd(false); return; }
   const cfg = R.cfg; run.st.deaths = (run.st.deaths || 0) + 1;
@@ -658,8 +683,8 @@ function onDeath() {
   leaveArena(); Snd.setMusic('menu'); G.bgTint = [120, 20, 20];
   show(`<div class="screen death-scr">
     <div class="grow"></div>
-    <div class="death-h">${tl('Heart Shattered')}</div>
-    <p class="death-sub">${carried > 0 ? (cfg.secret ? tl('Your {0} souls sank into the sour water.', `<b>${fmt(carried)}</b>`) : tl('Your {0} souls lie where you fell. Win that fight to take them back.', `<b>${fmt(carried)}</b>`)) : ''}${lostOld ? `<br><span class="dim">${tl('The souls you dropped before are gone.')}</span>` : ''}</p>
+    <div class="death-h">${tl('YOU DIED')}</div>
+    <p class="death-sub">${carried > 0 ? (cfg.secret ? tl('Your {0} souls sank into the sour water.', `<b>${fmt(carried)}</b>`) : tl('Your {0} souls lie where you died. Win that fight to take them back.', `<b>${fmt(carried)}</b>`)) : ''}${lostOld ? `<br><span class="dim">${tl('The souls you dropped before are gone.')}</span>` : ''}</p>
     <div class="grow"></div>
     <button class="btn big" data-a="rise">${tl('Rise at the bonfire')}</button>
   </div>`);
@@ -678,7 +703,7 @@ function onCatchEnd(ok) {
   const r = R.critter.rar;
   leaveArena(); Snd.setMusic('menu');
   if (!ok) { const v = Math.round(soulsFor(run.world, 1, run.journey || 1) * .25 / 10) * 10; run.souls += v; saveRun();
-    show(`<div class="screen"><div class="grow"></div><div class="win-h dead">${tl('Lost to Dust')}</div><canvas data-prize="${r}" style="width:90px;height:90px;align-self:center"></canvas><p class="death-sub" style="align-self:center">${tl('The prize crumbles. A few souls rise from it: {0}.', soulsHTML(v))}</p><div class="grow"></div><button class="btn big" data-a="tomap">${tl('Back to the road')}</button></div>`);
+    show(`<div class="screen"><div class="grow"></div><div class="win-h dead">${tl('Lost to Dust')}</div><canvas data-prize="0" style="width:90px;height:90px;align-self:center"></canvas><p class="death-sub" style="align-self:center">${tl('The prize crumbles. A few souls rise from it: {0}.', soulsHTML(v))}</p><div class="grow"></div><button class="btn big" data-a="tomap">${tl('Back to the road')}</button></div>`);
     paintCritters(); return; }
   const prize = rollPrize(r);
   if (prize.kind === 'tech') { unlocks.techs.push(prize.id); saveUnlocks(); }
@@ -738,56 +763,61 @@ let fireNode = null, fireView = 'menu';
 function kindleBanner(then) {
   Snd.kindle(); buzz([30, 40, 60]);
   modal.innerHTML = `<div class="kindle"><span>${tl('Bonfire Kindled')}</span></div>`; modal.classList.add('on');
-  setTimeout(() => { closeModal(); then(); }, 1900);
+  setTimeout(() => { closeModal(); then(); }, 1500);
 }
+// where the brazier of the painting sits on screen (the picture covers the screen, centred on the fire)
 function fireScreenPos() {
-  const n = run.map.nodes[fireNode], cv = mapView.cv, ar = app.getBoundingClientRect();
-  if (!cv) return { x: view.w / 2, y: view.h / 2 };
-  const r = cv.getBoundingClientRect();
-  return { x: r.left - ar.left + mapView.ox + n.px * mapView.z, y: r.top - ar.top + mapView.oy + n.py * mapView.z };
+  const iw = 1024, ih = 1120, s = Math.max(view.w / iw, view.h / ih), ox = (view.w - iw * s) * .38, oy = (view.h - ih * s) * .45;
+  return { x: ox + .4 * iw * s, y: oy + .5 * ih * s };
 }
 function openFire(id) {
   fireNode = id; fireView = 'menu'; mapView.sel = id; refreshStats();
   Snd.setMusic('fire');
-  const P = fireScreenPos(); fireFx.x = P.x; fireFx.y = P.y;
   let ov = $('#fireov');
   if (!ov) {
-    ov = document.createElement('div'); ov.id = 'fireov'; ov.innerHTML = '<canvas class="sparks"></canvas><div class="fire-glow"></div><div class="fire-panel"></div>'; app.appendChild(ov);
-    fireFx.cv = ov.querySelector('canvas'); fireFx.parts = [];
-    for (let i = 0; i < 26; i++) fireFx.parts.push(spark(true));
-    requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('on')));
+    ov = document.createElement('div'); ov.id = 'fireov';
+    ov.innerHTML = '<div class="bf-bg"></div><div class="bf-glow"></div><canvas class="sparks"></canvas><div class="fire-panel"></div>';
+    app.appendChild(ov); fireFx.cv = ov.querySelector('canvas'); fireFx.parts = [];
+    requestAnimationFrame(() => ov.classList.add('on'));
   }
-  fireFx.active = true; fireFx.boost = 1;
-  const gl = $('#fireov .fire-glow'); gl.style.left = P.x + 'px'; gl.style.top = P.y + 'px';
+  const P = fireScreenPos(); fireFx.x = P.x; fireFx.y = P.y;
+  const gl = ov.querySelector('.bf-glow'); gl.style.left = P.x + 'px'; gl.style.top = P.y + 'px';
+  for (let i = 0; i < 14; i++) fireFx.parts.push(spark(true));
+  fireFx.active = true; fireFx.boost = 1; mapView.hold = true;
   renderFire();
+  if (!unlocks.fireTut) setTimeout(fireTutorial, 700);
 }
 function closeFire(quiet) {
-  fireFx.active = false; fireNode = null;
+  fireFx.active = false; fireNode = null; mapView.hold = false; coachEnd();
   const ov = $('#fireov'); if (!ov) return;
   if (quiet) { ov.remove(); return; }
-  ov.classList.remove('on'); ov.classList.add('off'); setTimeout(() => { if (!fireFx.active && ov.parentNode) ov.remove(); }, 450);
+  ov.classList.remove('on'); ov.classList.add('off'); setTimeout(() => { if (!fireFx.active && ov.parentNode) ov.remove(); }, 300);
   if (run && !G.showArena) Snd.setMusic('map');
+}
+function hubHTML() {
+  const tile = (a, ico, label, cls = '') => `<button class="bf-tile ${cls}" data-a="${a}"><span class="bf-ico">${svg(ico, 1.4)}</span><span class="bf-lbl">${label}</span></button>`;
+  return `<div class="bf-head"><small>${tl('BONFIRE')}</small><h2>${WORLDS[run.world - 1].name}</h2></div>
+    <div class="bf-stats">
+      <div class="bf-lv" id="bfLv"><small>${tl('Level')}</small><b>${stats.level}</b></div>
+      <div class="bf-right">
+        <div class="bf-souls" id="bfSouls">${soulsHTML(run.souls)}</div>
+        <div class="bf-hp" id="bfHp">${hpBarHTML(run.hp, stats.maxHP, 'fire-hp')}</div>
+        <div class="bf-flask" id="bfFlask"><img src="art/w/flask.webp" alt="" draggable="false"><b>${run.vials}</b><small>/ ${run.vialMax}</small></div>
+      </div>
+    </div>
+    <div class="grow"></div>
+    <div class="bf-grid">
+      ${tile('firerest', 'rest', tl('Rest'))}${tile('firelevel', 'levelup', tl('Level Up'))}${tile('fireinv', 'swords', tl('Inventory'))}${tile('firetravel', 'journey', tl('Journey'))}
+      ${tile('how', 'book', tl('Info'))}${tile('settings', 'gear', LANG === 'de' ? 'Optionen' : tl('Settings'))}${tile('firequit', 'door', tl('Save & Quit'), 'quit')}${tile('fireexit', 'leave', tl('Leave'), 'exit')}
+    </div>`;
 }
 function renderFire(anim) {
   const ov = $('#fireov'); if (!ov) return;
-  const panel = ov.querySelector('.fire-panel'), P = { x: fireFx.x, y: fireFx.y };
+  const panel = ov.querySelector('.fire-panel');
   refreshStats();
-  if (fireView === 'menu') {
-    panel.className = 'fire-panel menu';
-    panel.innerHTML = `<div class="fm-head"><small>${tl('BONFIRE')}</small><b>${WORLDS[run.world - 1].name}</b></div>
-      <div class="fm-stat"><span class="lv">${tl('LV {0}', stats.level)}</span>${soulsHTML(run.souls)}</div>
-      ${hpBarHTML(run.hp, stats.maxHP, 'fire-hp')}<div class="fm-vials">${svg('vial', 1.6)} ${run.vials} / ${run.vialMax}</div>
-      <button class="fm-btn" data-a="firerest">${tl('Rest')}</button><button class="fm-btn" data-a="firelevel">${tl('Level Up')}</button><button class="fm-btn" data-a="fireinv">${tl('Inventory')}</button>${(run.top || 1) > 1 ? `<button class="fm-btn" data-a="firetravel">${tl('Travel')}</button>` : ''}<button class="fm-btn exit" data-a="fireexit">${tl('Leave')}</button>`;
-    const pw = Math.min(214, view.w - 24), ph = panel.offsetHeight || 320;
-    let x = P.x + 36; if (x + pw > view.w - 10) x = P.x - 36 - pw; x = clamp(x, 10, view.w - pw - 10);
-    const y = clamp(P.y - ph * .45, 10, view.h - ph - 10);
-    Object.assign(panel.style, { left: x + 'px', top: y + 'px', width: pw + 'px', transformOrigin: `${P.x < x ? 0 : 100}% ${clamp((P.y - y) / ph * 100, 0, 100)}%` });
-  } else {
-    panel.className = 'fire-panel big';
-    Object.assign(panel.style, { left: '', top: '', width: '', transformOrigin: '' });
-    panel.innerHTML = fireView === 'level' ? levelHTML() : fireView === 'travel' ? travelHTML() : inventoryHTML();
-    paintCritters(panel);
-  }
+  panel.className = 'fire-panel ' + (fireView === 'menu' ? 'hub' : 'big');
+  panel.innerHTML = fireView === 'menu' ? hubHTML() : fireView === 'level' ? levelHTML() : fireView === 'travel' ? journeyHTML() : inventoryHTML();
+  if (fireView !== 'menu') paintCritters(panel);
   if (anim) { panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap'); }
 }
 function fireGo(view) { fireView = view; Snd.select(); renderFire(true); }
@@ -795,19 +825,48 @@ function fireRest() {
   refreshStats();
   const from = run.hp, to = stats.maxHP, need = from < to;
   run.hp = to; run.vials = run.vialMax; saveRun(); Snd.rest(); buzz([20, 40, 20]);
-  fireFx.boost = 2.2; const gl = $('#fireov .fire-glow'); if (gl) { gl.classList.remove('flare'); void gl.offsetWidth; gl.classList.add('flare'); }
-  for (let i = 0; i < 46; i++) fireFx.parts.push(spark(true));
+  fireFx.boost = 2.2; const gl = $('#fireov .bf-glow'); if (gl) { gl.classList.remove('flare'); void gl.offsetWidth; gl.classList.add('flare'); }
+  for (let i = 0; i < 40; i++) fireFx.parts.push(spark(true));
   const bar = $('#fireov .fire-hp .fill'), num = $('#fireov .fire-hp small');
   if (bar && need) {
     bar.style.transition = 'none'; bar.style.transform = `scaleX(${(from / to).toFixed(4)})`; void bar.offsetWidth;
-    bar.style.transition = 'transform 1.4s cubic-bezier(.25,.6,.3,1)'; bar.style.transform = 'scaleX(1)';
+    bar.style.transition = 'transform 1.2s cubic-bezier(.25,.6,.3,1)'; bar.style.transform = 'scaleX(1)';
     $('#fireov .fire-hp').classList.add('filling');
-    const t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / 1400), e = 1 - Math.pow(1 - k, 2.4); if (num) num.textContent = `${fmt(Math.round(from + (to - from) * e))} / ${fmt(to)}`; if (k < 1) requestAnimationFrame(tick); else { const h = $('#fireov .fire-hp'); if (h) h.classList.remove('filling'); } };
+    const t0 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t0) / 1200), e = 1 - Math.pow(1 - k, 2.4); if (num) num.textContent = `${fmt(Math.round(from + (to - from) * e))} / ${fmt(to)}`; if (k < 1) requestAnimationFrame(tick); else { const h = $('#fireov .fire-hp'); if (h) h.classList.remove('filling'); } };
     requestAnimationFrame(tick);
   }
-  const vi = $('#fireov .fm-vials'); if (vi) vi.innerHTML = `${svg('vial', 1.6)} ${run.vials} / ${run.vialMax}`;
+  const vi = $('#bfFlask b'); if (vi) { vi.textContent = run.vials; vi.parentNode.classList.remove('pulse'); void vi.offsetWidth; vi.parentNode.classList.add('pulse'); }
   toast(need ? tl('You rest by the fire. <b class="r">HP restored</b>, vials refilled.') : tl('You rest by the fire. Your vials are full.'));
 }
+// ---- the first time at a bonfire: a short walk through what the numbers mean
+const COACH = [
+  ['#bfLv', 'This is your <b>level</b>. Spend souls here at the bonfire to raise it. Every level makes you stronger.'],
+  ['#bfSouls', 'These are your <b>souls</b>. Every foe you slay leaves some behind. If you die, you drop them: win that fight to take them back.'],
+  ['#bfHp', 'Your <b>health</b>. Every hit takes some of it. When it runs out, you die.'],
+  ['#bfFlask', 'Your <b>heal flasks</b>. Drink one before a fight to heal. Resting at a bonfire refills them and your health.'],
+  ['.bf-grid', 'Everything else happens here: rest, level up, change your gear, look at your journey, or save and quit.'],
+];
+let coachI = -1;
+function fireTutorial() {
+  if (!fireFx.active || fireView !== 'menu' || unlocks.fireTut || !$('#bfLv')) return;
+  unlocks.fireTut = true; saveUnlocks(); coachI = 0; coachShow();
+}
+function coachShow() {
+  const ov = $('#fireov'); if (!ov) return;
+  let co = ov.querySelector('.coach');
+  if (!co) { co = document.createElement('div'); co.className = 'coach'; co.innerHTML = '<div class="co-hole"></div><div class="co-card"></div>'; co.addEventListener('click', (e) => { e.stopPropagation(); coachNext(); }); ov.appendChild(co); requestAnimationFrame(() => co.classList.add('on')); }
+  const [sel, txt] = COACH[coachI], el = ov.querySelector(sel); if (!el) { coachNext(); return; }
+  const ar = app.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 7;
+  const x = r.left - ar.left - pad, y = r.top - ar.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
+  Object.assign(co.querySelector('.co-hole').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  const card = co.querySelector('.co-card'), below = y + h / 2 < ar.height * .55, cw = Math.min(300, ar.width - 32), cx = clamp(x + w / 2 - cw / 2, 16, ar.width - cw - 16);
+  card.className = 'co-card ' + (below ? 'below' : 'above');
+  Object.assign(card.style, { left: cx + 'px', width: cw + 'px', top: below ? (y + h + 16) + 'px' : '', bottom: below ? '' : (ar.height - y + 16) + 'px' });
+  card.innerHTML = `<i class="co-arrow" style="left:${clamp(x + w / 2 - cx, 18, cw - 18)}px"></i><p>${tl(txt)}</p><small>${coachI + 1} / ${COACH.length} · ${tl('Tap to continue')}</small>`;
+  card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+}
+function coachNext() { Snd.select(); coachI++; if (coachI >= COACH.length) coachEnd(); else coachShow(); }
+function coachEnd() { coachI = -1; const co = $('#fireov .coach'); if (co) co.remove(); }
 // ---- level up
 let lvlAdd = null;
 function levelHTML() {
@@ -828,7 +887,7 @@ function levelHTML() {
 function statInfo() {
   openModal(`<div class="dialog info-sheet"><h2 class="riso">${tl('Attributes')}</h2>
     <ul class="ic-list">${STAT_KEYS.map((k) => `<li><b>${STAT_INFO[k].name}</b><span>${STAT_INFO[k].desc}</span></li>`).join('')}</ul>
-    <p class="ic-note">${tl('Each level costs a little more than the last. Souls come from every foe you fell.')}</p>
+    <p class="ic-note">${tl('Each level costs a little more than the last. Souls come from every foe you slay.')}</p>
     <button class="btn" data-a="close">${tl('Back')}</button></div>`, true);
 }
 function lvlConfirm() {
@@ -892,13 +951,15 @@ function setEquipped(kind, key, on) {
   if (run) { refreshStats(); saveRun(); }
   Snd.select(); toast(on ? (kind === 'spell' ? tl('Attuned') : tl('Equipped')) : (kind === 'spell' ? tl('Forgotten') : tl('Unequipped')));
 }
-// ---- travel: to the first bonfire of any chapter this character has reached
-function travelHTML() {
+// ---- journey: every chapter of Kenem; travel to the first bonfire of any you have reached
+function journeyHTML() {
   const top = Math.min(run.top || 1, FINAL_WORLD), cl = run.cleared || [];
-  const cards = WORLDS.slice(0, top).map((W, i) => { const n = i + 1, here = run.world === n;
+  const cards = WORLDS.map((W, i) => { const n = i + 1, here = run.world === n;
+    if (n > top) return `<div class="ch-card locked"><span class="ch-img"></span><span class="ch-txt"><small>${tl('CHAPTER {0}', n)}</small><b>???</b></span></div>`;
     return `<button class="ch-card ${here ? 'here' : ''}" data-a="${here ? 'none' : 'travelto'}" data-k="${n}" style="--c:${W.tint}"><span class="ch-img" style="background-image:url(art/bg/${String(n).padStart(2, '0')}.webp)"></span>
       <span class="ch-txt"><small>${tl('CHAPTER {0}', n)}${here ? ' · ' + tl('YOU ARE HERE') : cl.includes(n) ? ' · ' + tl('CLEARED') : ''}</small><b>${W.name}</b></span></button>`; }).join('');
-  return `<div class="fp-head"><h2 class="riso">${tl('Travel')}</h2><small class="dim">${tl('{0} of {1}', top, FINAL_WORLD)}</small></div>
+  return `<div class="fp-head"><h2 class="riso">${tl('Journey')}</h2><small class="dim">${tl('{0} of {1}', top, FINAL_WORLD)}${journeyTag(run.journey)}</small></div>
+    <p class="st-note">${top > 1 ? tl('Touch a chapter you have reached to travel there.') : tl('The road ahead is still dark. Slay this chapter’s king to go on.')}</p>
     <div class="ch-grid">${cards}</div><div class="grow"></div><button class="btn ghost" data-a="fireback">${tl('Back')}</button>`;
 }
 function askTravel(n) {
@@ -914,11 +975,11 @@ function spark(burst) {
 }
 function fireFrame(dt) {
   const cv = fireFx.cv; if (!cv || !fireFx.active) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   if (cv.width !== Math.round(view.w * dpr)) { cv.width = Math.round(view.w * dpr); cv.height = Math.round(view.h * dpr); }
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, view.w, view.h);
   fireFx.boost = Math.max(1, fireFx.boost - dt * .8);
-  if (fireFx.parts.length < 110 && Math.random() < .55 * fireFx.boost) fireFx.parts.push(spark(false));
+  if (fireFx.parts.length < 70 && Math.random() < .4 * fireFx.boost) fireFx.parts.push(spark(false));
   c.globalCompositeOperation = 'lighter';
   for (let i = fireFx.parts.length - 1; i >= 0; i--) {
     const p = fireFx.parts[i]; p.t += dt; p.x += (p.vx + Math.sin(p.t * 3 + p.wob) * 12) * dt; p.y += p.vy * dt; p.vx *= 1 - dt;
@@ -1039,7 +1100,7 @@ function showEnd(won) {
   leaveArena(); Snd.setMusic('menu'); G.bgTint = won ? hexRGB('#d9ab4c') : hexRGB('#8a1a1a');
   const st = run.st, j = run.journey || 1;
   let head, sub, btns;
-  if (run.rush) { head = tl('Heart Shattered'); sub = tl('Boss Rush · fell to king {0} of {1}', run.rushIdx + 1, FINAL_WORLD); btns = `<button class="btn big" data-a="rush">${tl('Try again')}</button><button class="btn ghost" data-a="title">${tl('Main menu')}</button>`; }
+  if (run.rush) { head = tl('YOU DIED'); sub = tl('Boss Rush · died at king {0} of {1}', run.rushIdx + 1, FINAL_WORLD); btns = `<button class="btn big" data-a="rush">${tl('Try again')}</button><button class="btn ghost" data-a="title">${tl('Main menu')}</button>`; }
   else { head = tl('The water is yours'); sub = tl('Journey {0} complete · a new world begins', j); btns = `<button class="btn big" data-a="journeygo">${tl('Begin Journey {0}', j + 1)}</button><button class="btn ghost" data-a="title">${tl('Main menu')}</button>`; }
   show(`<div class="screen">
     <div class="end-h riso">${head}</div>
@@ -1072,8 +1133,8 @@ function openHow() {
     ${row('thumb', 'var(--text)', tl('Move.'), tl('Put your thumb in the square under the arena. Your heart copies it. Let go to pause.'))}
     ${row('heart', 'var(--blood)', tl('Dodge.'), tl('Every hit costs HP. Drink a Heart Vial or rest at a bonfire to heal.'))}
     ${row('sword', 'var(--gold)', tl('Strike.'), tl('Touch your weapon when it appears. Spells appear as sigils: touch one to cast it.'))}
-    ${row('fireico', 'var(--ember)', tl('Bonfires.'), tl('Rest, level up with souls and change your gear. If you fall, you rise at the last one you lit.'))}
-    ${row('soul', 'var(--text)', tl('Souls.'), tl('Won from every foe. Falling drops them; win that fight to take them back.'))}
+    ${row('fireico', 'var(--ember)', tl('Bonfires.'), tl('Rest, level up with souls and change your gear. If you die, you rise at the last one you lit.'))}
+    ${row('soul', 'var(--text)', tl('Souls.'), tl('Won from every foe. Dying drops them; win that fight to take them back.'))}
     ${row('bag', 'var(--gold)', tl('Merchants.'), tl('One in every chapter sells spells, weapons and vial shards.'))}
   </div><button class="btn" data-a="close">${tl('Understood')}</button></div>`, true);
 }
@@ -1153,8 +1214,6 @@ const A = {
   enter: enterSelected,
   talk: (el) => talkTo(+el.dataset.k),
   npcfar: () => deny(tl('Walk the road until you stand beside them.')),
-  zoomin: () => { zoomAt(mapView.w / 2, mapView.h / 2, mapView.z * 1.4); Snd.select(); },
-  zoomout: () => { zoomAt(mapView.w / 2, mapView.h / 2, mapView.z / 1.4); Snd.select(); },
   drink: () => drinkVial(() => { if (mapView.active) refreshMapBits(); }),
   prepgo: () => { const cfg = prepCfg; prepCfg = null; closeModal(); saveRun(); startLevel(cfg); },
   prepback: () => { prepCfg = null; closeModal(); },
@@ -1170,6 +1229,7 @@ const A = {
   firelevel: () => { lvlAdd = Object.fromEntries(STAT_KEYS.map((k) => [k, 0])); fireGo('level'); },
   fireinv: () => fireGo('inv'),
   firetravel: () => fireGo('travel'),
+  firequit: () => { saveRun(); Snd.select(); closeFire(true); showTitle(); },
   travelto: (el) => askTravel(+el.dataset.k),
   fireback: () => fireGo('menu'),
   fireexit: () => { closeFire(); renderNodePanel(); refreshMapBits(); },
@@ -1189,7 +1249,6 @@ const A = {
 };
 app.addEventListener('click', (e) => {
   if (e.target.classList && e.target.classList.contains('modal-bg')) { if (!modal.querySelector('.story,.prep')) closeModal(); return; }
-  if (e.target.id === 'fireov' && fireView === 'menu') { A.fireexit(); return; }
   const el = e.target.closest('[data-a]'); if (!el || !app.contains(el) || el.disabled) return;
   Snd.init();
   const a = el.dataset.a;
@@ -1202,7 +1261,7 @@ app.addEventListener('click', (e) => {
 // =====================================================================
 if (typeof applyLangData === 'function') applyLangData();
 document.documentElement.lang = LANG;
-window.addEventListener('resize', () => { resize(); if (mapView.active) { mapView.w = 0; layoutMap(); } if (fireFx.active && fireView === 'menu') { const P = fireScreenPos(); fireFx.x = P.x; fireFx.y = P.y; renderFire(); } });
+window.addEventListener('resize', () => { resize(); if (mapView.active) { mapView.w = 0; layoutMap(); mapView.z = mapZoom0(); const n = run.map.nodes[run.at]; focusMap(n.px, n.py); } if (fireFx.active) { const P = fireScreenPos(); fireFx.x = P.x; fireFx.y = P.y; const gl = $('#fireov .bf-glow'); if (gl) { gl.style.left = P.x + 'px'; gl.style.top = P.y + 'px'; } if (coachI >= 0) coachShow(); } });
 window.addEventListener('orientationchange', () => setTimeout(() => { resize(); if (mapView.active) { mapView.w = 0; layoutMap(); } }, 200));
 resize();
 showTitle();
@@ -1210,7 +1269,7 @@ let last = performance.now();
 function frame(now) {
   let dt = (now - last) / 1000; last = now;
   if (!(dt > 0)) dt = 0; if (dt > .05) dt = .05;
-  try { update(dt); draw(); if (mapView.active) drawMapFrame(); fireFrame(dt); } catch (err) { console.error(err); }
+  try { update(dt); draw(); if (mapView.active && !mapView.hold) drawMapFrame(); fireFrame(dt); } catch (err) { console.error(err); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -1218,5 +1277,5 @@ if ('serviceWorker' in navigator && /^https:$|^http:$/.test(location.protocol) &
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* not available here */ }
 }
 if (TEST) window.__nerve = { tick(dt) { update(dt); draw(); if (mapView.active) drawMapFrame(); fireFrame(dt || 0); }, get run() { return run; }, set run(v) { run = v; }, get R() { return R; }, G, H, W, ptr, box, bossA, PAT,
-  get stats() { return stats; }, refreshStats, renderNodePanel, startLevel, newRun, loadRun, showMap, enterNode, makeWorldMap, mapView, laserHits, inSafe, cage, spawnSword, settings, unlocks, landHit, pad, TECHS, rollPrize, onCatchEnd, BOSS_IMG, CATCH_GAMES, onLevelWon,
+  get stats() { return stats; }, refreshStats, fireTutorial, coachNext, journeyHTML, artImg, renderNodePanel, startLevel, newRun, loadRun, showMap, enterNode, makeWorldMap, mapView, laserHits, inSafe, cage, spawnSword, settings, unlocks, landHit, pad, TECHS, rollPrize, onCatchEnd, BOSS_IMG, CATCH_GAMES, onLevelWon,
   levelCfg, levelD, levelHP, bossHP, bossDamage, soulsFor, fightExtras, rushStart, rushCfg, hazSpawn, prepFight, unlockAll, onMapTap, zoomAt, mapGraph, canVisit, openFire, onDeath, showMerchant, fireFx, enterChapter, showSlots, showClasses, showGot, storageItem, prepInfo, castSpell };

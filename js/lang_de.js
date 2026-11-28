@@ -601,3 +601,32 @@ function applyLangData() {
   const pb = (id, k) => { const e = document.getElementById(id); if (e) e.textContent = tl(k); };
   pb('pbSet', 'Settings'); pb('pbFlee', 'Flee');
 }
+
+// v10: the bonfire as a place, hidden foe names and prize rarities, "die" instead of "fall"
+Object.assign(DE, {
+  'A TRIAL': 'EINE PRÜFUNG',
+  'Trial': 'Prüfung',
+  'Win the trial for a hidden prize.': 'Gewinne die Prüfung für einen verborgenen Preis.',
+  'YOU DIED': 'DU BIST GESTORBEN',
+  'The King': 'Der König',
+  'The Commander': 'Der Kommandant',
+  'A Foe': 'Ein Feind',
+  'Beat it for a legendary item. Die, and your souls are gone.': 'Besiege es für einen legendären Gegenstand. Stirbst du, sind deine Seelen verloren.',
+  'Every king of Kenem is dead. <b class="g">The Sacred Water</b> is waiting.': 'Jeder König von Kenem ist tot. <b class="g">Das Heilige Wasser</b> wartet.',
+  'Your {0} souls lie where you died. Win that fight to take them back.': 'Deine {0} Seelen liegen, wo du gestorben bist. Gewinne diesen Kampf, um sie zurückzuholen.',
+  'Each level costs a little more than the last. Souls come from every foe you slay.': 'Jede Stufe kostet etwas mehr als die letzte. Seelen erhältst du von jedem Feind, den du erschlägst.',
+  'Boss Rush · died at king {0} of {1}': 'Bossansturm · gestorben bei König {0} von {1}',
+  'Rest, level up with souls and change your gear. If you die, you rise at the last one you lit.': 'Rasten, mit Seelen aufsteigen und Ausrüstung wechseln. Stirbst du, erhebst du dich am zuletzt entzündeten.',
+  'Won from every foe. Dying drops them; win that fight to take them back.': 'Von jedem Feind gewonnen. Stirbst du, verlierst du sie; gewinne den Kampf, um sie zurückzuholen.',
+  'Level': 'Stufe',
+  'Journey': 'Reise',
+  'Save & Quit': 'Speichern & Beenden',
+  'Tap to continue': 'Tippen zum Fortfahren',
+  'Touch a chapter you have reached to travel there.': 'Berühre ein erreichtes Kapitel, um dorthin zu reisen.',
+  'The road ahead is still dark. Slay this chapter’s king to go on.': 'Der Weg voraus liegt noch im Dunkeln. Erschlage den König dieses Kapitels, um weiterzuziehen.',
+  'This is your <b>level</b>. Spend souls here at the bonfire to raise it. Every level makes you stronger.': 'Das ist deine <b>Stufe</b>. Gib hier am Leuchtfeuer Seelen aus, um sie zu erhöhen. Jede Stufe macht dich stärker.',
+  'These are your <b>souls</b>. Every foe you slay leaves some behind. If you die, you drop them: win that fight to take them back.': 'Das sind deine <b>Seelen</b>. Jeder Feind, den du erschlägst, hinterlässt welche. Stirbst du, verlierst du sie: gewinne diesen Kampf, um sie zurückzuholen.',
+  'Your <b>health</b>. Every hit takes some of it. When it runs out, you die.': 'Deine <b>Gesundheit</b>. Jeder Treffer kostet etwas davon. Ist sie aufgebraucht, stirbst du.',
+  'Your <b>heal flasks</b>. Drink one before a fight to heal. Resting at a bonfire refills them and your health.': 'Deine <b>Heilflaschen</b>. Trink eine vor dem Kampf, um dich zu heilen. Rasten am Leuchtfeuer füllt sie und deine Gesundheit wieder auf.',
+  'Everything else happens here: rest, level up, change your gear, look at your journey, or save and quit.': 'Alles andere geschieht hier: rasten, aufsteigen, Ausrüstung wechseln, deine Reise ansehen oder speichern und beenden.',
+});

@@ -65,10 +65,10 @@ const TEST = DBG.god || Q.has('test') || /^(localhost|127\.0\.0\.1)$/.test(locat
 function buzz(p) { if (!settings.haptics) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not allowed */ } }
 
 // =====================================================================
-// audio (all synthesised)
+// audio: synthesised sound effects, the recorded soundtrack
 // =====================================================================
 const Snd = (() => {
-  let ac = null, master, sfx, mus, noiseBuf, timer = null, step = 0, nextT = 0, mode = 'menu', room;
+  let ac = null, master, sfx, mus, noiseBuf, mode = 'menu', room;
   function init() {
     if (!ac) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -77,7 +77,7 @@ const Snd = (() => {
       const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.connect(ac.destination);
       master = ac.createGain(); master.gain.value = .9; master.connect(comp);
       const warm = ac.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 6200; warm.Q.value = .5; warm.connect(master);
-      room = ac.createConvolver(); const ir = ac.createBuffer(2, ac.sampleRate * 1.4, ac.sampleRate);
+      room = ac.createConvolver(); const ir = ac.createBuffer(2, Math.round(ac.sampleRate * .9), ac.sampleRate);
       for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
       room.buffer = ir; const wet = ac.createGain(); wet.gain.value = .2; room.connect(wet); wet.connect(master);
       sfx = ac.createGain(); sfx.gain.value = .8; sfx.connect(warm); sfx.connect(room);
@@ -85,8 +85,8 @@ const Snd = (() => {
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ac.state === 'suspended') ac.resume().catch(() => {});
-    sync();
+    if (ac.state === 'suspended' || ac.state === 'interrupted') ac.resume().catch(() => {});
+    sync(); unlock();
   }
   const ok = (out) => ac && (out === mus ? settings.music : settings.sound);
   function tone(o) {
@@ -118,175 +118,64 @@ const Snd = (() => {
     const g = ac.createGain(); g.gain.setValueAtTime(o.vol || .2, t); g.gain.exponentialRampToValueAtTime(.0001, t + o.dur);
     s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + o.dur + .03);
   }
-  let S16 = .15, area = -1, king = -1, rage = 0;
-  // every area has its own map theme: tempo, key, scale, chord loop, lead voice and beat
-  const SC = { pen: [0, 2, 4, 7, 9], lyd: [0, 2, 4, 6, 7, 9, 11], min: [0, 2, 3, 5, 7, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10], mix: [0, 2, 4, 5, 7, 9, 10],
-    phd: [0, 1, 4, 5, 7, 8, 10], hm: [0, 2, 3, 5, 7, 8, 11], ins: [0, 1, 5, 7, 8], who: [0, 2, 4, 6, 8, 10] };
-  const THEMES = [
-    { bpm: 76, root: 50, sc: 'min', prog: [0, 3, 4, 2], lead: 'bell', beat: 'soft', dens: .4 },        // Red Thread Pass
-    { bpm: 84, root: 53, sc: 'dor', prog: [0, 1, 4, 3], lead: 'pluck', beat: 'soft', dens: .45 },      // Glass Serpent
-    { bpm: 70, root: 45, sc: 'min', prog: [0, 5, 3, 6], lead: 'sine', beat: 'pulse', dens: .35 },       // Last Aperture
-    { bpm: 84, root: 50, sc: 'dor', prog: [0, 6, 3, 0], lead: 'organ', beat: 'waltz', bar: 12, dens: .45 }, // Chapel of Moths
-    { bpm: 80, root: 52, sc: 'phd', prog: [0, 6, 3, 0], lead: 'pluck', beat: 'soft', dens: .45 },       // Gilded Sink
-    { bpm: 80, root: 48, sc: 'min', prog: [0, 5, 6, 4], lead: 'sine', beat: 'waves', bar: 12, dens: .4 }, // Drowned Beacon
-    { bpm: 78, root: 50, sc: 'phd', prog: [0, 1, 0, 6], lead: 'pluck', beat: 'frame', dens: .45 },      // Eclipsed Throne
-    { bpm: 66, root: 45, sc: 'hm', prog: [0, 3, 4, 0], lead: 'organ', beat: 'soft', dens: .35 },        // Organ Below
-    { bpm: 82, root: 52, sc: 'ins', prog: [0, 3, 1, 4], lead: 'koto', beat: 'soft', dens: .45 },        // Lantern King
-    { bpm: 90, root: 50, sc: 'dor', prog: [0, 3, 6, 4], lead: 'pluck', beat: 'pulse', dens: .45 },      // Thunder Nest
-    { bpm: 84, root: 45, sc: 'hm', prog: [0, 3, 4, 0], lead: 'harpsi', beat: 'soft', dens: .45 },       // Black Rook
-    { bpm: 64, root: 46, sc: 'who', prog: [0, 1, 0, 2], lead: 'sine', beat: 'drip', dens: .3 },         // Moth-Tithe Fen
-    { bpm: 70, root: 49, sc: 'min', prog: [0, 5, 2, 6], lead: 'bell', beat: 'soft', dens: .35 },        // Wolfglass Vigil
-    { bpm: 74, root: 52, sc: 'hm', prog: [0, 6, 4, 0], lead: 'organ', beat: 'frame', bar: 12, dens: .4 }, // Misbound Abbey
-  ];
-  const rng = (seed) => { let s = seed; return () => ((s = (s * 48271) % 2147483647) / 2147483647); };
-  const melody = (seed, L, dens, span = 7) => { const r = rng(seed); return [0, 1].map(() => Array.from({ length: L }, (_, i) => (i % 2 === 0 || r() < .3) && r() < dens + (i % 4 === 0 ? .3 : 0) ? Math.floor(r() * span) - 1 : null)); };
-  THEMES.forEach((T, a) => { T.mel = melody(a * 1103 + 7, T.bar || 16, T.dens); });
-  // the regular bosses of a chapter all share one driving battle theme, built from the chapter's own key
-  const BATTLE_PROG = [[0, 5, 3, 4], [0, 3, 4, 0], [0, 6, 5, 4], [0, 5, 6, 4], [0, 3, 6, 4], [0, 1, 6, 4]];
-  const BATTLE = THEMES.map((T, a) => {
-    const r = rng(a * 7907 + 3), sc = { pen: 'min', lyd: 'dor', mix: 'dor', who: 'who', ins: 'ins' }[T.sc] || T.sc;
-    // a catchy riff: a 16-step motif with a strong pulse, answered by a variation
-    const mot = Array.from({ length: 16 }, (_, i) => ([0, 3, 6, 8, 10, 12, 14].includes(i) || r() < .18) ? Math.floor(r() * 6) - 1 : null);
-    const ans = mot.map((n, i) => i >= 8 && n != null ? n + (i % 4 === 0 ? 2 : -1) : n);
-    return { bpm: Math.round(clamp(T.bpm * 1.55, 118, 148)), root: T.root - 2, sc, prog: BATTLE_PROG[a % BATTLE_PROG.length], lead: ['brass', 'strings', 'brass', 'bell'][a % 4], mot, ans };
-  });
-  // every king has a theme of their own; index 14 is the secret bosses' theme
-  const KTH = [
-    { bpm: 132, root: 45, sc: 'min', prog: [0, 5, 6, 4], lead: 'brass', perc: 'war', ost: 'gallop' },
-    { bpm: 108, root: 50, sc: 'hm', prog: [0, 3, 4, 0], lead: 'bell', perc: 'tick', ost: 'arp' },
-    { bpm: 92, root: 43, sc: 'who', prog: [0, 1, 0, 2], lead: 'choir', perc: 'pulse', ost: 'drone' },
-    { bpm: 100, root: 50, sc: 'dor', prog: [0, 6, 3, 4], lead: 'organ', perc: 'waltz', ost: 'arp', bar: 12 },
-    { bpm: 140, root: 48, sc: 'phd', prog: [0, 1, 6, 0], lead: 'brass', perc: 'drive', ost: 'gallop' },
-    { bpm: 96, root: 46, sc: 'min', prog: [0, 5, 2, 6], lead: 'choir', perc: 'war', ost: 'swell' },
-    { bpm: 120, root: 49, sc: 'phd', prog: [0, 1, 0, 6], lead: 'pluck', perc: 'frame', ost: 'arp' },
-    { bpm: 84, root: 41, sc: 'hm', prog: [0, 3, 4, 0], lead: 'organ', perc: 'war', ost: 'drone' },
-    { bpm: 126, root: 47, sc: 'ins', prog: [0, 3, 1, 4], lead: 'koto', perc: 'taiko', ost: 'gallop' },
-    { bpm: 144, root: 50, sc: 'dor', prog: [0, 3, 6, 4], lead: 'brass', perc: 'drive', ost: 'arp' },
-    { bpm: 112, root: 45, sc: 'hm', prog: [0, 5, 3, 4], lead: 'harpsi', perc: 'march', ost: 'gallop' },
-    { bpm: 92, root: 52, sc: 'hm', prog: [0, 1, 5, 4], lead: 'choir', perc: 'tick', ost: 'arp' },
-    { bpm: 138, root: 44, sc: 'min', prog: [0, 6, 5, 4], lead: 'brass', perc: 'war', ost: 'gallop' },
-    { bpm: 104, root: 45, sc: 'hm', prog: [0, 3, 4, 0], lead: 'organ', perc: 'war', ost: 'swell' },
-    { bpm: 150, root: 46, sc: 'ins', prog: [0, 1, 0, 1], lead: 'pluck', perc: 'drive', ost: 'arp' },
-  ];
-  KTH.forEach((T, i) => { T.mel = melody(i * 3511 + 91, T.bar || 16, .5, 8); });
-  const m2f = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const deg = (T, i) => { const sc = SC[T.sc], n = sc.length; return T.root + sc[((i % n) + n) % n] + 12 * Math.floor(i / n); };
-  const M = (o) => tone(Object.assign({ out: mus }, o));
-  function voice(kind, f, t, v, dur) {
-    if (kind === 'bell') { M({ f, type: 'sine', dur: .9, vol: v, at: t, a: .003 }); M({ f: f * 2.76, type: 'sine', dur: .35, vol: v * .3, at: t, a: .003 }); }
-    else if (kind === 'marimba') { M({ f, type: 'sine', dur: .28, vol: v * 1.2, at: t, a: .002 }); M({ f: f * 4, type: 'sine', dur: .06, vol: v * .4, at: t, a: .002 }); }
-    else if (kind === 'organ') { [1, 2, 3].forEach((m, k) => M({ f: f * m, type: 'sine', dur: dur || S16 * 3.5, vol: v * [.7, .4, .2][k], at: t, a: .05 })); }
-    else if (kind === 'harpsi') { M({ f, type: 'sawtooth', dur: .35, vol: v * .8, at: t, a: .002 }); M({ f: f * 2, type: 'triangle', dur: .2, vol: v * .3, at: t, a: .002 }); }
-    else if (kind === 'koto') { M({ f, f2: f * .995, type: 'triangle', dur: .6, vol: v, at: t, a: .002 }); M({ f: f * 3, type: 'sine', dur: .12, vol: v * .3, at: t, a: .002 }); }
-    else if (kind === 'pluck') M({ f, type: 'triangle', dur: .32, vol: v * 1.1, at: t, a: .002 });
-    else if (kind === 'brass') { M({ f, type: 'sawtooth', dur: dur || S16 * 2.6, vol: v * .9, at: t, a: .035 }); M({ f: f * 1.004, type: 'sawtooth', dur: dur || S16 * 2.6, vol: v * .5, at: t, a: .05 }); }
-    else if (kind === 'strings') { M({ f, type: 'sawtooth', dur: dur || S16 * 3.2, vol: v * .7, at: t, a: .06 }); M({ f: f * .997, type: 'sawtooth', dur: dur || S16 * 3.2, vol: v * .5, at: t, a: .08 }); }
-    else if (kind === 'choir') { M({ f, type: 'sine', dur: dur || S16 * 6, vol: v, at: t, a: .25 }); M({ f: f * 1.005, type: 'sine', dur: dur || S16 * 6, vol: v * .7, at: t, a: .3 }); M({ f: f * 2, type: 'triangle', dur: dur || S16 * 6, vol: v * .15, at: t, a: .3 }); }
-    else M({ f, type: 'sine', dur: dur || S16 * 3, vol: v * 1.1, at: t, a: .03 });
+  let area = -1, king = -1, rage = 0;
+  // ---- the soundtrack: every region has a road theme, a battle theme and a king theme (music/NN-x|c|k.m4a).
+  // Two players crossfade. iPhones ignore audio.volume, so there the players run through Web Audio gains.
+  const PHASE2 = [65, 63, 79, 65, 69, 81, 71, 58, 83, 77]; // where each king theme's second phase begins (s)
+  const LEVEL = { map: .62, play: .62, pause: .22, fire: .42, menu: .55, casino: .5, boss: .78, king: .85 };
+  const players = []; let direct = null, cur = null;
+  const RN = (i) => String(i + 1).padStart(2, '0');
+  function trackSrc() {
+    const a = area >= 0 ? area : 0;
+    if (mode === 'pause' && cur && cur.src) return cur.src; // a paused fight keeps its own music, only quieter
+    if (mode === 'king') return `music/${RN(king >= 0 && king < 10 ? king : a)}-k.m4a`;
+    if (mode === 'boss') return `music/${RN(a)}-c.m4a`;
+    return `music/${RN(a)}-x.m4a`;
   }
-  const kick = (t, f = 110, v = .25, d = .18) => M({ f, f2: f * .3, type: 'sine', dur: d, vol: v, at: t });
-  const hat = (t, v) => noise({ f: 7500, ft: 'highpass', dur: .03, vol: v, at: t, out: mus });
-  const snare = (t, v) => { noise({ f: 1800, dur: .13, vol: v, at: t, out: mus }); M({ f: 190, f2: 140, type: 'triangle', dur: .08, vol: v * .5, at: t }); };
-  const timp = (t, f, v) => { M({ f, f2: f * .55, type: 'sine', dur: .7, vol: v, at: t, a: .004 }); noise({ f: f * 3, f2: f, dur: .25, vol: v * .5, ft: 'lowpass', at: t, out: mus }); };
-  // ---- map: the chapter's calm theme
-  function playArea(s, t) {
-    const T = THEMES[area], L = T.bar || 16;
-    const bar = Math.floor(s / L) % 4, i = s % L, d = T.prog[bar], ch = [deg(T, d), deg(T, d + 2), deg(T, d + 4)];
-    if (i === 0) M({ f: m2f(ch[0] - 12), type: 'triangle', dur: S16 * L, vol: .13, at: t, a: .08 });
-    if (i === 0) voice('choir', m2f(ch[1]), t, .018, S16 * L);
-    if (i % 2 === 0) M({ f: m2f(ch[(i / 2) % 3] + 12), type: 'sine', dur: S16 * 1.6, vol: .018, at: t });
-    const ph = T.mel[bar === 2 ? 1 : 0][i];
-    if (ph != null && mode !== 'pause') voice(T.lead, m2f(deg(T, d + ph) + 12), t, .034);
-    if (mode === 'pause') return;
-    if (T.beat === 'waltz') { if (i % 12 === 0) kick(t, 100, .15); }
-    else if (T.beat === 'pulse') { if (i % 4 === 0) M({ f: m2f(T.root - 12), type: 'sine', dur: S16 * 3, vol: .1, at: t }); }
-    else if (T.beat === 'waves') { if (i === 0) noise({ f: 400, f2: 1600, dur: S16 * 10, vol: .04, q: .5, at: t, out: mus }); }
-    else if (T.beat === 'frame') { if (i === 0 || i === 6 || i === 10) kick(t, i ? 160 : 100, i ? .08 : .16); }
-    else if (T.beat === 'drip') { if (i === 5 || i === 13) M({ f: m2f(T.root + 36 + (i === 5 ? 7 : 3)), type: 'sine', dur: .4, vol: .025, at: t, a: .002 }); }
-    else if (i === 0) kick(t, 90, .13, .3);
+  function player() {
+    const a = new Audio(); a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', ''); a.crossOrigin = 'anonymous';
+    if (direct === null) { a.volume = .5; direct = Math.abs(a.volume - .5) < .01; a.volume = 1; }
+    const p = { a, g: null, src: '', vol: 0, fadeT: null, min: 0, unlocked: false };
+    if (!direct) { try { const n = ac.createMediaElementSource(a); p.g = ac.createGain(); p.g.gain.value = 0; n.connect(p.g); p.g.connect(master); } catch (e) { direct = true; } }
+    if (direct) a.volume = 0;
+    // a king's second phase loops on its own once reached
+    a.addEventListener('timeupdate', () => { if (p.min && a.currentTime < p.min - .6) a.currentTime = p.min; });
+    players.push(p); return p;
   }
-  // ---- regular boss fights: the chapter's battle theme
-  function playBattle(s, t) {
-    const B = BATTLE[area], bar = Math.floor(s / 16) % 4, i = s % 16, d = B.prog[bar];
-    const ch = [deg(B, d), deg(B, d + 2), deg(B, d + 4)];
-    // bass ostinato in eighths: root, root, octave, root ...
-    if (i % 2 === 0) M({ f: m2f(ch[0] - 24 + ([0, 0, 12, 0, 7, 0, 12, 10][i / 2] || 0)), type: 'sawtooth', dur: S16 * 1.7, vol: .07, at: t, a: .004 });
-    if (i === 0 || i === 8) voice('strings', m2f(ch[1]), t, .03, S16 * 7.5);
-    if (i === 0) voice('strings', m2f(ch[2]), t, .022, S16 * 15);
-    const ph = (bar % 2 ? B.ans : B.mot)[i];
-    if (ph != null) voice(B.lead, m2f(deg(B, d + ph) + 12), t, .042);
-    if (i === 0 || i === 6 || i === 8 || i === 11) kick(t, 105, .26);
-    if (i === 4 || i === 12) snare(t, .11);
-    if (i % 2 === 0) hat(t, .03); if (i === 14 || i === 15) hat(t, .045);
-    if (i === 0 && bar === 0) timp(t, m2f(ch[0] - 24), .3);
-    if (rage > .5 && i % 4 === 2) M({ f: m2f(ch[2] + 24), type: 'sine', dur: S16, vol: .018, at: t });
+  function fade(p, v, sec) {
+    p.vol = v;
+    if (p.g) { p.g.gain.cancelScheduledValues(ac.currentTime); p.g.gain.setTargetAtTime(v, ac.currentTime, Math.max(.01, sec / 3)); return; }
+    clearInterval(p.fadeT); const from = p.a.volume, t0 = performance.now();
+    p.fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (sec * 1000)); p.a.volume = clamp(from + (v - from) * k, 0, 1); if (k >= 1) { clearInterval(p.fadeT); if (v === 0 && p !== cur) p.a.pause(); } }, 40);
   }
-  // ---- kings: a theme of their own
-  function playKing(s, t) {
-    const T = KTH[king], L = T.bar || 16, bar = Math.floor(s / L) % 4, i = s % L, d = T.prog[bar];
-    const ch = [deg(T, d), deg(T, d + 2), deg(T, d + 4)], hot = rage > .5;
-    if (i === 0) { voice('choir', m2f(ch[0]), t, .03, S16 * L); voice('choir', m2f(ch[1]), t, .025, S16 * L); voice('choir', m2f(ch[2] - 12), t, .02, S16 * L); M({ f: m2f(ch[0] - 24), type: 'triangle', dur: S16 * L, vol: .14, at: t, a: .05 }); }
-    if (T.ost === 'gallop') { if (i % 4 !== 1) M({ f: m2f(ch[0] - 12), type: 'sawtooth', dur: S16 * .9, vol: .06, at: t, a: .004 }); }
-    else if (T.ost === 'arp') { if (i % 2 === 0) M({ f: m2f(ch[(i / 2) % 3]), type: 'triangle', dur: S16 * 1.6, vol: .04, at: t }); }
-    else if (T.ost === 'swell') { if (i % 8 === 0) voice('strings', m2f(ch[0] - 12), t, .05, S16 * 8); }
-    else if (i % 4 === 0) M({ f: m2f(ch[0] - 12), type: 'sine', dur: S16 * 3.5, vol: .09, at: t });
-    const ph = T.mel[bar === 3 ? 1 : 0][i];
-    if (ph != null) voice(T.lead, m2f(deg(T, d + ph) + 12 + (hot && T.lead !== 'choir' ? 12 : 0)), t, T.lead === 'choir' ? .035 : .045);
-    switch (T.perc) {
-      case 'war': if (i === 0 || i === 3 || i === 8) timp(t, m2f(T.root - 24), i ? .16 : .26); if (i === 12) snare(t, .1); break;
-      case 'tick': if (i % 2 === 0) hat(t, .03); if (i === 0) kick(t, 90, .2, .3); if (i === 10) M({ f: m2f(T.root + 31), type: 'sine', dur: .2, vol: .02, at: t, a: .002 }); break;
-      case 'pulse': if (i % 4 === 0) M({ f: m2f(T.root - 12), type: 'sine', dur: S16 * 3, vol: .1, at: t }); if (i === 0) timp(t, m2f(T.root - 24), .2); break;
-      case 'waltz': if (i % 12 === 0) timp(t, m2f(T.root - 24), .22); if (i % 4 === 0 && i) hat(t, .03); break;
-      case 'drive': if (i % 4 === 0) kick(t, 130, .28); if (i === 4 || i === 12) snare(t, .12); if (i % 2 === 0) hat(t, .04); break;
-      case 'frame': if (i === 0 || i === 3 || i === 6 || i === 10) kick(t, i ? 160 : 100, i ? .12 : .25); break;
-      case 'taiko': if (i === 0 || i === 8 || i === 11) timp(t, 70, .3); if (i === 14) noise({ f: 2500, dur: .05, vol: .07, at: t, out: mus }); break;
-      case 'march': if (i % 8 === 0) timp(t, m2f(T.root - 24), .22); if (i === 4 || i === 12 || i === 14 || i === 15) snare(t, .07); break;
-    }
-    if (hot && i % 2 === 0) hat(t, .03);
-    if (hot && i === 8) timp(t, m2f(T.root - 17), .2);
-  }
-  // ---- title and bonfire: slow, dark choir with a distant bell
-  const MENU = [[45, 52, 57, 60], [41, 48, 53, 57], [38, 50, 53, 57], [40, 47, 52, 56]];
-  function playMenu(s, t) {
-    const bar = Math.floor(s / 16) % 4, i = s % 16, ch = MENU[bar];
-    if (i === 0) { voice('choir', m2f(ch[1]), t, .03, S16 * 16); voice('choir', m2f(ch[2]), t, .025, S16 * 16); voice('choir', m2f(ch[3]), t, .02, S16 * 16); M({ f: m2f(ch[0] - 12), type: 'triangle', dur: S16 * 16, vol: .12, at: t, a: .4 }); }
-    if (mode === 'fire') { if (i % 4 === 0) noise({ f: 2600, dur: .04, vol: .03 + Math.random() * .03, q: 2, at: t + Math.random() * .1, out: mus }); return; }
-    if (i === 0 && bar % 2 === 0) bell(m2f(ch[3] + 12), 2.4, .04, 0);
-    if (i === 8 && bar === 3) bell(m2f(ch[2] + 12), 2, .03, 0);
-  }
-  const ARP = [0, 1, 2, 1, 0, 2, 1, 2], CASINO = [[50, 57, 62, 65], [46, 53, 58, 62], [43, 55, 58, 62], [45, 57, 61, 64]];
-  function playStep(s, t) {
-    if (mode === 'king' && king >= 0) { S16 = 60 / (KTH[king].bpm * (rage > .5 ? 1.06 : 1)) / 4; playKing(s, t); return; }
-    if (mode === 'boss' && area >= 0) { S16 = 60 / BATTLE[area].bpm / 4; playBattle(s, t); return; }
-    if (area >= 0 && (mode === 'map' || mode === 'pause' || mode === 'play')) { S16 = 60 / THEMES[area].bpm / 4; playArea(s, t); return; }
-    if (mode === 'casino') {
-      S16 = 60 / 96 / 4; const bar = Math.floor(s / 16) % 4, i = s % 16, ch = CASINO[bar];
-      if (i % 8 === 0) M({ f: m2f(ch[0] - 12), type: 'triangle', dur: S16 * 3, vol: .14, at: t });
-      if (i % 2 === 0) M({ f: m2f(ch[1 + ARP[i % 8]] + 12), type: 'triangle', dur: S16 * .85, vol: .02, at: t });
-      if (i % 4 === 0) kick(t, 120, .12);
-      return;
-    }
-    S16 = 60 / 58 / 4; playMenu(s, t);
-  }
-  function schedule() {
-    if (!ac) return;
-    if (nextT < ac.currentTime - .5) nextT = ac.currentTime + .05;
-    while (nextT < ac.currentTime + .12) { playStep(step, nextT); nextT += S16; step = (step + 1) % 192; }
-  }
+  function stopLater(p, sec) { setTimeout(() => { if (p !== cur && p.vol === 0) p.a.pause(); }, sec * 1000 + 80); }
   function sync() {
     if (!ac) return;
-    const target = !settings.music ? 0 : mode === 'pause' ? .12 : (mode === 'boss' || mode === 'king') ? .5 : .32;
-    mus.gain.setTargetAtTime(target, ac.currentTime, .25);
-    if (settings.music && !timer) { nextT = ac.currentTime + .06; timer = setInterval(schedule, 30); }
-    if (!settings.music && timer) { clearInterval(timer); timer = null; }
+    if (!players.length) { player(); player(); }
+    const want = settings.music ? trackSrc() : '', vol = settings.music ? (LEVEL[mode] || .6) : 0;
+    if (cur && cur.src === want) { fade(cur, vol, mode === 'pause' ? .25 : .6); if (cur.a.paused && want) cur.a.play().catch(() => {}); hot(); return; }
+    if (cur) { const old = cur; fade(old, 0, .7); stopLater(old, .7); }
+    if (!want) { cur = null; return; }
+    const p = players.find((x) => x !== cur) || players[0];
+    p.src = want; p.min = 0; p.a.src = want; try { p.a.currentTime = 0; } catch (e) { /* not loaded yet */ }
+    if (p.g) p.g.gain.value = 0; else p.a.volume = 0;
+    cur = p; p.a.play().catch(() => {}); fade(p, vol, 1.1); hot();
   }
+  // a king below half health: jump to the second phase of the theme
+  function hot() {
+    if (!cur || mode !== 'king' || rage <= .5 || cur.min) return;
+    const i = king >= 0 && king < 10 ? king : Math.max(0, area), at = PHASE2[i] || 0;
+    cur.min = at; if (cur.a.currentTime < at - .6) { try { cur.a.currentTime = at; } catch (e) { /* ignore */ } }
+  }
+  // the first touch unlocks both players (iOS only lets a touch start audio)
+  function unlock() { for (const p of players) if (!p.unlocked) { p.unlocked = true; if (p !== cur) { p.a.src = p.a.src || trackSrc(); const pr = p.a.play(); if (pr && pr.then) pr.then(() => { if (p !== cur) p.a.pause(); }).catch(() => {}); } } }
   return {
     init, sync, get ctx() { return ac; },
     setMusic(m) { mode = m; sync(); },
-    setArea(i) { if (area !== i) { area = i; step = 0; } },
-    setKing(i) { if (king !== i) { king = i; step = 0; } },
-    setRage(r) { rage = r; },
-    suspend() { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); },
+    setArea(i) { area = i; },
+    setKing(i) { king = i; },
+    setRage(r) { rage = r; hot(); },
+    suspend() { for (const p of players) p.a.pause(); if (ac && ac.state === 'running') ac.suspend().catch(() => {}); },
     click() { noise({ f: 2400, dur: .03, vol: .08, q: 3 }); tone({ f: 700, type: 'sine', dur: .05, vol: .05 }); },
     select() { noise({ f: 1800, dur: .03, vol: .07, q: 3 }); bell(880, .35, .05, .02); },
     buy() { [0, 1, 2].forEach((i) => bell([784, 988, 1175][i], .6, .06, i * .07)); noise({ f: 5000, dur: .12, vol: .05, ft: 'highpass', delay: .02 }); },
@@ -429,6 +318,12 @@ function rarWeights(w, j = 1) {
   const f = (w - 1) / 13, J = j > 1 ? 1 : 0;
   return [0, Math.max(4, 50 - 40 * f - 30 * J), 30 - 8 * f, 15 + 13 * f + 6 * J, w >= 3 || J ? 5 + 21 * f + 10 * J : 0, w >= 5 || J ? 4 + 12 * f + 10 * J : 0];
 }
+// the prize trials on the road: from chapter 3 only rare and better, from chapter 7 epic and legendary come more often
+function trialWeights(w, j = 1) {
+  if (j > 1 || w >= 7) return [0, 0, 0, 34, 40, 26];
+  if (w >= 3) return [0, 0, 0, 62, 28, 10];
+  return rarWeights(w, j);
+}
 // Special Techniques: permanent unlocks (kept across runs), one equipped at a time
 const TECHS = {
   wheel: { name: 'Wheel of Death', col: '#e8c66a', icon: 'sun', short: 'Ends the fight at 2:00',
@@ -519,6 +414,7 @@ for (const id in BOSSES) Object.assign(BOSSES[id], { unique: true, secret: true,
       return id;
     });
     W.final = W.bosses[4];
+    BOSSES[W.secret].img = `b/${String(a + 1).padStart(2, '0')}-s`; // the region's horror, painted with the region's foes
   });
 })();
 
