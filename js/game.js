@@ -34,7 +34,7 @@ function resize() {
   cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr);
   const hudBottom = $('.hud-top').getBoundingClientRect().bottom - r.top;
   // top to bottom: HUD, boss, play box, perk strip, thumb pad (the thumb never covers the box)
-  const padMin = clamp(view.h * .3, 170, 272), strip = 52;
+  const padMin = clamp(view.h * .3, 170, 272), strip = 26;
   const avail = view.h - hudBottom - padMin - strip;
   const bossH = clamp(avail * .36, 118, 250);
   const S = Math.floor(Math.max(150, Math.min(view.w * .9, avail - bossH - 6, 460)));
@@ -47,8 +47,7 @@ function resize() {
   bossA.cx = view.w / 2; bossA.size = clamp(Math.min(artH * .8, (bossA.top + artH - 4) / 2.3), 44, 165); bossA.cy = bossA.top + artH - bossA.size * 1.15;
   bossbarEl.style.top = (bossA.bottom - barH + 2) + 'px';
   Object.assign(boxmsg.style, { left: box.x + 'px', top: box.y + 'px', width: S + 'px', height: S + 'px' });
-  perkrowEl.style.top = (box.y + S + 28) + 'px';
-  Object.assign($('#hVitals').style, { left: box.x + 'px', width: S + 'px', top: (box.y + S + 7) + 'px' });
+  perkrowEl.style.top = (box.y + S + 4) + 'px';
   const py = box.y + S + strip + 4;
   Object.assign(pad, { x: 0, y: py, w: view.w, h: Math.max(90, view.h - py - 12) });
   // the touch square is a small copy of the box: each spot in it maps to the same spot in the box
@@ -262,7 +261,7 @@ const PAT = {
     return { dur: 1.2 + n * .15 + shots * gap + .8, start() {
       const used = [];
       for (let i = 0; i < n; i++) {
-        const side = d >= 3.6 && i === 2 ? 0 : i % 2 ? 3 : 1;
+        const side = i % 2 ? 3 : 1; // only the left and right walls: they sit outside the box
         let q = 50, k = 0; do { q = rand(16, 84); } while (k++ < 24 && (used.some((u) => u.side === side && Math.abs(u.q - q) < 22) || (side !== 0 && Math.abs(q - H.y) < 6)));
         used.push({ side, q });
         W.garg.push({ side, q, t: 0, warn: .9 + i * .15, shots, gap, fired: 0, aimed: i % 2 === 0 || d >= 4.2, sp, flash: 0 });
@@ -413,9 +412,13 @@ function choosePattern(mode) {
 }
 // 0..1: how furious the boss is (final and secret bosses rage fully, others a little)
 function rageK() { const B = R && R.boss; if (!B) return 0; return (1 - B.hp / B.max) * (B.def.unique ? 1 : .35); }
+// never too much at once: the second attack track and the obstacles take turns, gargoyles count as one of them
+const hazLive = () => W.haz.some((z) => z.st !== 'out');
+const gargLive = () => W.garg.some((g) => !g.dead);
 function runTrack(tr, h, side) {
   if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur) { tr.p = null; tr.gap = (side ? .9 : .5) * R.gapK * (1 - .6 * rageK()); } return; }
   tr.gap -= h; if (tr.gap > 0) return;
+  if (side && (hazLive() || gargLive() || W.minions.length)) { tr.gap = .5; return; }
   let type = side ? choosePattern('shot') : choosePattern(R.n === 0 ? 'shot' : (!R.hadLaser && R.n >= 2) ? 'laser' : null);
   const p = Object.assign({ type, t: 0 }, PAT[type].make(R.d * (1 + .24 * rageK()), side ? .4 : 1));
   tr.p = p;
@@ -672,7 +675,9 @@ function hazSpawn() {
   }
 }
 function hazUpdate(h, K) {
-  if (R.haz.length && !R.laserLock && R.t > 3) { R.hazT -= h; if (R.hazT <= 0) { hazSpawn(); R.hazT = R.hazIv * rand(.8, 1.2); } }
+  if (R.haz.length && !R.laserLock && R.t > 3) { R.hazT -= h; if (R.hazT <= 0) {
+    if (hazLive() || gargLive() || (R.side && R.side.p) || W.minions.length > 2) R.hazT = 1.2; // wait for a quieter moment
+    else { hazSpawn(); R.hazT = R.hazIv * rand(.8, 1.2); } } }
   const hr = HIT_R * stats.hitMul;
   for (let i = W.haz.length - 1; i >= 0; i--) {
     const z = W.haz[i]; z.t += h;
@@ -1256,8 +1261,9 @@ function startLevel(cfg) {
   G.phase = 'ready'; G.showArena = true; G.shake = 0; G.flash = 0; G.hitstop = 0; G.ramp = 0; G.goT = 0; G.hint = ''; G.hintT = 0; G.done = false;
   G.bgDim = .45; G.bgTint = hexRGB(WORLDS[run.world - 1].tint);
   scr.innerHTML = ''; scr.style.pointerEvents = 'none';
-  hudCache = {}; hud.classList.add('on'); hud.classList.toggle('catch', !!R.critter);
+  hudCache = {}; hud.classList.add('on'); hud.classList.toggle('catch', !!R.critter); hud.classList.toggle('boss', !!R.boss);
   updateHUD();
+  if (R.boss) { G.phase = 'intro'; fightIntro(); }
   if (R.critter) { Snd.setArea(run.world - 1); Snd.setMusic('play'); } else fightMusic();
 }
 function beginPlay(resume) {
@@ -1801,9 +1807,10 @@ function drawGargoyles(c) {
     c.save(); c.translate(P.x, P.y); c.rotate(g.side === 3 ? -Math.PI / 2 : g.side === 1 ? Math.PI / 2 : 0); // face into the arena (down = +y)
     c.globalAlpha = (1 - crumble) * appear; c.translate(0, crumble * 4 - (1 - appear) * 2);
     const gim = artImg(g.flash > 0 || (glow >= 1 && g.fired > 0 && g.fired < g.shots) ? 'hz/garg2' : glow > .3 ? 'hz/garg1' : 'hz/garg0');
-    if (imgOk(gim)) { // the painted gargoyle: dormant, eyes glowing, spitting fire
-      const gw = s * 5.2, gh = gw * gim.naturalHeight / gim.naturalWidth;
-      c.drawImage(gim, -gw / 2, -s * 1.35, gw, gh);
+    if (imgOk(gim)) { // the painted gargoyle, perched fully outside the wall, its mouth at the edge
+      const room = box.x / box.u - .8, gh = clamp(room, 5, 17) * (.6 + .4 * appear), gw = gh * gim.naturalWidth / gim.naturalHeight;
+      c.translate(0, 1.6); // back to the wall line (gargPos sits 1.6 outside it)
+      c.drawImage(gim, -gw / 2, -gh - .3, gw, gh);
       if (crumble > 0) { c.fillStyle = '#4a4640'; for (let i = 0; i < 6; i++) c.fillRect(Math.sin(i * 7.1) * s, s * .5 + crumble * s * (1 + i * .3), s * .18, s * .18); }
       c.restore(); continue;
     }
@@ -1990,7 +1997,7 @@ function updateHUD() {
   $('#hHPfill').style.transform = `scaleX(${clamp(run.hp / stats.maxHP, 0, 1).toFixed(4)})`;
   $('#hHPlag').style.transform = `scaleX(${clamp((G.hpLag == null ? run.hp : G.hpLag) / stats.maxHP, 0, 1).toFixed(4)})`;
   $('#hFPfill').style.transform = `scaleX(${clamp((R.fp || 0) / stats.maxFP, 0, 1).toFixed(4)})`;
-  fpE.style.visibility = R.spells && R.spells.length ? 'visible' : 'hidden';
+  fpE.style.visibility = R.spells && R.spells.length ? '' : 'hidden';
   setHTML($('#hShield'), 's', R.shield > 0 ? svg('shield', 2.2) + '×' + R.shield : '');
   $('#hShield').classList.toggle('on', R.shield > 0);
   setHTML($('#hMoney'), 'm', soulsHTML(run.souls));
@@ -2017,7 +2024,7 @@ function updateHUD() {
     $('#bbBar').classList.add('catch'); $('#bbPB').classList.remove('on'); hudCache.pb = undefined;
   }
   const J = (run.journey || 1) > 1 ? `<small>${tl('JOURNEY {0}', run.journey)}</small>` : '';
-  setHTML($('#hMid'), 'mid', (run.rush ? tl('BOSS RUSH {0}/{1}', run.rushIdx + 1, FINAL_WORLD) : R.cfg.secret ? tl('SECRET') : R.mode === 'catch' ? tl('PRIZE GAME') : R.cfg.k === 5 ? tl('CH {0} · KING', run.world) : R.cfg.k === 4 ? tl('CH {0} · COMMANDER', run.world) : tl('CH {0} · FOE {1}', run.world, R.cfg.k)) + J);
+  setHTML($('#hMid'), 'mid', run.rush ? tl('BOSS RUSH {0}/{1}', run.rushIdx + 1, FINAL_WORLD) + J : R.mode === 'catch' ? tl('PRIZE GAME') + J : '');
   // the strip under the arena: equipped spells and how close each is
   if (R.spells && R.spells.length) {
     const html = R.spells.map((sl) => { const S = SPELLS[sl.id], out = W.swords.some((s) => s.kind === 'spell' && s.spell === sl.id), noFp = R.fp < S.fp;
@@ -2032,18 +2039,11 @@ function updateBoxMsg() {
   if (G.showArena && R) {
     if (G.phase === 'ready') {
       if (R.mode === 'catch') { const C = R.critter, g = CATCH_GAMES[C.game]; h = `<div class="bm-top"><small>${tl('A TRIAL')}</small><big>${g.name}</big><p>${g.how(C)}</p></div>`; }
-      else {
-        const kg = R.boss.def.king;
-        const top = fightTag(R.cfg);
-        const was = kg != null ? `<p class="was">${tl('Once {0}', KINGS[kg].was)}</p>` : '';
-        const sub = R.debuff ? `<p><span class="debuff">${DEBUFFS[R.debuff].name}</span> ${DEBUFFS[R.debuff].desc}</p>` : '';
-        h = `<div class="bm-top"><small>${top}</small><big>${R.boss.def.name}</big>${was}${sub}</div>`;
-      }
     } else if (G.phase === 'paused') h = `<div class="bm-top"><big>${tl('Paused')}</big><p>${tl('Touch the square below to carry on.')}</p></div>`;
     else if (G.phase === 'play') { if (G.goT > 0) h = `<div class="bm-mid go">${tl('Fight')}</div>`; else if (G.hintT > 0 && G.hint) h = `<div class="bm-top hint">${G.hint}</div>`; }
     else if (G.phase === 'bossdie' && G.endT > (G.longDeath ? 3.6 : .5)) h = `<div class="bm-mid clear">${R.boss && R.boss.def.king != null ? tl('King Felled') : R.cfg.secret ? tl('Horror Unmade') : tl('Foe Vanquished')}</div>`;
     else if (G.phase === 'caught') h = `<div class="bm-mid clear">${tl('Prize Claimed')}</div>`;
-    else if (G.phase === 'fled' && G.endT > .2) h = `<div class="bm-mid dead">${tl('Lost to Dust')}</div>`;
+    else if (G.phase === 'fled' && G.endT > .2) h = `<div class="bm-mid dead">${tl('You Lost')}</div>`;
     else if (G.phase === 'dead' && G.endT > .5) h = `<div class="bm-mid dead died">${tl('YOU DIED')}</div>`;
   }
   if (h !== boxCache) { boxCache = h; boxmsg.innerHTML = h; }
@@ -2061,6 +2061,7 @@ cv.addEventListener('pointerdown', (e) => {
   ptr.id = e.pointerId; ptr.down = true; ptr.holdT = 0;
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   [ptr.lx, ptr.ly] = ptrPos(e); ptr.sx = ptr.lx; ptr.sy = ptr.ly; ptr.dx = ptr.dy = 0; e.preventDefault();
+  if (G.phase === 'play') regrab(); // the fight began from the intro window: the heart stays put when the thumb lands
 });
 cv.addEventListener('pointermove', (e) => {
   if (e.pointerId !== ptr.id) return;

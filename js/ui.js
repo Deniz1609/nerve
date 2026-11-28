@@ -602,6 +602,11 @@ function enterNode(n) {
 // prepare: the foe, your heart and your gear. Details live behind Info.
 // =====================================================================
 let prepCfg = null;
+// the foe's name and the fight's rule, in a window of their own; Continue starts the fight
+function fightIntro() {
+  const b = R.boss.def, kg = b.king;
+  openModal(`<div class="dialog intro ${kg != null ? 'danger' : ''}"><h2 class="riso">${b.name}</h2>${kg != null ? `<p class="was">${tl('Once {0}', KINGS[kg].was)}</p>` : ''}${R.debuff ? `<p class="rule"><span class="debuff">${DEBUFFS[R.debuff].name}</span> ${DEBUFFS[R.debuff].desc}</p>` : ''}<button class="btn" data-a="introgo">${tl('Continue')}</button></div>`, true);
+}
 function prepFight(cfg) { prepCfg = cfg; renderPrep(); }
 function gearIcons(size = 40) {
   const sp = (run.eq.spells || []).filter((id) => SPELLS[id]).slice(0, stats.slots);
@@ -764,7 +769,7 @@ function onCatchEnd(ok) {
   const r = R.critter.rar;
   leaveArena(); Snd.setMusic('menu');
   if (!ok) { const v = Math.round(soulsFor(run.world, 1, run.journey || 1) * .25 / 10) * 10; run.souls += v; saveRun();
-    show(`<div class="screen"><div class="grow"></div><div class="win-h dead">${tl('Lost to Dust')}</div><canvas data-prize="0" style="width:90px;height:90px;align-self:center"></canvas><p class="death-sub" style="align-self:center">${tl('The prize crumbles. A few souls rise from it: {0}.', soulsHTML(v))}</p><div class="grow"></div><button class="btn big" data-a="tomap">${tl('Back to the road')}</button></div>`);
+    show(`<div class="screen"><div class="grow"></div><div class="win-h dead">${tl('You Lost')}</div><canvas data-prize="0" style="width:90px;height:90px;align-self:center"></canvas><div class="grow"></div><button class="btn big" data-a="tomap">${tl('Back to the road')}</button></div>`);
     paintCritters(); return; }
   const prize = rollPrize(r);
   if (prize.kind === 'tech') { unlocks.techs.push(prize.id); saveUnlocks(); }
@@ -1288,6 +1293,7 @@ const A = {
   talk: (el) => talkTo(+el.dataset.k),
   npcfar: () => deny(tl('Walk the road until you stand beside them.')),
   drink: () => drinkVial(() => { if (mapView.active) refreshMapBits(); }),
+  introgo: () => { closeModal(); if (G.phase !== 'intro' || !R) return; regrab(); R.main.gap = Math.max(R.main.gap, 1.1); if (R.side) R.side.gap = Math.max(R.side.gap, 3); beginPlay(false); },
   prepgo: () => { const cfg = prepCfg; prepCfg = null; closeModal(); saveRun(); startLevel(cfg); },
   prepback: () => { prepCfg = null; closeModal(); },
   prepdrink: () => drinkVial(renderPrep),
@@ -1321,7 +1327,7 @@ const A = {
   none: () => {},
 };
 app.addEventListener('click', (e) => {
-  if (e.target.classList && e.target.classList.contains('modal-bg')) { if (!modal.querySelector('.story,.prep,.reveal')) closeModal(); return; }
+  if (e.target.classList && e.target.classList.contains('modal-bg')) { if (!modal.querySelector('.story,.prep,.reveal,.intro')) closeModal(); return; }
   const el = e.target.closest('[data-a]'); if (!el || !app.contains(el) || el.disabled) return;
   Snd.init();
   const a = el.dataset.a;

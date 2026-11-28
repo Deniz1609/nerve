@@ -78,6 +78,7 @@ Object.assign(DE, {
   'Foe Vanquished': 'Feind bezwungen',
   'Prize Claimed': 'Preis errungen',
   'Lost to Dust': 'Zu Staub zerfallen',
+  'You Lost': 'Verloren',
   'Heart Shattered': 'Herz zerbrochen',
   'The den is closing. No more plays.': 'Die Höhle schließt. Keine Spiele mehr.',
   'Not enough souls for another play.': 'Nicht genug Seelen für ein weiteres Spiel.',

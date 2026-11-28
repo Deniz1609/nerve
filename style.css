@@ -677,13 +677,6 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 .pl-flag svg{width:11px;height:11px}
 .ds-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ds-grid.odd .plate:last-child{grid-column:1/-1}
-/* ---- vitals: under the arena */
-.hud-vitals{position:absolute;display:flex;flex-direction:column;gap:3px;pointer-events:none}
-.vit-row{display:flex;align-items:center;gap:8px;min-width:0}
-.hud-vitals .pbar.hp{height:10px;flex:0 1 auto}
-.hud-vitals .pbar.fp{height:6px}
-.hud-vitals .shieldtag{flex-shrink:0}
-#hud.catch .hud-vitals{visibility:hidden}
 /* ---- personal best on the boss bar */
 #bbBar{position:relative}
 #bbBar .pb{position:absolute;top:-3px;bottom:-3px;left:0;width:2px;margin-left:-1px;background:#e8c66a;box-shadow:0 0 6px rgba(232,198,106,.9);transform:none;display:none}
@@ -730,3 +723,11 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 .pcard.back{background:repeating-linear-gradient(45deg,#3a1a14 0 5px,#2a120e 5px 10px);box-shadow:inset 0 0 0 3px #6a5232,2px 2px 6px rgba(0,0,0,.6)}
 .numgrid button{font-family:var(--roman);border-color:#2a1e10;box-shadow:inset 0 0 0 1px rgba(200,170,110,.2)}
 .cas-result{font-family:var(--roman)}
+
+/* ---- v12: the fight's intro window, no souls in fights */
+.dialog.intro{max-width:360px;gap:10px;padding:20px 18px 16px;text-align:center}
+.dialog.intro h2{font-size:24px;line-height:1.15;letter-spacing:.06em}
+.dialog.intro .was{font:italic 17px/1.3 var(--script);color:var(--gold)}
+.dialog.intro .rule{font-size:15px}
+.dialog.intro .btn{margin-top:6px}
+#hud.boss .money{display:none}
