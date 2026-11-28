@@ -1,6 +1,6 @@
 // HEART SOULS offline cache: once the game has been opened with a connection, all of it works without one.
 // Bump CACHE whenever any file changes, so phones fetch the new version.
-const CACHE = 'heartsouls-v12';
+const CACHE = 'heartsouls-v13';
 const CORE = ['./', './index.html', './style.css', './manifest.webmanifest',
   './js/core.js', './js/lang_de.js', './js/souls.js', './js/lore.js', './js/art.js', './js/game.js', './js/casino.js', './js/ui.js',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
@@ -10,7 +10,14 @@ const ART = ['./art/hall.mp4', './art/merchant.webp', './art/bonfire.webp', './a
 const MUSIC = ['./music/01-c.m4a', './music/01-k.m4a', './music/01-x.m4a', './music/02-c.m4a', './music/02-k.m4a', './music/02-x.m4a', './music/03-c.m4a', './music/03-k.m4a', './music/03-x.m4a', './music/04-c.m4a', './music/04-k.m4a', './music/04-x.m4a', './music/05-c.m4a', './music/05-k.m4a', './music/05-x.m4a', './music/06-c.m4a', './music/06-k.m4a', './music/06-x.m4a', './music/07-c.m4a', './music/07-k.m4a', './music/07-x.m4a', './music/08-c.m4a', './music/08-k.m4a', './music/08-x.m4a', './music/09-c.m4a', './music/09-k.m4a', './music/09-x.m4a', './music/10-c.m4a', './music/10-k.m4a', './music/10-x.m4a'];
 // a new version takes over as soon as the game itself is cached (a few hundred KB); pictures and music follow in the background
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    // an older update that was cut off half way can leave this site's storage full, and then no update fits:
+    // clear every other cache first (the running game falls back to the network meanwhile)
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await (await caches.open(CACHE)).addAll(CORE);
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
 // the page asks for the rest once it runs: pictures first, then the music one track at a time. Anything the older
@@ -24,7 +31,9 @@ async function fill() {
     await c.add(u).catch(() => {});
   };
   for (let i = 0; i < ART.length; i += 6) await Promise.all(ART.slice(i, i + 6).map(get));
-  for (const u of MUSIC) await get(u);
+  // the music only when there is room for it (older iPhones give a site little space); otherwise it streams
+  let room = true; try { const q = await navigator.storage.estimate(); room = !q.quota || q.quota - q.usage > 60e6; } catch (err) { /* unknown: try */ }
+  if (room) for (const u of MUSIC) await get(u);
   await Promise.all(old.map((k) => caches.delete(k)));
 }
 self.addEventListener('message', (e) => { if (e.data === 'fill') { filling = filling || fill().finally(() => { filling = null; }); e.waitUntil(filling); } });

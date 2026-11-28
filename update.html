@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Heart Souls · Update</title>
+<style>
+  html,body{margin:0;height:100%;background:#050302;color:#e6dccb;font:17px/1.5 "Palatino Linotype",Palatino,Georgia,serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center}
+  h1{margin:0;font-size:20px;letter-spacing:.18em;text-transform:uppercase;color:#d9ab4c}
+  p{margin:0;max-width:320px;color:#a89c88}
+</style>
+</head>
+<body>
+<main><h1>Updating</h1><p id="msg">Clearing the old version. Your characters stay safe.</p></main>
+<script>
+// Repairs a phone stuck on an old version: removes the old offline copy (service worker and its caches) and opens the
+// game fresh. Saves live in localStorage, which this never touches.
+(async () => {
+  const msg = document.getElementById('msg');
+  try {
+    if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    msg.textContent = 'Done. Opening the game...';
+  } catch (e) { msg.textContent = 'Opening the game...'; }
+  setTimeout(() => location.replace('./?v=' + Date.now()), 700);
+})();
+</script>
+</body>
+</html>
