@@ -26,6 +26,7 @@ ICON.vial = '<path d="M9.5 3h5M10.5 3v4.2L6.6 13.5a5.6 5.6 0 1 0 10.8 0L13.5 7.2
 ICON.fireico = '<path d="M12 3c1 3.5 5 5.2 5 9.6a5 5 0 0 1-10 0c0-2.6 1.6-3.6 2.1-5.7 1.1 1 1.7 2.3 1.7 3.7 1.2-2 1.5-4.7 1.2-7.6z"/><path d="M5 21h14"/>';
 ICON.x = '<path d="M6 6l12 12M18 6L6 18"/>';
 ICON.info = '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>';
+ICON.cog = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
 ICON.gear = '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/><circle cx="12" cy="12" r="6.4"/>';
 ICON.door = '<path d="M6 21V4.5L15 3v18"/><path d="M15 5h3v16M3.5 21h17"/><path d="M12 12.5v.5"/>';
 ICON.rest = '<path d="M12 3c1 3.5 5 5.2 5 9.6a5 5 0 0 1-10 0c0-2.6 1.6-3.6 2.1-5.7 1.1 1 1.7 2.3 1.7 3.7 1.2-2 1.5-4.7 1.2-7.6z"/><path d="M4 21l16-3M20 21L4 18"/>';
@@ -453,7 +454,7 @@ function showMap() {
   G.bgTint = hexRGB(WORLDS[run.world - 1].tint);
   if (!(typeof mapView.sel === 'string' || (typeof mapView.sel === 'number' && mapView.sel < run.map.nodes.length && canVisit(mapView.sel)))) mapView.sel = null;
   show(`<div class="screen map-scr">
-    <div class="map-wrap"><canvas id="mapcv"></canvas><div class="map-title">${WORLDS[run.world - 1].name}</div></div>
+    <div class="map-wrap"><canvas id="mapcv"></canvas><div class="map-title">${WORLDS[run.world - 1].name}</div><button class="map-cog" data-a="runmenu" aria-label="${tl('Menu')}">${svg('cog', 1.6)}</button></div>
     <div class="nodepanel" id="nodepanel"></div>
   </div>`);
   mapView.cv = $('#mapcv'); mapView.w = 0; mapView.active = true; mapView.hold = false; mapView.anim = null; mapView.z = 1; mapView.ox = 0; mapView.oy = 0; mapView.ptrs.clear(); mapView.pinch = null; mapView.drag = null;
@@ -627,7 +628,7 @@ function prepInfo() {
   const cfg = prepCfg, b = BOSSES[cfg.boss], sig = WORLDS[run.world - 1].sig, pats = [...new Set(b.pool)];
   const row = (k, v) => `<div class="ic-row"><span>${k}</span><b>${v}</b></div>`;
   const att = pats.map((p) => `<li class="wi"><img src="art/pat/${p}.webp" alt="" draggable="false"><b class="${p === sig && b.king != null ? 'sig' : ''}">${PAT_NAME[p] || p}</b><span>${PAT_DESC[p] ? tl(PAT_DESC[p]) : ''}</span></li>`).join('');
-  const hz = (cfg.haz || []).map((h) => `<li class="wi"><img src="art/hz/${{ wisp: 'wisp', crush: 'wall', sweep: 'scythe' }[h] || 'wisp'}.webp" alt="" draggable="false"><b>${HAZARDS[h].name}</b><span>${HAZARDS[h].desc}</span></li>`).join('');
+  const hz = (cfg.haz || []).map((h) => `<li class="wi"><img src="art/hz/${{ crush: 'wall', sweep: 'scythe', gates: 'wall' }[h] || 'wall'}.webp" alt="" draggable="false"><b>${HAZARDS[h].name}</b><span>${HAZARDS[h].desc}</span></li>`).join('');
   const Wp = stats.weapon, sp = (run.eq.spells || []).filter((id) => SPELLS[id]).slice(0, stats.slots);
   openModal(`<div class="dialog info-sheet">
     <h2 class="riso">${b.name}</h2>
@@ -704,7 +705,6 @@ function showCashout() {
   if (C.drop) { const [k, id] = C.drop, it = k === 'weapon' ? WEAPONS[id] : SPELLS[id];
     notes.push(`<button class="drop late" data-a="dropinfo" style="--dl:${(tdl + .1).toFixed(2)}s;--rc:${RHEX[it.r]}">${itemArt(k, id, 52)}<div><small>${C.king ? tl('THE KING LEFT BEHIND') : tl('IT LEFT BEHIND')}</small><b>${it.name}</b><span class="dim">${RAR[it.r]} · ${k === 'weapon' ? WCLASS[it.cls].name : SCHOOL[it.school].name}</span></div></button>`); }
   if (C.journeyDone) notes.push(`<div class="note late" style="--dl:${(tdl + .2).toFixed(2)}s">${tl('Every king of Kenem is dead. <b class="g">The Sacred Water</b> is waiting.')}</div>`);
-  else if (C.worldDone) notes.push(`<div class="note late" style="--dl:${(tdl + .2).toFixed(2)}s">${tl('The road opens: <b>Chapter {0}, {1}</b>.', C.world, WORLDS[C.world - 1].name)}</div>`);
   show(`<div class="screen win-scr">
     ${C.journeyDone ? '' : topbar(C.before)}
     <div class="grow"></div>
@@ -1171,7 +1171,7 @@ function chapterChoice() {
   const W = WORLDS[run.world - 1];
   sheetActs = [{ fn: () => { closeModal(); saveRun(); showTitle(); } }, { fn: () => { closeModal(); toast(`${tl('Chapter {0}', run.world)}: <b>${W.name}</b>`); } }];
   openModal(`<div class="dialog"><h2 class="riso">${tl('The road goes on')}</h2>
-    <p>${tl('Ahead lies {0}. Its first bonfire is already burning for you.', `<b>${tl('Chapter {0}', run.world)}: ${W.name}</b>`)}</p>
+    <p>${tl('Ahead lies {0}.', `<b>${tl('Chapter {0}', run.world)}: ${W.name}</b>`)}</p>
     <div class="row"><button class="btn ghost" data-a="sheet" data-i="0">${tl('Main menu')}</button><button class="btn" data-a="sheet" data-i="1">${tl('Continue')}</button></div></div>`, true);
 }
 function showEnd(won) {
@@ -1250,7 +1250,7 @@ function openRunMenu() {
   sheetActs = [{ fn: () => { closeModal(); openSettings(); } }, { fn: () => { closeModal(); saveRun(); showTitle(); } }, { fn: closeModal }];
   openModal(`<div class="dialog"><h2 class="riso">${tl('Menu')}</h2>
     <button class="btn ghost" data-a="sheet" data-i="0">${tl('Settings')}</button>
-    <button class="btn ghost" data-a="sheet" data-i="1">${tl('Save and quit')}</button>
+    <button class="btn ghost" data-a="sheet" data-i="1">${tl('Save and return to the main menu')}</button>
     <button class="btn" data-a="sheet" data-i="2">${tl('Back')}</button></div>`, true);
 }
 // in a fight the pause bar offers Flee: back to the last bonfire. In the Boss Rush it ends the rush.

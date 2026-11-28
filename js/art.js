@@ -586,6 +586,12 @@ function drawBonfire(c, x, y, r, lit, t) {
   }
   c.restore();
 }
+// the king's crown, slowly turning (16 frames of 160px in art/ui/crown-spin.webp); y is where its base sits
+function drawCrownSpin(c, x, y, w) {
+  const im = artImg('ui/crown-spin'); if (!imgOk(im)) return;
+  const f = Math.floor(performance.now() / 90) % 16, F = im.naturalWidth / 4;
+  c.drawImage(im, (f % 4) * F, Math.floor(f / 4) * F, F, F, x - w / 2, y - w + w * .03, w, w);
+}
 function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
   const t = state.t, tint = WORLDS[worldIdx].tint;
   const bd = mapBackdrop(w, h, worldIdx);
@@ -625,7 +631,7 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
         const bx = n.px - r * .78, by = n.py + r * .7, bg = c.createRadialGradient(bx - 2.5, by - 3, 1, bx, by, 9);
         bg.addColorStop(0, n.k === 5 ? '#b8443a' : '#6a5a48'); bg.addColorStop(1, n.k === 5 ? '#3a0a08' : '#14100c');
         c.fillStyle = bg; c.beginPath(); c.arc(bx, by, 8.5, 0, TAU); c.fill(); c.strokeStyle = n.k === 5 ? '#d9ab4c' : '#8a7452'; c.lineWidth = 1.3; c.stroke();
-        c.fillStyle = n.k === 5 ? '#d9ab4c' : '#e6dccb'; c.font = '700 10px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n.k === 5 ? '♛' : ['I', 'II', 'III', 'IV'][n.k - 1], bx, by + .5);
+        c.fillStyle = n.k === 5 ? '#d9ab4c' : '#e6dccb'; c.font = '700 10px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (n.k === 5) drawCrownSpin(c, bx, by + 6, 15); else c.fillText(['I', 'II', 'III', 'IV'][n.k - 1], bx, by + .5);
       } else {
         if (n.type === 'casino') { c.save(); if (done) c.globalAlpha = .45; drawDie(c, n.px, n.py - r * .05, r * .62, t); c.restore(); }
         else if (n.type === 'vault') { c.save(); if (done) c.globalAlpha = .4; drawPrize(c, n.px, n.py, r * .55, 0, t); c.restore(); }
@@ -637,7 +643,7 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
         }
       }
     }
-    if (n.type === 'level' && n.k === 5) { const cr = artImg('ui/crown'); if (imgOk(cr)) { const cw = r * 2.3, ch = cw * cr.naturalHeight / cr.naturalWidth; c.drawImage(cr, n.px - cw / 2, n.py - r * .72 - ch, cw, ch); } }
+    if (n.type === 'level' && n.k === 5) drawCrownSpin(c, n.px, n.py - r * .72, r * 2.3);
     if (done && n.type === 'level') { c.strokeStyle = 'rgba(200,40,40,.85)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(n.px - r * .45, n.py - r * .45); c.lineTo(n.px + r * .45, n.py + r * .45); c.moveTo(n.px + r * .45, n.py - r * .45); c.lineTo(n.px - r * .45, n.py + r * .45); c.stroke(); }
     const label = n.type === 'vault' ? tl('Trial') : n.type === 'fire' ? tl('Bonfire') : n.type === 'merchant' ? tl('Merchant') : NODE_LABEL[n.type] ? tl(NODE_LABEL[n.type]) : '';
     if (label && (avail || sel || n.type === 'fire' || n.type === 'merchant')) {

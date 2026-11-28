@@ -731,3 +731,7 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 .dialog.intro .rule{font-size:15px}
 .dialog.intro .btn{margin-top:6px}
 #hud.boss .money{display:none}
+.map-cog{position:absolute;right:12px;top:calc(var(--st) + 8px);width:42px;height:42px;display:grid;place-items:center;pointer-events:auto;z-index:3;
+  background:radial-gradient(circle at 40% 35%,rgba(40,32,24,.92),rgba(8,6,5,.92));border:1px solid rgba(200,160,90,.55);border-radius:50%;color:#e8d6ae;box-shadow:0 2px 8px #000,inset 0 1px 0 rgba(255,230,180,.15)}
+.map-cog svg{width:20px;height:20px}
+.map-cog:active{transform:scale(.94)}

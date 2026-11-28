@@ -45,7 +45,8 @@ function resize() {
   bossA.bottom = box.y - 6;
   const barH = 34, artH = bossA.bottom - bossA.top - barH;
   bossA.cx = view.w / 2; bossA.size = clamp(Math.min(artH * .8, (bossA.top + artH - 4) / 2.3), 44, 165); bossA.cy = bossA.top + artH - bossA.size * 1.15;
-  bossbarEl.style.top = (bossA.bottom - barH + 2) + 'px';
+  // the foe's bar hangs right under the foe and always ends above the box, whatever its height
+  Object.assign(bossbarEl.style, { top: 'auto', bottom: (view.h - box.y + 7) + 'px' });
   Object.assign(boxmsg.style, { left: box.x + 'px', top: box.y + 'px', width: S + 'px', height: S + 'px' });
   perkrowEl.style.top = (box.y + S + 4) + 'px';
   const py = box.y + S + strip + 4;
@@ -87,8 +88,8 @@ function bgUpdate(dt) {
 }
 
 // ---------------------------------------------------------------- world helpers
-function shot(x, y, vx, vy, r, o) { if (R && R.laserLock) return { x, y, vx, vy, r, t: 0 }; const b = { x, y, vx, vy, r, t: 0, gz: false, pop: x > 0 && x < 100 && y > 0 && y < 100 ? 1 : 0 }; if (o) Object.assign(b, o); W.bullets.push(b); return b; }
-function rectShot(x, y, w, h, vx, vy) { if (R && R.laserLock) return { rect: true, x, y, w, h, vx, vy, r: 0, t: 0 }; const b = { rect: true, x, y, w, h, vx, vy, r: 0, t: 0, gz: false }; W.bullets.push(b); return b; }
+function shot(x, y, vx, vy, r, o) { if (R && (R.laserLock || R.halt)) return { x, y, vx, vy, r, t: 0 }; const b = { x, y, vx, vy, r, t: 0, gz: false, pop: x > 0 && x < 100 && y > 0 && y < 100 ? 1 : 0 }; if (o) Object.assign(b, o); W.bullets.push(b); return b; }
+function rectShot(x, y, w, h, vx, vy) { if (R && (R.laserLock || R.halt)) return { rect: true, x, y, w, h, vx, vy, r: 0, t: 0 }; const b = { rect: true, x, y, w, h, vx, vy, r: 0, t: 0, gz: false }; W.bullets.push(b); return b; }
 function mark(x, y, dur, type, side) { W.marks.push({ x, y, t: 0, dur, type, side }); }
 function later(delay, fn) { R.sched.push({ at: R.t + delay, fn }); }
 function edgePoint(out) {
@@ -404,22 +405,66 @@ const PAT = {
     return seqLasers(n, w + .38, (k) => cage(k % 2 ? 'row' : 'col', d, { warn: w, maxMove: 42 }));
   } },
 };
-function choosePattern(mode) {
+// every foe attacks in the same order each time you face it, so a death teaches you the next try
+function choosePattern(mode, rng) {
   let pool = R.pool.filter((k) => PAT[k] && (mode === 'shot' ? (!PAT[k].laser && k !== 'minions') : mode === 'laser' ? PAT[k].laser : true));
   if (!pool.length) pool = ['rain'];
   if (pool.length > 1) pool = pool.filter((k) => k !== R.lastType);
-  return weighted(pool, (k) => PAT[k].sig ? 1.8 : PAT[k].laser ? 1.5 : k === 'minions' ? .8 : 1);
+  const wf = (k) => (PAT[k].sig ? (R.stand ? 4 : 1.8) : PAT[k].laser ? 1.5 : k === 'minions' ? .8 : 1);
+  if (!rng) return weighted(pool, wf);
+  const mr = Math.random; Math.random = rng;
+  try { return weighted(pool, wf); } finally { Math.random = mr; }
+}
+// a fight breathes: after every second attack the foe pauses and your weapon shows up
+function volleyDone() {
+  if (R.stand || !R.boss) return;
+  R.vol = (R.vol || 0) + 1;
+  if (R.vol % 2) return;
+  R.main.gap += 1.5; R.breathT = 1.8; if (R.side) R.side.p = null; // shots already flying finish their path
+  if (W.swords.filter((s) => s.kind === 'sword').length < stats.swordMax) spawnSword(); else R.swordT = Math.min(R.swordT, .4);
+  if (Math.random() < .4) bossSay('idle');
+}
+// a king's last stand: below 15% it throws everything it has for a few seconds, no weapon appears; then it is spent
+function lastStand() {
+  const B = R.boss; if (!B || R.standDone || !(B.def.king != null || B.def.unique)) return;
+  R.standDone = true; R.stand = { t: 0, dur: 7.5 + Math.min(2.5, R.d * .3) };
+  W.swords = W.swords.filter((s) => s.kind !== 'sword' && s.kind !== 'spell');
+  if (R.side) R.side.p = null; clearHaz(); R.breathT = 0;
+  R.main.gap = Math.min(R.main.gap, .8);
+  G.banner = tl('Last Stand'); G.goT = 1.4; G.flash = Math.max(G.flash, .35); G.shake = Math.max(G.shake, .9); Snd.dark(); buzz([60, 40, 120]);
+  bossSay('low', true);
+}
+function standUpdate(h) {
+  const S = R.stand; if (!S) return;
+  S.t += h;
+  if (S.t >= S.dur && !R.main.p) { // spent: it stops, and your weapon is right there
+    R.stand = null; R.stunT = Math.max(R.stunT, 4); R.main.gap = Math.max(R.main.gap, 1);
+    spawnSword(); R.swordT = 1.2; bossSay('idle', true, '...');
+  }
+}
+// the walls: every other attack and obstacle stops while they pass
+function haltAll() {
+  R.halt = true; R.breathT = 0;
+  if (W.bullets.length) { popAllBullets(); Snd.burst(); }
+  for (const z of W.haz) if (z.kind !== 'gates' && z.st !== 'out') { z.st = 'out'; z.t = 0; }
+  R.main.p = null; if (R.side) R.side.p = null;
+  W.lasers.length = 0; W.marks.length = 0; W.threads.length = 0; W.bolts.length = 0;
+  for (const g of W.garg) if (!g.dead) { g.dead = true; g.deadT = g.t; }
+  for (const m of W.minions) burstParts(m.x, m.y, 8, '#79c84a', 26, .5);
+  W.minions.length = 0;
 }
 // 0..1: how furious the boss is (final and secret bosses rage fully, others a little)
 function rageK() { const B = R && R.boss; if (!B) return 0; return (1 - B.hp / B.max) * (B.def.unique ? 1 : .35); }
 // never too much at once: the second attack track and the obstacles take turns, gargoyles count as one of them
+const strSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const hazLive = () => W.haz.some((z) => z.st !== 'out');
 const gargLive = () => W.garg.some((g) => !g.dead);
 function runTrack(tr, h, side) {
-  if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur) { tr.p = null; tr.gap = (side ? .9 : .5) * R.gapK * (1 - .6 * rageK()); } return; }
+  if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur) { tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : .5) * R.gapK * (1 - .6 * rageK()); if (!side) volleyDone(); } return; }
   tr.gap -= h; if (tr.gap > 0) return;
-  if (side && (hazLive() || gargLive() || W.minions.length)) { tr.gap = .5; return; }
-  let type = side ? choosePattern('shot') : choosePattern(R.n === 0 ? 'shot' : (!R.hadLaser && R.n >= 2) ? 'laser' : null);
+  if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand)) { tr.gap = .5; return; }
+  if (!side && R.stand && R.stand.t >= R.stand.dur) return; // the last stand is over: no new attack
+  let type = side ? choosePattern('shot', R.rngS) : choosePattern(R.n === 0 ? 'shot' : (!R.hadLaser && R.n >= 2) ? 'laser' : null, R.rngM);
   const p = Object.assign({ type, t: 0 }, PAT[type].make(R.d * (1 + .24 * rageK()), side ? .4 : 1));
   tr.p = p;
   if (!side) {
@@ -463,6 +508,7 @@ function bossHit(dmg, col, quiet) {
   }
   if (B.hp <= 0) { bossDefeat(); return; }
   const f = B.hp / B.max, pf = (B.hp + dmg) / B.max;
+  if (pf > .15 && f <= .15 && (B.def.king != null || B.def.unique)) { lastStand(); return; }
   if (!quiet) { if (pf > .5 && f <= .5) bossSay('half', true); else if (pf > .2 && f <= .2) bossSay('low', true); else if (Math.random() < .3) bossSay('hurt'); }
 }
 // the weapon (or a spell) reached the foe: damage, then the weapon's effect, then the technique counts the hit
@@ -593,6 +639,13 @@ function haz2(z, hr) {
       if (k >= .95 && !p.up) { p.up = true; Snd.squish(); G.shake = Math.max(G.shake, .25); }
       if (k >= .95 && k < 1.3 && !safe && Math.hypot(H.x - p.x, H.y - p.y) < p.r + hr * .4) { hurt(); if (G.phase !== 'play') return true; }
     }
+  } else if (z.kind === 'gates') {
+    const ah = z.dir === 0 ? 100 - H.x : z.dir === 1 ? H.x : z.dir === 2 ? 100 - H.y : H.y, ch = z.dir < 2 ? H.y : H.x, lean = hr * .5;
+    for (let i = 0; i < z.cols.length; i++) {
+      const col = z.cols[i], a = z.sp * z.t - z.th / 2 - i * z.spacing;
+      if (!col.passed && a > ah) { col.passed = true; Snd.sword(); }
+      if (!safe && H.inv <= 0 && Math.abs(ah - a) < z.th / 2 + lean && (ch - lean < col.g - z.gh / 2 || ch + lean > col.g + z.gh / 2)) { hurt(); if (G.phase !== 'play') return true; }
+    }
   } else if (z.kind === 'pendulum') {
     z.ang = z.A * Math.sin(z.t * z.w) * Math.min(1, z.t / .4, (z.life - z.t) / .4 + .001);
     if (Math.abs(z.ang) < .08) { if (!z.wh) { Snd.sword(); z.wh = true; } } else if (Math.abs(z.ang) > .3) z.wh = false;
@@ -601,7 +654,36 @@ function haz2(z, hr) {
   }
   return false;
 }
+// one wall of the 'Walls' obstacle: the painted stone column, tiled outward from the gap, with lit edges at the gap
+function drawGateCol(c, X, g, gh, th, al) {
+  const wim = artImg('hz/wall'), top = g - gh / 2, bot = g + gh / 2, tile = th * 1.6;
+  c.globalAlpha = al;
+  for (const [y0, y1, dn] of [[-2, top, -1], [bot, 102, 1]]) {
+    if (y1 - y0 < .3) continue;
+    c.save(); c.beginPath(); c.rect(X - th / 2, y0, th, y1 - y0); c.clip();
+    if (imgOk(wim)) { if (dn < 0) for (let y = top - tile; y > -tile - 2; y -= tile) c.drawImage(wim, X - th / 2, y, th, tile); else for (let y = bot; y < 102; y += tile) c.drawImage(wim, X - th / 2, y, th, tile); }
+    else { c.fillStyle = '#3a342d'; c.fillRect(X - th / 2, y0, th, y1 - y0); }
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(X + th * .18, y0, th * .32, y1 - y0); // shaded side
+    c.restore();
+    c.fillStyle = '#e0904a'; c.fillRect(X - th / 2 - .4, dn < 0 ? top - .9 : bot, th + .8, .9); // lit lip at the gap
+  }
+  c.globalAlpha = 1;
+}
 function drawHaz2(c, z, warn, t) {
+  if (z.kind === 'gates') {
+    c.save(); if (z.dir >= 2) c.transform(0, 1, 1, 0, 0, 0); // vertical runs: draw as if sideways, with x and y swapped
+    const flip = z.dir === 0 || z.dir === 2, X = (a) => flip ? 100 - a : a;
+    if (warn) { // the first wall shows where it will come in, chevrons show the way it runs
+      const fl = .35 + .35 * Math.abs(Math.sin(t * 9)), c0 = z.cols[0], ex = flip ? 100 - z.th / 2 : z.th / 2;
+      c.fillStyle = `rgba(200,50,40,${(fl * .45).toFixed(3)})`; c.fillRect(ex - z.th / 2, 0, z.th, c0.g - z.gh / 2); c.fillRect(ex - z.th / 2, c0.g + z.gh / 2, z.th, 100 - c0.g - z.gh / 2);
+      c.strokeStyle = `rgba(255,150,110,${fl.toFixed(3)})`; c.lineWidth = .6;
+      for (let k = 0; k < 3; k++) { const cx = flip ? 84 - k * 9 : 16 + k * 9, s = flip ? -1 : 1; for (const cy of [20, 50, 80]) { c.beginPath(); c.moveTo(cx - s * 2, cy - 3.5); c.lineTo(cx + s * 1.5, cy); c.lineTo(cx - s * 2, cy + 3.5); c.stroke(); } }
+    } else {
+      const al = z.st === 'out' ? clamp(1 - z.t / .4, 0, 1) : 1, tt = z.st === 'out' ? z.life : z.t;
+      z.cols.forEach((col, i) => { const a = z.sp * tt - z.th / 2 - i * z.spacing; if (a > -z.th && a < 100 + z.th) drawGateCol(c, X(a), col.g, z.gh, z.th, al); });
+    }
+    c.restore(); return;
+  }
   if (z.kind === 'rubble') {
     const age = warn ? z.t : z.warn + z.t;
     for (const p of z.pts) {
@@ -657,9 +739,16 @@ function hazSpawn() {
   if (!opts.length) return;
   const kind = pick(opts), d = R.d;
   hintOnce('haz_' + kind, tl('<b>New obstacle: {0}.</b> {1}', HAZARDS[kind].name, HAZARDS[kind].desc), 4.2);
-  if (kind === 'wisp') {
-    const e = edgePoint(6); mark(e.mx, e.my, .6, 'edge', e.side);
-    W.haz.push({ kind, x: e.x, y: e.y, vx: 0, vy: 0, r: 2.3, st: 'warn', t: 0, warn: .6, life: 4.5 + d * .25, sp: 15 + d * 1.8 });
+  if (kind === 'gates') { // fast rows of walls, each with one gap; the next gap is always reachable in time
+    const sp = Math.min(40 + d * 4, 70), th = 8, spacing = Math.max(30, sp * .68), gh = clamp(34 - d * 1.2, 25, 32), n = Math.min(5 + Math.floor(d * .8), 10);
+    const lo = gh / 2 + 5, hi = 100 - gh / 2 - 5, cols = [];
+    let g = rand(lo, hi), s = Math.random() < .5 ? 1 : -1;
+    for (let i = 0; i < n; i++) {
+      if (i) { const step = rand(12, 32); if (g + s * step < lo || g + s * step > hi) s = -s; g = clamp(g + s * step, lo, hi); if (Math.random() < .35) s = -s; }
+      cols.push({ g, passed: false });
+    }
+    W.haz.push({ kind, dir: d < 3 ? randi(0, 1) : randi(0, 3), sp, th, spacing, gh, cols, st: 'warn', t: 0, warn: 1.1, life: (100 + th + (n - 1) * spacing) / sp + .1 });
+    haltAll(); Snd.rumble(.7);
   } else if (kind === 'crush') {
     W.haz.push({ kind, ax: Math.random() < .5 ? 'h' : 'v', st: 'warn', t: 0, warn: 1.1, depth: 0, life: 3.8 });
   } else if (kind === 'sweep') {
@@ -675,8 +764,9 @@ function hazSpawn() {
   }
 }
 function hazUpdate(h, K) {
+  if (R.halt && !W.haz.some((z) => z.kind === 'gates' && z.st !== 'out')) { R.halt = false; R.main.gap = Math.max(R.main.gap, .9); if (R.side) R.side.gap = Math.max(R.side.gap, 1.6); R.hazT = Math.max(R.hazT, R.hazIv); }
   if (R.haz.length && !R.laserLock && R.t > 3) { R.hazT -= h; if (R.hazT <= 0) {
-    if (hazLive() || gargLive() || (R.side && R.side.p) || W.minions.length > 2) R.hazT = 1.2; // wait for a quieter moment
+    if (hazLive() || gargLive() || (R.side && R.side.p) || W.minions.length > 2 || R.breathT > 0 || R.stand || R.stunT > 0) R.hazT = 1.2; // wait for a quieter moment
     else { hazSpawn(); R.hazT = R.hazIv * rand(.8, 1.2); } } }
   const hr = HIT_R * stats.hitMul;
   for (let i = W.haz.length - 1; i >= 0; i--) {
@@ -684,22 +774,16 @@ function hazUpdate(h, K) {
     if (z.st === 'warn' && z.t >= z.warn) { z.st = 'on'; z.t = 0; if (z.kind === 'crush') Snd.rumble(.8); else if (z.kind === 'sweep') Snd.sword(); else if (z.kind === 'beam') { Snd.zap(); G.shake = Math.max(G.shake, .4); } }
     else if (z.st === 'on' && z.t >= z.life) { z.st = 'out'; z.t = 0; }
     else if (z.st === 'out' && z.t >= .4) { W.haz.splice(i, 1); continue; }
-    if (z.kind === 'wisp' && z.st === 'on') {
-      const dx = H.x - z.x, dy = H.y - z.y, dd = Math.hypot(dx, dy) || 1, sp = z.sp * K;
-      z.vx += (dx / dd * sp - z.vx) * Math.min(1, h * 1.6); z.vy += (dy / dd * sp - z.vy) * Math.min(1, h * 1.6);
-      z.x += z.vx * h; z.y += z.vy * h;
-    }
     if (z.kind === 'crush') z.depth = z.st === 'warn' ? 0 : z.st === 'on' ? 24 * Math.min(1, z.t / 1.1, (z.life - z.t) / .9 + .0001) : 0;
     if (z.kind === 'sweep' && z.st === 'on') z.ang += z.dir * TAU / z.life * h;
     if (z.kind === 'beam') z.ang = z.st === 'on' ? lerp(z.a0, z.a1, clamp(z.t / z.life, 0, 1)) : z.a0;
-    if (z.kind === 'rubble' || z.kind === 'hands' || z.kind === 'pendulum') { if (haz2(z, hr)) return; continue; }
+    if (z.kind === 'rubble' || z.kind === 'hands' || z.kind === 'pendulum' || z.kind === 'gates') { if (haz2(z, hr)) return; continue; }
     if (z.st !== 'on' || H.inv > 0 || R.gold > 0) continue;
     let hit = false;
-    if (z.kind === 'wisp') hit = segPointDist(H.px, H.py, H.x, H.y, z.x, z.y) < z.r + hr;
-    else if (z.kind === 'crush') hit = z.ax === 'h' ? (H.x < z.depth + hr * .5 || H.x > 100 - z.depth - hr * .5) : (H.y < z.depth + hr * .5 || H.y > 100 - z.depth - hr * .5);
+    if (z.kind === 'crush') hit = z.ax === 'h' ? (H.x < z.depth + hr * .5 || H.x > 100 - z.depth - hr * .5) : (H.y < z.depth + hr * .5 || H.y > 100 - z.depth - hr * .5);
     else if (z.kind === 'beam') hit = segPointDist(z.px, z.py, z.px + Math.cos(z.ang) * 170, z.py + Math.sin(z.ang) * 170, H.x, H.y) < z.w / 2 + hr * .5;
     else if (z.kind === 'sweep') { const ex = 50 + Math.cos(z.ang) * 80, ey = 50 + Math.sin(z.ang) * 80, sx = 50 + Math.cos(z.ang) * z.hub, sy = 50 + Math.sin(z.ang) * z.hub; hit = segPointDist(sx, sy, ex, ey, H.x, H.y) < hr + .8; }
-    if (hit) { if (z.kind === 'wisp') { z.st = 'out'; z.t = 0; burstParts(z.x, z.y, 10, '#c9f', 24, .4); } hurt(); if (G.phase !== 'play') return; }
+    if (hit) { hurt(); if (G.phase !== 'play') return; }
   }
 }
 function drawHaz(c) {
@@ -707,7 +791,7 @@ function drawHaz(c) {
   for (const z of W.haz) {
     const a = z.st === 'out' ? clamp(1 - z.t / .4, 0, 1) : 1, warn = z.st === 'warn', wk = warn ? z.t / z.warn : 1;
     c.globalAlpha = a;
-    if (z.kind === 'rubble' || z.kind === 'hands' || z.kind === 'pendulum') { if (z.st !== 'out') drawHaz2(c, z, warn, t); continue; }
+    if (z.kind === 'rubble' || z.kind === 'hands' || z.kind === 'pendulum' || z.kind === 'gates') { if (z.st !== 'out' || z.kind === 'gates') drawHaz2(c, z, warn, t); continue; }
     if (z.kind === 'beam') {
       const L = 170, a0 = z.a0, a1 = z.a1, ccw = a1 < a0;
       if (warn) {
@@ -720,9 +804,6 @@ function drawHaz(c) {
         c.strokeStyle = 'rgba(255,230,170,.85)'; c.lineWidth = z.w; c.stroke(); c.strokeStyle = '#fff8e0'; c.lineWidth = z.w * .3; c.stroke();
         c.globalCompositeOperation = 'source-over';
       }
-    } else if (z.kind === 'wisp') {
-      if (!warn && drawArt(c, 'hz/wisp', z.x, z.y, z.r * 5.2, Math.sin(t * 3 + z.r) * .25)) { /* painted */ }
-      else if (!warn) { c.fillStyle = 'rgba(200,150,255,.22)'; c.beginPath(); c.arc(z.x, z.y, z.r * 2.4, 0, TAU); c.fill(); c.fillStyle = '#e6d0ff'; c.beginPath(); c.arc(z.x, z.y, z.r, 0, TAU); c.fill(); c.fillStyle = '#7a3ad0'; c.beginPath(); c.arc(z.x + z.vx * .02, z.y + z.vy * .02, z.r * .45, 0, TAU); c.fill(); }
     } else if (z.kind === 'crush') {
       const dpt = warn ? 0 : z.depth, flick = warn && Math.floor(z.t * 10) % 2;
       c.fillStyle = warn ? (flick ? 'rgba(255,70,110,.35)' : 'rgba(255,70,110,.12)') : '#5a1a2a';
@@ -1240,7 +1321,8 @@ function startLevel(cfg) {
   closeModal(); refreshStats(); mapView.active = false; pausebar.classList.remove('on');
   const bossDef = cfg.boss ? BOSSES[cfg.boss] : null;
   R = { mode: cfg.mode, cfg, d: cfg.d, t: 0, grazes: 0, kills: 0, flawless: true, hitN: 0, fxN: 0, rotT: 0, rotTick: 0,
-    gapK: cfg.gapK || 1, haz: cfg.haz || [], hazIv: cfg.hazIv || 9, hazT: 5, dmg: cfg.dmg || 60,
+    gapK: cfg.gapK || 1, haz: (cfg.haz || []).filter((k) => HAZARDS[k]), halt: false, vol: 0, breathT: 0, stand: null, standDone: false,
+    rngM: mulberry(strSeed((cfg.boss || '') + ':' + (run.journey || 1))), rngS: mulberry(strSeed((cfg.boss || '') + ':side:' + (run.journey || 1))), hazIv: cfg.hazIv || 9, hazT: 5, dmg: cfg.dmg || 60,
     shield: stats.blocks || 0, laserLock: false, debuff: cfg.debuff || null, fp: stats.maxFP, empower: 0, stunT: 0, slowT: 0, bloomT: 0, eclipseT: 0,
     spells: (run.eq.spells || []).filter((id) => SPELLS[id] && !spellLacks(id, run.stats).length).slice(0, stats.slots).map((id, i) => ({ id, cd: 3.5 + i * 2.5 })),
     speedK: stats.speedMul * (cfg.debuff === 'haste' ? 1.2 : 1),
@@ -1269,7 +1351,7 @@ function startLevel(cfg) {
 function beginPlay(resume) {
   G.phase = 'play';
   if (resume) { G.ramp = .45; if (R.critter) Snd.setMusic('play'); else fightMusic(); pausebar.classList.remove('on'); }
-  else { G.goT = .9; Snd.go(); buzz(12); R.sayT = .8; }
+  else { G.banner = ''; G.goT = .9; Snd.go(); buzz(12); R.sayT = .8; }
 }
 function pauseGame() {
   if (G.phase !== 'play') return;
@@ -1308,9 +1390,11 @@ function simStep(h) {
   const B = R.boss;
   const slow = B && B.freezeT > 0 ? .5 : 1; // a frozen foe attacks at half speed
   R.stunT = Math.max(0, R.stunT - h); R.slowT = Math.max(0, R.slowT - h); R.eclipseT = Math.max(0, R.eclipseT - h);
-  if (!(R.stunT > 0)) runTrack(R.main, h * slow, false);
+  R.breathT = Math.max(0, (R.breathT || 0) - h); standUpdate(h);
+  if (!(R.stunT > 0) && !R.halt) runTrack(R.main, h * slow, false);
   laserLock();
-  if (!(R.stunT > 0) && R.side && !R.laserLock) runTrack(R.side, h * slow, true);
+  if (!(R.stunT > 0) && R.side && !R.laserLock && !R.halt) runTrack(R.side, h * slow, true);
+  if (R.halt) { W.marks.length = 0; W.threads.length = 0; W.bolts.length = 0; for (const g of W.garg) if (!g.dead) { g.dead = true; g.deadT = g.t; } }
   if (R.sched.length) {
     const due = R.sched.filter((s) => s.at <= R.t);
     if (due.length) { R.sched = R.sched.filter((s) => s.at > R.t); for (const s of due) s.fn(); }
@@ -1318,11 +1402,11 @@ function simStep(h) {
   for (let i = W.marks.length - 1; i >= 0; i--) { const m = W.marks[i]; m.t += h; if (m.t >= m.dur) W.marks.splice(i, 1); }
   if (R.sayT > 0) { R.sayT -= h; if (R.sayT <= 0) { bossSay(R.started ? 'idle' : 'start', true); R.started = true; R.sayT = rand(10, 15); } }
   // the weapon comes back after a while (faster with Endurance and light weapons)
-  R.swordT -= h;
+  if (!R.stand) R.swordT -= h;
   if (R.swordT <= 0) { if (W.swords.filter((s) => s.kind === 'sword').length < stats.swordMax) spawnSword(); R.swordT = 3.1 * stats.wInt; }
   // spells: each slot shows its sigil when its cooldown is over and there is FP for it
   for (const sl of R.spells) {
-    if (W.swords.some((s) => s.kind === 'spell' && s.spell === sl.id)) continue;
+    if (R.stand || W.swords.some((s) => s.kind === 'spell' && s.spell === sl.id)) continue;
     sl.cd -= h;
     if (sl.cd <= 0 && R.fp >= SPELLS[sl.id].fp) sl.cd = spawnSword('spell', sl.id) ? 1e9 : .5;
   }
@@ -2040,7 +2124,7 @@ function updateBoxMsg() {
     if (G.phase === 'ready') {
       if (R.mode === 'catch') { const C = R.critter, g = CATCH_GAMES[C.game]; h = `<div class="bm-top"><small>${tl('A TRIAL')}</small><big>${g.name}</big><p>${g.how(C)}</p></div>`; }
     } else if (G.phase === 'paused') h = `<div class="bm-top"><big>${tl('Paused')}</big><p>${tl('Touch the square below to carry on.')}</p></div>`;
-    else if (G.phase === 'play') { if (G.goT > 0) h = `<div class="bm-mid go">${tl('Fight')}</div>`; else if (G.hintT > 0 && G.hint) h = `<div class="bm-top hint">${G.hint}</div>`; }
+    else if (G.phase === 'play') { if (G.goT > 0) h = `<div class="bm-mid go">${G.banner || tl('Fight')}</div>`; else if (G.hintT > 0 && G.hint) h = `<div class="bm-top hint">${G.hint}</div>`; }
     else if (G.phase === 'bossdie' && G.endT > (G.longDeath ? 3.6 : .5)) h = `<div class="bm-mid clear">${R.boss && R.boss.def.king != null ? tl('King Felled') : R.cfg.secret ? tl('Horror Unmade') : tl('Foe Vanquished')}</div>`;
     else if (G.phase === 'caught') h = `<div class="bm-mid clear">${tl('Prize Claimed')}</div>`;
     else if (G.phase === 'fled' && G.endT > .2) h = `<div class="bm-mid dead">${tl('You Lost')}</div>`;

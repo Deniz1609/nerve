@@ -440,7 +440,7 @@ function levelHP(w, k, j = 1) {
 const bossHP = (w, k, j = 1) => Math.round(levelHP(w, k, j) * expAR(Math.min(w, 14)) / 5) * 5;
 // obstacles join the fights as you go (level index from which they appear)
 const HAZARDS = {
-  wisp: { name: 'Wisps', from: 3, desc: 'A <b class="r">wisp</b> follows your heart for a few seconds. Lead it away.' },
+  gates: { name: 'Walls', from: 5, desc: 'Rows of <b class="r">stone walls</b> rush through the arena. Slip through their gaps. While they pass, every other attack holds still.' },
   crush: { name: 'Closing walls', from: 14, desc: 'Two walls <b class="r">close in</b> from the sides, then pull back.' },
   sweep: { name: 'Scythe', from: 26, desc: 'A <b class="r">scythe</b> sweeps around the arena. Watch the warning arc.' },
   rubble: { name: 'Falling masonry', from: 8, desc: 'Shadows gather on the floor, then <b class="r">stones crash down</b> on them, one after another.' },

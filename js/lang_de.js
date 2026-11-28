@@ -79,6 +79,8 @@ Object.assign(DE, {
   'Prize Claimed': 'Preis errungen',
   'Lost to Dust': 'Zu Staub zerfallen',
   'You Lost': 'Verloren',
+  'Save and return to the main menu': 'Speichern und zum Hauptmenü',
+  'Last Stand': 'Letztes Aufbäumen',
   'Heart Shattered': 'Herz zerbrochen',
   'The den is closing. No more plays.': 'Die Höhle schließt. Keine Spiele mehr.',
   'Not enough souls for another play.': 'Nicht genug Seelen für ein weiteres Spiel.',
@@ -315,7 +317,7 @@ Object.assign(DE, {
   'It waits in your inventory. Equip it at a bonfire.': 'Es wartet in deinem Inventar. Rüste es an einem Leuchtfeuer aus.',
   'Main menu': 'Hauptmenü',
   'The road goes on': 'Der Weg geht weiter',
-  'Ahead lies {0}. Its first bonfire is already burning for you.': 'Vor dir liegt {0}. Sein erstes Leuchtfeuer brennt bereits für dich.',
+  'Ahead lies {0}.': 'Vor dir liegt {0}.',
   'Boss Rush · fell to king {0} of {1}': 'Bossansturm · gefallen bei König {0} von {1}',
   'Try again': 'Nochmal versuchen',
   'The water is yours': 'Das Wasser ist dein',
@@ -487,7 +489,7 @@ function applyLangData() {
     thief: ['Dieb', 'Flinke Hände, grausame Klinge. Das Messer ist schwach, doch jeder sechste Treffer lässt den Feind um 15% seiner Lebenskraft bluten.', 'desc'],
     sorcerer: ['Zauberer', 'Gebrechlich, aber er trägt Feuer. Kleiner Feuerball nimmt einem Feind 35% seiner Lebenskraft und verbrennt ihn um weitere 10%.', 'desc'],
   });
-  set(HAZARDS, { wisp: ['Irrlichter', 'Ein <b class="r">Irrlicht</b> folgt deinem Herzen ein paar Sekunden lang. Lock es weg.', 'desc'], crush: ['Schließende Wände', 'Zwei Wände <b class="r">rücken</b> von den Seiten heran und ziehen sich wieder zurück.', 'desc'], sweep: ['Sense', 'Eine <b class="r">Sense</b> fegt durch die Arena. Achte auf den Warnbogen.', 'desc'] });
+  set(HAZARDS, { gates: ['Mauern', 'Reihen von <b class="r">Steinmauern</b> rasen durch die Arena. Schlüpf durch ihre Lücken. Solange sie vorbeiziehen, hält jeder andere Angriff still.', 'desc'], crush: ['Schließende Wände', 'Zwei Wände <b class="r">rücken</b> von den Seiten heran und ziehen sich wieder zurück.', 'desc'], sweep: ['Sense', 'Eine <b class="r">Sense</b> fegt durch die Arena. Achte auf den Warnbogen.', 'desc'] });
   set(DEBUFFS, { haste: ['Hast', 'Geschosse fliegen 20% schneller.', 'desc'], dark: ['Finsternis', 'Nur der Bereich um dein Herz ist beleuchtet.', 'desc'], narrow: ['Enge Lücken', 'Sichere Lücken in Lasern sind 20% kleiner.', 'desc'], quick: ['Kurze Lunte', 'Laser warnen dich 20% kürzer.', 'desc'] });
   set(TECHS, {
     wheel: ['Todesrad', 'Ein heiliges Rad dreht sich neben deinem Daumen. Es dreht sich nach <b>30 s</b>, erneut <b>40 s</b> später und ein letztes Mal <b>50 s</b> danach. Endet die dritte Drehung, wird <b class="r">der Feind auf der Stelle vernichtet</b>.', 'desc'],
