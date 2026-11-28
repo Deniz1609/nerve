@@ -107,15 +107,43 @@ const WEAPONS = {
   bindery: { name: 'Bindery Greatblade', cls: 'great', r: 5, sc: { str: 'C', int: 'B' }, req: { str: 20, int: 26 }, fx: 'poison', fxN: 3, look: 'glass', lore: 'Every law of Kenem is etched along its flat, in letters too small to read.' },
   // mythic: the Boss Rush prize
   abyss: { name: 'Abyss Sword', cls: 'straight', r: 6, sc: { str: 'A', dex: 'A' }, req: { str: 18, dex: 18 }, fx: 'dark', look: 'dark', mythic: true, lore: 'A blade forged in the dark under Kenem, from every king it has ever felled.' },
+  // boss weapons: traded for a king's soul at the Old Mother. Each has an ability of its own; their power follows the chapter.
+  kw1: { name: 'Oathstone Blade', cls: 'straight', r: 5, a: 0, sc: { str: 'B', dex: 'C' }, req: { str: 14, dex: 11 }, ab: 'ward', look: 'steel', boss: true, lore: 'The King Who Would Not Fall swore on this blade, and it still keeps him standing.' },
+  kw2: { name: 'Shut Gate Halberd', cls: 'spear', r: 5, a: 1, sc: { str: 'B', dex: 'C' }, req: { str: 16, dex: 12 }, ab: 'still', look: 'glass', boss: true, lore: 'Every gate of the Weir closed on its word.' },
+  kw3: { name: 'Last Orbit Estoc', cls: 'thrust', r: 5, a: 2, sc: { dex: 'A' }, req: { str: 10, dex: 20 }, ab: 'echo', look: 'frost', boss: true, lore: 'It strikes once in this minute and once in the borrowed one.' },
+  kw4: { name: 'Wick Queen\'s Reaper', cls: 'curved', r: 5, a: 3, sc: { dex: 'B', int: 'C' }, req: { dex: 15, int: 15 }, fx: 'fire', ab: 'kindle', look: 'ember', boss: true, lore: 'The queen behind the wick trimmed lives with it.' },
+  kw5: { name: 'Paid-in-Full Greataxe', cls: 'axe', r: 5, a: 4, sc: { str: 'A' }, req: { str: 24 }, ab: 'sunder', look: 'gold', boss: true, lore: 'It collects what is owed, and a little more from the weak.' },
+  kw6: { name: 'Wreckcaller Spear', cls: 'spear', r: 5, a: 5, sc: { dex: 'C', fai: 'B' }, req: { dex: 14, fai: 18 }, fx: 'bolt', ab: 'storm', look: 'glass', boss: true, lore: 'The king who called the wrecks called the storm with it first.' },
+  kw7: { name: 'Noon-Eater Greatsword', cls: 'great', r: 5, a: 6, sc: { str: 'B', fai: 'C' }, req: { str: 24, fai: 14 }, ab: 'tide', look: 'ember', boss: true, lore: 'It swallowed the noon. It grows hungrier with every blow.' },
+  kw8: { name: 'Applause Katana', cls: 'katana', r: 5, a: 7, sc: { dex: 'A' }, req: { dex: 24 }, fx: 'bleed', fxN: 4, ab: 'grief', look: 'blood', boss: true, lore: 'The crowd is silent now. The blade still waits for its cue.' },
+  kw9: { name: 'Arrears Hammer', cls: 'ghammer', r: 5, a: 8, sc: { str: 'S' }, req: { str: 32 }, ab: 'drink', look: 'dark', boss: true, lore: 'Every debt of the Tithe was struck off with it, and the debtor too.' },
+  kw10: { name: 'Errata Greatblade', cls: 'great', r: 5, a: 9, sc: { int: 'B', fai: 'B' }, req: { int: 20, fai: 20 }, fx: 'dark', ab: 'mirror', look: 'glass', boss: true, lore: 'What the abbey wrote out, it cuts out.' },
 };
-for (const id in WEAPONS) { const W = WEAPONS[id]; W.id = id; if (!W.base) W.base = Math.round(TIER_BASE[W.r] * Math.pow(WCLASS[W.cls].speed, .9)); }
+// what each boss weapon does on a hit (see game.js landHit)
+const WAB = {
+  ward: 'Every <b>4th hit</b> grants a ward that blocks one hit (up to 2).', still: 'Each hit makes the foe attack at <b>half speed</b> for 1.5 s.',
+  echo: '<b>30%</b> of hits strike a second time for 60% damage.', kindle: 'Each hit restores <b>15 FP</b>.',
+  sunder: '<b>+50% damage</b> while the foe is below 40% health.', storm: 'Every <b>3rd hit</b> stuns the foe for 1 s.',
+  tide: 'Each hit adds <b>6% damage</b> for the rest of the fight (up to +60%).', grief: 'After you are hit, your next hit deals <b>triple damage</b>.',
+  drink: 'Each hit heals you for <b>3%</b> of your HP.', mirror: 'Each hit burns away the shots <b>close to your soul</b>.',
+};
+for (const id in WEAPONS) { const W = WEAPONS[id]; W.id = id; if (!W.base) W.base = Math.round(TIER_BASE[W.boss ? clamp(1 + Math.ceil((W.a + 1) / 2.2), 2, 6) : W.r] * Math.pow(WCLASS[W.cls].speed, .9) * (W.boss ? 1.05 : 1)); }
 const START_WEAPON = 'shortsword';
 // shields: each one blocks a number of hits in every fight
 const SHIELDS = {
   knightshield: { name: 'Knight\'s Shield', r: 1, blocks: 1, lore: 'Oak and iron, scarred by a hundred blows. It still holds.' },
+  buckler: { name: 'Grey Buckler', r: 1, blocks: 1, ab: 'parry', lore: 'Small enough to be quick. A block with it gives back 20 FP.' },
+  boneshield: { name: 'Ossuary Shield', r: 2, blocks: 1, ab: 'mend', lore: 'Ribs bound in hide. A block with it mends 6% of your HP.' },
+  goldshield: { name: 'Gilded Kite Shield', r: 3, blocks: 2, lore: 'A herald\'s shield. The gold is thin, the oak below is not.' },
+  verdigris: { name: 'Verdigris Greatshield', r: 3, blocks: 3, slow: .12, lore: 'Green with age and very heavy: blocks three hits, but your weapon returns a little slower.' },
+  crimsonshield: { name: 'Crimson Tower Shield', r: 4, blocks: 3, ab: 'mend', lore: 'Painted with the blood of the siege. Every block mends 6% of your HP.' },
+  abyssshield: { name: 'Shield of the Shut Book', r: 5, blocks: 3, ab: 'ward', lore: 'It remembers every blow. Blocks three hits, and the first block of a fight returns as a new ward.' },
 };
 for (const id in SHIELDS) SHIELDS[id].id = id;
-function weaponAR(id, s) {
+// reinforcement at the smith: +5% damage per level (see shrine.js)
+const upMul = (lv) => 1 + .05 * (lv || 0);
+const upLv = (c, id) => (c && c.up && c.up[id] ? c.up[id].lv : 0);
+function weaponAR(id, s, lv = 0) {
   const W = WEAPONS[id] || WEAPONS[START_WEAPON];
   let k = 1;
   for (const st in W.sc) k += LETTER[W.sc[st]] * scaleF(s[st]);
@@ -123,7 +151,7 @@ function weaponAR(id, s) {
   const lacking = Object.keys(W.req || {}).filter((st) => s[st] < W.req[st]);
   let ar = W.base * k * (W.fx === 'bolt' ? 1.2 : 1);
   if (lacking.length) ar *= .55;
-  return { ar: Math.round(ar), lacking };
+  return { ar: Math.round(ar * upMul(lv)), lacking };
 }
 const scaleTxt = (sc) => Object.keys(sc).map((k) => `${STAT_INFO[k].short} ${sc[k]}`).join(' · ');
 const reqTxt = (req, s) => Object.keys(req || {}).map((k) => `<span class="${s && s[k] < req[k] ? 'lack' : ''}">${STAT_INFO[k].short} ${req[k]}</span>`).join(' ') || 'none';
@@ -170,16 +198,18 @@ function spellEffectTxt(id, s) {
 
 // ---------------------------------------------------------------- prices, merchants
 const PRICE_R = [0, 300, 900, 2500, 6000, 12000, 0];
-const itemPrice = (kind, id) => kind === 'weapon' ? Math.round(PRICE_R[WEAPONS[id].r] * 1.15 / 10) * 10 : PRICE_R[SPELLS[id].r];
+const itemPrice = (kind, id) => kind === 'weapon' ? Math.round(PRICE_R[WEAPONS[id].r] * 1.15 / 10) * 10 : kind === 'shield' ? Math.round(PRICE_R[SHIELDS[id].r] * .9 / 10) * 10 : kind === 'mat' ? 0 : PRICE_R[SPELLS[id].r];
 const vialPrice = (w) => 500 + w * 350;
 const maxRarAt = (w, j = 1) => j > 1 ? 5 : w <= 2 ? 2 : w <= 4 ? 3 : w <= 8 ? 4 : 5;
 // one merchant per chapter (the Salt Peddler, see lore.js), always in the middle of the road
+// the merchant at the bonfires: the further you have come, the better his wares
 function makeStock(w, j = 1) {
-  const top = maxRarAt(w, j), have = (k, id) => run.inv[k === 'weapon' ? 'weapons' : 'spells'].includes(id);
+  const top = maxRarAt(w, j), have = (k, id) => (run.inv[k === 'weapon' ? 'weapons' : k === 'shield' ? 'shields' : 'spells'] || []).includes(id);
   const rw = (r) => (r > top ? 0 : r === top ? 3 : r === top - 1 ? 4 : 1.5);
-  const pool = (L, k) => Object.values(L).filter((x) => !x.mythic && !x.start && rw(x.r) > 0 && !have(k, x.id));
+  const pool = (L, k) => Object.values(L).filter((x) => !x.mythic && !x.start && !x.boss && rw(x.r) > 0 && !have(k, x.id));
   const take = (list, n, k) => { const out = []; let src = list.slice(); for (let i = 0; i < n && src.length; i++) { const it = weighted(src, (x) => rw(x.r)); out.push({ kind: k, id: it.id, price: itemPrice(k, it.id), sold: false }); src = src.filter((x) => x !== it); } return out; };
-  const items = take(pool(SPELLS, 'spell'), 4, 'spell').concat(take(pool(WEAPONS, 'weapon'), 2, 'weapon'));
+  const items = take(pool(WEAPONS, 'weapon'), 2 + (w >= 4), 'weapon').concat(take(pool(SHIELDS, 'shield'), 1, 'shield'), take(pool(SPELLS, 'spell'), 3, 'spell'));
+  items.push({ kind: 'mat', id: 'shard', price: Math.round((500 + 220 * w) * (1 + .5 * (j - 1)) / 10) * 10, left: 2 + Math.floor(w / 3), sold: false });
   if (run.vialMax < VIAL_MAX) items.push({ kind: 'vial', id: 'vial', price: vialPrice(w), sold: false });
   return items;
 }
@@ -204,10 +234,10 @@ function bossDamage(w, k, j = 1, secret = false) {
 
 // ---------------------------------------------------------------- the character's derived numbers
 function charStats(c) {
-  const s = c.stats, W = WEAPONS[c.eq.weapon] || WEAPONS[START_WEAPON], A = weaponAR(W.id, s);
+  const s = c.stats, W = WEAPONS[c.eq.weapon] || WEAPONS[START_WEAPON], A = weaponAR(W.id, s, upLv(c, W.id));
   const sh = c.eq.shield && SHIELDS[c.eq.shield];
   return { level: charLevel(s), maxHP: hpFor(s.vig), maxFP: fpFor(s.mnd), slots: slotsFor(s.mnd), ar: A.ar, lacking: A.lacking,
-    wInt: WCLASS[W.cls].speed * endInterval(s.end), iframes: endIframes(s.end), weapon: W, shield: sh || null, blocks: sh ? sh.blocks : 0 };
+    wInt: WCLASS[W.cls].speed * endInterval(s.end) * (sh && sh.slow ? 1 + sh.slow : 1), iframes: endIframes(s.end), weapon: W, shield: sh || null, blocks: sh ? sh.blocks : 0 };
 }
 // the three classes a new character can begin as
 const CLASSES = {

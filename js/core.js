@@ -121,16 +121,23 @@ const Snd = (() => {
   let area = -1, king = -1, rage = 0;
   // ---- the soundtrack: every region has a road theme, a battle theme and a king theme (music/NN-x|c|k.m4a).
   // Two players crossfade. iPhones ignore audio.volume, so there the players run through Web Audio gains.
-  const PHASE2 = [65, 63, 79, 65, 69, 81, 71, 58, 83, 77]; // where each king theme's second phase begins (s)
-  const LEVEL = { map: .62, play: .62, pause: .22, fire: .42, menu: .55, casino: .5, boss: .78, king: .85 };
+  // road themes, battle themes and the kings' two-phase themes (music/*.m4a); a king's second phase is its own loop
+  const MUS = { x: ['x-whispers', 'x-eclipsed', 'x-nightfall', 'x-lament1', 'x-citadel', 'x-lament2', 'x-theme2', 'x-lament3', 'x-theme3', 'x-whispers'],
+    c: ['c-battle1', 'c-battle1', 'c-battle2', 'c-battle2', 'c-dreadmarch', 'c-dreadmarch', 'c-battle3', 'c-battle3', 'c-shadowforge', 'c-shadowforge'],
+    k: [8, 3, 2, 7, 4, 6, 5, 7, 4, 1] };
+  const LEVEL = { map: .6, play: .6, pause: .22, fire: .5, menu: .6, dead: .5, casino: .5, boss: .72, king: .8 };
   const players = []; let direct = null, cur = null;
   const RN = (i) => String(i + 1).padStart(2, '0');
   function trackSrc() {
     const a = area >= 0 ? area : 0;
     if (mode === 'pause' && cur && cur.src) return cur.src; // a paused fight keeps its own music, only quieter
-    if (mode === 'king') return `music/${RN(king >= 0 && king < 10 ? king : a)}-k.m4a`;
-    if (mode === 'boss') return `music/${RN(a)}-c.m4a`;
-    return `music/${RN(a)}-x.m4a`;
+    if (mode === 'menu') return 'music/menu.m4a';
+    if (mode === 'fire') return 'music/fire.m4a';
+    if (mode === 'dead') return 'music/x-lament1.m4a';
+    const i = Math.min(a, 9);
+    if (mode === 'king') return `music/k${MUS.k[king >= 0 && king < 10 ? king : (king === 14 ? 9 - (a % 3) : i)]}${rage > .5 ? 'b' : 'a'}.m4a`;
+    if (mode === 'boss') return `music/${MUS.c[i]}.m4a`;
+    return `music/${MUS.x[i]}.m4a`;
   }
   function player() {
     const a = new Audio(); a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', ''); a.crossOrigin = 'anonymous';
@@ -149,8 +156,23 @@ const Snd = (() => {
     p.fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (sec * 1000)); p.a.volume = clamp(from + (v - from) * k, 0, 1); if (k >= 1) { clearInterval(p.fadeT); if (v === 0 && p !== cur) p.a.pause(); } }, 40);
   }
   function stopLater(p, sec) { setTimeout(() => { if (p !== cur && p.vol === 0) p.a.pause(); }, sec * 1000 + 80); }
+  // ---- recorded sounds (sfx/*.m4a), decoded once; the synthesised sounds stay as the fallback
+  const SFX_NAMES = ['souls', 'item', 'click', 'open', 'error', 'died', 'felled', 'levelup', 'hit-slash', 'hit-slash2', 'hit-armor', 'hit-crush', 'hit-crush2', 'blood', 'arrow', 'bowshot',
+    'flask', 'block', 'hurt1', 'hurt2', 'hurt3', 'pdie', 'parry', 'fire-cast', 'fire-boom', 'dark-cast', 'heal', 'kindle', 'chest', 'fog', 'door', 'roar', 'dragon'];
+  const SAMPLES = {}, lastPlay = {}; let samplesAsked = false;
+  function loadSamples() {
+    if (samplesAsked || !ac) return; samplesAsked = true;
+    for (const n of SFX_NAMES) fetch(`sfx/${n}.m4a`).then((r) => r.arrayBuffer()).then((b) => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then((buf) => { SAMPLES[n] = buf; }).catch(() => {});
+  }
+  function sample(n, vol = .7, rate = 1, gap = 0, delay = 0) {
+    const b = SAMPLES[n]; if (!b || !ok(sfx)) return false;
+    const now = ac.currentTime; if (gap && lastPlay[n] && now - lastPlay[n] < gap) return true; lastPlay[n] = now;
+    const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; const g = ac.createGain(); g.gain.value = vol;
+    s.connect(g); g.connect(sfx); s.start(now + delay); return true;
+  }
   function sync() {
     if (!ac) return;
+    loadSamples();
     if (!players.length) { player(); player(); }
     const want = settings.music ? trackSrc() : '', vol = settings.music ? (LEVEL[mode] || .6) : 0;
     if (cur && cur.src === want) { fade(cur, vol, mode === 'pause' ? .25 : .6); if (cur.a.paused && want) cur.a.play().catch(() => {}); hot(); return; }
@@ -162,11 +184,7 @@ const Snd = (() => {
     cur = p; p.a.play().catch(() => {}); fade(p, vol, 1.1); hot();
   }
   // a king below half health: jump to the second phase of the theme
-  function hot() {
-    if (!cur || mode !== 'king' || rage <= .5 || cur.min) return;
-    const i = king >= 0 && king < 10 ? king : Math.max(0, area), at = PHASE2[i] || 0;
-    cur.min = at; if (cur.a.currentTime < at - .6) { try { cur.a.currentTime = at; } catch (e) { /* ignore */ } }
-  }
+  function hot() { /* the second phase is a track of its own now (see trackSrc) */ }
   // the first touch unlocks both players (iOS only lets a touch start audio)
   function unlock() { for (const p of players) if (!p.unlocked) { p.unlocked = true; if (p !== cur) { p.a.src = p.a.src || trackSrc(); const pr = p.a.play(); if (pr && pr.then) pr.then(() => { if (p !== cur) p.a.pause(); }).catch(() => {}); } } }
   return {
@@ -174,15 +192,23 @@ const Snd = (() => {
     setMusic(m) { mode = m; sync(); },
     setArea(i) { area = i; },
     setKing(i) { king = i; },
-    setRage(r) { rage = r; hot(); },
+    setRage(r) { const was = rage > .5; rage = r; if ((rage > .5) !== was && mode === 'king') sync(); },
+    sample, fx(n, vol, rate) { return sample(n, vol, rate); },
+    hitBy(k) { // the weapon decides how a hit sounds
+      const m = { dagger: ['hit-slash', 1.15], straight: ['hit-slash', 1], curved: ['hit-slash2', 1.05], katana: ['hit-slash2', 1.1], thrust: ['hit-slash', 1.2], spear: ['hit-slash2', .95],
+        axe: ['hit-armor', .95], great: ['hit-armor', .82], hammer: ['hit-crush', 1], ghammer: ['hit-crush2', .85], 'spell:pyro': ['fire-boom', 1], 'spell:sorc': ['dark-cast', 1.35],
+        'spell:mir': ['hit-armor', 1.4], 'spell:hex': ['dark-cast', .85], arrow: ['fire-boom', .9] }[k];
+      if (m && sample(m[0], .75, m[1] * (1 + (Math.random() - .5) * .06))) { thud(95, .3, .22); return; }
+      thud(95, .38, .45); noise({ f: 1200, f2: 300, dur: .18, vol: .22, q: .8 });
+    },
     suspend() { for (const p of players) p.a.pause(); if (ac && ac.state === 'running') ac.suspend().catch(() => {}); },
-    click() { noise({ f: 2400, dur: .03, vol: .08, q: 3 }); tone({ f: 700, type: 'sine', dur: .05, vol: .05 }); },
-    select() { noise({ f: 1800, dur: .03, vol: .07, q: 3 }); bell(880, .35, .05, .02); },
-    buy() { [0, 1, 2].forEach((i) => bell([784, 988, 1175][i], .6, .06, i * .07)); noise({ f: 5000, dur: .12, vol: .05, ft: 'highpass', delay: .02 }); },
+    click() { if (sample('click', .4, 1, .04)) return; noise({ f: 2400, dur: .03, vol: .08, q: 3 }); tone({ f: 700, type: 'sine', dur: .05, vol: .05 }); },
+    select() { if (sample('click', .45, 1.08, .04)) return; noise({ f: 1800, dur: .03, vol: .07, q: 3 }); bell(880, .35, .05, .02); },
+    buy() { if (sample('item', .75)) return; [0, 1, 2].forEach((i) => bell([784, 988, 1175][i], .6, .06, i * .07)); noise({ f: 5000, dur: .12, vol: .05, ft: 'highpass', delay: .02 }); },
     coin(i = 0) { bell(1568 + i * 60, .45, .05); },
     graze(n = 0) { whoosh(2200 + Math.min(n, 20) * 90, 5200, .09, .07); },
-    hit() { thud(150, .45, .45); noise({ f: 3000, f2: 800, dur: .25, vol: .18, q: .6 }); tone({ f: 330, f2: 220, type: 'sine', dur: .5, vol: .08, delay: .05 }); },
-    block() { bell(660, .5, .09); whoosh(1500, 5000, .2, .1); },
+    hit() { if (sample(pick(['hurt1', 'hurt2', 'hurt3']), .8)) { thud(150, .35, .3); return; } thud(150, .45, .45); noise({ f: 3000, f2: 800, dur: .25, vol: .18, q: .6 }); tone({ f: 330, f2: 220, type: 'sine', dur: .5, vol: .08, delay: .05 }); },
+    block() { if (sample('block', .85)) return; bell(660, .5, .09); whoosh(1500, 5000, .2, .1); },
     charge(d) { noise({ f: 300, f2: 2600, dur: d, vol: .05, q: 2 }); tone({ f: 110, f2: 220, type: 'sine', dur: d, vol: .05, a: d * .6 }); },
     zap() { noise({ f: 4000, f2: 600, dur: .35, vol: .22, q: .5 }); thud(90, .3, .25); for (let i = 0; i < 4; i++) noise({ f: 6000, dur: .02, vol: .12, ft: 'highpass', delay: i * .05 }); },
     spawn() { whoosh(900, 1800, .08, .05); },
@@ -190,15 +216,15 @@ const Snd = (() => {
     go() { bell(392, 1.2, .08); bell(587, 1.2, .06, .02); thud(80, .4, .25); },
     clear() { [523, 659, 784, 1047].forEach((f, i) => bell(f, .8, .05, i * .09)); },
     pack() { whoosh(600, 4000, .35, .14); [392, 523, 659].forEach((f, i) => bell(f, .7, .05, .1 + i * .06)); },
-    die() { thud(110, 1.4, .5); noise({ f: 900, f2: 60, dur: 1.4, vol: .3, ft: 'lowpass' }); [392, 330, 262].forEach((f, i) => tone({ f, type: 'sine', dur: .9, vol: .07, delay: .3 + i * .3 })); },
+    die() { if (sample('pdie', .9)) { sample('died', .85, 1, 0, .55); return; } thud(110, 1.4, .5); noise({ f: 900, f2: 60, dur: 1.4, vol: .3, ft: 'lowpass' }); [392, 330, 262].forEach((f, i) => tone({ f, type: 'sine', dur: .9, vol: .07, delay: .3 + i * .3 })); },
     revive() { [392, 523, 659, 784, 1047].forEach((f, i) => bell(f, 1, .06, i * .08)); },
     heal() { bell(523, .9, .07); bell(784, .9, .05, .1); },
-    deny() { thud(140, .18, .15); },
+    deny() { if (sample('error', .5, 1, .1)) return; thud(140, .18, .15); },
     tick() { noise({ f: 3200, dur: .025, vol: .07, q: 4 }); },
     sword() { whoosh(900, 7000, .2, .2); bell(2093, .5, .045, .08); },
     swordSpawn() { bell(1319, .9, .045); bell(1976, .9, .03, .07); },
     bossHurt() { thud(95, .38, .45); noise({ f: 1200, f2: 300, dur: .18, vol: .22, q: .8 }); },
-    bossDie() { thud(60, 1.6, .55); noise({ f: 1500, f2: 80, dur: 1.6, vol: .3 }); [784, 988, 1175, 1568].forEach((f, i) => bell(f, 1.2, .05, .7 + i * .1)); },
+    bossDie() { if (sample('felled', .8)) { sample('blood', .8); thud(60, 1.4, .4); return; } thud(60, 1.6, .55); noise({ f: 1500, f2: 80, dur: 1.6, vol: .3 }); [784, 988, 1175, 1568].forEach((f, i) => bell(f, 1.2, .05, .7 + i * .1)); },
     rumble(d) { noise({ f: 90, f2: 200, dur: d, vol: .4, ft: 'lowpass', q: 2 }); tone({ f: 45, f2: 70, type: 'sine', dur: d, vol: .25, a: d * .5 }); },
     evaporate() { whoosh(300, 9000, 1.6, .25); [1047, 1319, 1568, 2093].forEach((f, i) => bell(f, 2, .05, .2 + i * .15)); thud(55, 1.2, .5); },
     squish() { noise({ f: 1600, f2: 250, dur: .14, vol: .22, q: 3 }); thud(200, .1, .12); },
@@ -231,12 +257,12 @@ const Snd = (() => {
     fireball() { noise({ f: 700, f2: 250, dur: .35, vol: .16, ft: 'lowpass' }); whoosh(500, 1800, .25, .08); },
     gargoyle() { thud(70, .5, .25); noise({ f: 300, f2: 120, dur: .5, vol: .15, ft: 'lowpass' }); },
     arrows() { for (let i = 0; i < 4; i++) whoosh(3000, 900, .12, .05, i * .03); },
-    kindle() { noise({ f: 300, f2: 2400, dur: 1.2, vol: .2, q: .8 }); thud(60, 1, .3); [262, 330, 392].forEach((f, i) => bell(f, 1.8, .04, .3 + i * .12)); },
+    kindle() { if (sample('kindle', .9)) return; noise({ f: 300, f2: 2400, dur: 1.2, vol: .2, q: .8 }); thud(60, 1, .3); [262, 330, 392].forEach((f, i) => bell(f, 1.8, .04, .3 + i * .12)); },
     rest() { noise({ f: 600, f2: 200, dur: 1.4, vol: .14, ft: 'lowpass' }); [392, 494, 587, 784].forEach((f, i) => bell(f, 1.4, .045, .2 + i * .18)); },
-    levelup() { [262, 392, 523, 659, 784].forEach((f, i) => bell(f, 1.2, .05, i * .07)); thud(70, .6, .25); },
-    souls(n = 0) { bell(880 + (n % 6) * 70, .5, .035); whoosh(4000, 1500, .2, .04); },
-    vial() { noise({ f: 1200, f2: 400, dur: .35, vol: .1, q: 2 }); bell(523, .9, .06, .15); bell(784, .9, .045, .25); },
-    cast(sch) { if (sch === 'pyro') { noise({ f: 900, f2: 200, dur: .6, vol: .22, ft: 'lowpass' }); whoosh(400, 2000, .4, .12); } else if (sch === 'mir') { [784, 988, 1319].forEach((f, i) => bell(f, 1, .05, i * .05)); } else if (sch === 'hex') { thud(55, .8, .35); whoosh(2000, 200, .6, .14); } else { whoosh(600, 6000, .3, .14); bell(1568, .8, .05, .05); } },
+    levelup() { if (sample('levelup', .8)) return; [262, 392, 523, 659, 784].forEach((f, i) => bell(f, 1.2, .05, i * .07)); thud(70, .6, .25); },
+    souls(n = 0) { if (sample('souls', .32, 1 + (n % 6) * .025, .08)) return; bell(880 + (n % 6) * 70, .5, .035); whoosh(4000, 1500, .2, .04); },
+    vial() { if (sample('flask', .85)) return; noise({ f: 1200, f2: 400, dur: .35, vol: .1, q: 2 }); bell(523, .9, .06, .15); bell(784, .9, .045, .25); },
+    cast(sch) { if (sample({ pyro: 'fire-cast', mir: 'heal', hex: 'dark-cast', sorc: 'dark-cast' }[sch], .7, sch === 'sorc' ? 1.3 : 1)) return; if (sch === 'pyro') { noise({ f: 900, f2: 200, dur: .6, vol: .22, ft: 'lowpass' }); whoosh(400, 2000, .4, .12); } else if (sch === 'mir') { [784, 988, 1319].forEach((f, i) => bell(f, 1, .05, i * .05)); } else if (sch === 'hex') { thud(55, .8, .35); whoosh(2000, 200, .6, .14); } else { whoosh(600, 6000, .3, .14); bell(1568, .8, .05, .05); } },
     dark() { thud(45, 2.2, .45); noise({ f: 200, f2: 60, dur: 2.2, vol: .25, ft: 'lowpass' }); [220, 208, 196].forEach((f, i) => tone({ f, type: 'sine', dur: 1.6, vol: .06, delay: .4 + i * .45 })); },
   };
 })();
@@ -353,7 +379,9 @@ const AREA_BOSS_NAMES = [
 ];
 // the start bonfire sits at the foot of the road; then three foes, the chapter's merchant in the middle,
 // the commander, a bonfire before the king, and the king
-const STOP_KINDS = ['L1', 'L2', 'L3', 'M', 'L4', 'B', 'L5'];
+const STOP_KINDS = ['L1', 'L2', 'L3', 'M', 'L4', 'B', 'L5']; // M: once the merchant, now a champion (the merchant waits at the bonfires)
+const CHAMPION_NAMES = ['Gristle Abbot', 'Sluice Warden', 'Gnomon Wraith', 'Censer Widow', 'Ledger Brute', 'Lamp-Drowned Stag', 'Cinder Penitent', 'Gilt Mummer', 'Tithe Collector', 'Palimpsest Hound'];
+const PHASE2_KINGS = [2, 4, 6, 8, 9]; // these kings rise again at half health
 // ten regions, each painted with its own road. main: the road from the bottom up (0..1 of the painting),
 // stops: where the seven stops sit on it, sides: the two side paths to prize games, the den or a secret door
 const WORLDS = [
@@ -415,6 +443,9 @@ for (const id in BOSSES) Object.assign(BOSSES[id], { unique: true, secret: true,
       return id;
     });
     W.final = W.bosses[4];
+    W.champ = `a${a + 1}_m`;
+    BOSSES[W.champ] = { name: CHAMPION_NAMES[a], img: `b/${String(a + 1).padStart(2, '0')}-m`, pool: ['lasers', 'gargoyles', ...take(EASY, 2), ...take(MID, 2), ...take(HARD, late)], unique: false, area: a, king: null, champ: true };
+    if (PHASE2_KINGS.includes(a)) BOSSES[W.final].phase2 = true;
     BOSSES[W.secret].img = `b/${String(a + 1).padStart(2, '0')}-s`; // the region's horror, painted with the region's foes
   });
 })();
@@ -455,14 +486,16 @@ const DEBUFFS = {
   quick: { name: 'Quick Fuse', desc: 'Lasers give you 20% less warning.' },
 };
 const SKINS = {
-  classic: { name: 'Classic', col: '#ff4060', r: 1 },
-  gold: { name: 'Gold', col: '#ffc23d', r: 3 },
-  ghost: { name: 'Ghost', col: '#e8f4ff', r: 2 },
-  frost: { name: 'Frost', col: '#bfe8ff', r: 4 },
-  ember: { name: 'Ember', col: '#ff7a2a', r: 1 },
-  mint: { name: 'Mint', col: '#47f0bd', r: 1 },
-  prism: { name: 'Prism', col: '#ff4060', r: 5 },
-  void: { name: 'Void', col: '#2a1440', secret: true, r: 5 },
+  classic: { name: 'Ember Soul', col: '#ff7a2a', r: 1, soul: 'ember' },
+  gold: { name: 'Gilded Soul', col: '#ffc23d', r: 3, soul: 'gilded' },
+  ghost: { name: 'Pale Soul', col: '#e8f4ff', r: 2, soul: 'pale' },
+  frost: { name: 'Rime Soul', col: '#bfe8ff', r: 4, soul: 'pale' },
+  ember: { name: 'Cinder Soul', col: '#ff7a2a', r: 1, soul: 'gilded' },
+  mint: { name: 'Tide Soul', col: '#47f0bd', r: 1, soul: 'tide' },
+  prism: { name: 'Dusk Soul', col: '#b07aff', r: 5, soul: 'void' },
+  void: { name: 'Void Soul', col: '#a05aff', secret: true, r: 5, soul: 'void' },
+  thorn: { name: 'Thornbound Soul', col: '#d04050', secret: true, mighty: true, r: 5, soul: 'thorn' },
+  mighty: { name: 'Soul of the Mighty', col: '#e02a3a', secret: true, mighty: true, r: 6, soul: 'crimson' },
 };
 // hit effects: what bursts out of the boss when a sword lands (stored under the old 'trails' key)
 const TRAILS = {

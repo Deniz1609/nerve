@@ -735,3 +735,84 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
   background:radial-gradient(circle at 40% 35%,rgba(40,32,24,.92),rgba(8,6,5,.92));border:1px solid rgba(200,160,90,.55);border-radius:50%;color:#e8d6ae;box-shadow:0 2px 8px #000,inset 0 1px 0 rgba(255,230,180,.15)}
 .map-cog svg{width:20px;height:20px}
 .map-cog:active{transform:scale(.94)}
+
+/* =================== v14: the shrine, souls, the arena backdrop ==================== */
+#hPause{display:none!important}
+#arenabg{position:absolute;inset:-3%;z-index:1;opacity:0;transition:opacity .7s;pointer-events:none;background:#000 50% 30%/auto 175% no-repeat;filter:brightness(.4) saturate(.72) blur(1.6px)}
+#arenabg.on{opacity:1}
+#arenabg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 30%,transparent 30%,rgba(0,0,0,.55) 75%,#000 100%),linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.8) 100%)}
+#arenabg.grand{filter:brightness(.55) saturate(.95) blur(1px);background-size:auto 215%}
+#arenabg.grand::before{content:"";position:absolute;inset:-20% -10% 30%;background:repeating-linear-gradient(100deg,transparent 0 7%,rgba(255,210,140,.16) 8% 10%,transparent 11% 19%);mix-blend-mode:screen;transform-origin:50% 0;animation:godrays 9s ease-in-out infinite alternate;filter:blur(6px)}
+#arenabg.trial{filter:brightness(.3) saturate(.5) blur(2.5px)}
+@keyframes godrays{from{opacity:.55;transform:rotate(-3deg) scaleX(1)}to{opacity:1;transform:rotate(3deg) scaleX(1.08)}}
+/* the title */
+.ds-logo-img{display:block;width:min(86vw,430px);height:auto;margin:0 auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.9)) drop-shadow(0 0 26px rgba(255,170,80,.18));animation:logoIn 1.6s ease-out both}
+@keyframes logoIn{from{opacity:0;transform:scale(1.04);filter:blur(4px) drop-shadow(0 0 0 #000)}to{opacity:1;transform:none}}
+/* npc sprites: 4 x 2 frames */
+.npc-spr{display:block;background:0 0/400% 200% no-repeat;aspect-ratio:var(--fw)/var(--fh);animation:npcA var(--dur,2s) steps(1) infinite}
+.npc-spr.keeper{background-image:url(art/npc2/keeper.webp)} .npc-spr.smith{background-image:url(art/npc2/smith.webp)}
+.npc-spr.merchant{background-image:url(art/npc2/merchant.webp)} .npc-spr.crone{background-image:url(art/npc2/crone.webp)}
+@keyframes npcA{0%{background-position:0 0}12.5%{background-position:33.333% 0}25%{background-position:66.667% 0}37.5%{background-position:100% 0}50%{background-position:0 100%}62.5%{background-position:33.333% 100%}75%{background-position:66.667% 100%}87.5%,100%{background-position:100% 100%}}
+.shrine{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:end;height:clamp(118px,19vh,168px);margin:0 -4px 10px}
+.npc{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;padding:0;background:none;border:0;color:inherit;cursor:pointer;position:relative}
+.npc .npc-spr{height:calc(100% - 24px);max-width:112%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.8)) drop-shadow(0 0 1px rgba(0,0,0,.9));transition:transform .15s}
+.npc:active .npc-spr{transform:scale(.96)}
+.npc::before{content:"";position:absolute;left:8%;right:8%;bottom:22px;height:12px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.7),transparent 70%)}
+.npc b{position:relative;margin-top:4px;font:600 9.5px var(--serif);letter-spacing:.14em;text-transform:uppercase;color:#eadbb8;white-space:nowrap;padding:3px 7px;background:linear-gradient(180deg,rgba(30,22,16,.92),rgba(8,6,5,.92));border:1px solid rgba(200,160,90,.4)}
+.fire-panel.npc-view{gap:10px}
+.npc-head{display:flex;gap:12px;align-items:flex-end;padding-bottom:10px;border-bottom:1px solid rgba(200,160,90,.25)}
+.npc-head .npc-spr{height:118px;flex-shrink:0;filter:drop-shadow(0 4px 8px rgba(0,0,0,.8))}
+.npc-txt{min-width:0;flex:1;padding-bottom:2px}
+.npc-txt small{font:600 9px var(--serif);letter-spacing:.22em;color:var(--gold)}
+.npc-txt h2{font-size:19px;margin:2px 0 6px;text-align:left}
+.npc-say{font:italic 15px/1.4 var(--body);color:#d8cbb0;min-height:2.8em;margin:0}
+.mighty-note{border:1px solid rgba(200,40,40,.4);padding:10px 12px;background:rgba(60,10,8,.35)}
+.fp-sub{display:flex;justify-content:flex-end}
+/* the smith */
+.sm-mats{display:flex;gap:10px}
+.sm-mats>span{flex:1;display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(0,0,0,.4);border:1px solid var(--line)}
+.sm-mats b{font:700 17px var(--serif);color:#f0e4c8} .sm-mats small{font:500 12px var(--body);color:var(--dim);line-height:1.1}
+.sm-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.sm-list::-webkit-scrollbar{display:none}
+.sm-w{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 9px 5px 5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:inherit;text-align:left;max-width:190px}
+.sm-w.on{border-color:var(--rc);box-shadow:inset 0 0 0 1px var(--rc),0 0 12px rgba(217,171,76,.18)}
+.sm-w span{display:flex;flex-direction:column;min-width:0} .sm-w b{font:600 12px var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sm-w small{font:500 11px var(--body);color:var(--dim)}
+.sm-card{display:flex;flex-direction:column;gap:8px;padding:12px;background:linear-gradient(180deg,rgba(26,20,15,.95),rgba(10,8,6,.95));border:1px solid rgba(200,160,90,.35)}
+.sm-top{display:flex;gap:12px;align-items:center} .sm-top b{font:600 16px var(--serif)} .sm-top em{font-style:normal;color:var(--gold)} .sm-top small{display:block;font:500 13px var(--body);color:var(--dim)}
+.sm-row{display:flex;align-items:center;gap:10px;font:500 14px var(--body)} .sm-row span{flex:1;color:var(--dim)} .sm-row b{display:inline-flex;align-items:center;gap:4px} .sm-row .up{font-style:normal;color:#9fe08a}
+.sm-row .r,.sm-card b.r{color:#e0584a}
+.sm-card .btn .it-art.mat,.sm-row .it-art.mat{display:inline-grid;vertical-align:middle;margin:-4px 0}
+/* materials and boss souls */
+.it-art.mat{display:grid;place-items:center;flex-shrink:0} .it-art.mat svg{width:92%;height:92%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}
+.it-art.bsoul{display:grid;place-items:center;flex-shrink:0}
+.it-art.bsoul i{width:70%;height:70%;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 60%,#fff 0 12%,#ffe2b0 22%,#ff9a40 42%,rgba(200,60,20,.5) 62%,transparent 72%);box-shadow:0 0 18px rgba(255,140,60,.6);animation:bsoul 2.2s ease-in-out infinite}
+@keyframes bsoul{50%{transform:scale(1.08) translateY(-2px);box-shadow:0 0 26px rgba(255,160,80,.85)}}
+.it-art.soul{position:relative;display:block} .it-art.soul i{position:absolute;inset:6% 26%;background:0 0/400% 100% no-repeat;image-rendering:auto}
+/* the old mother */
+.cr-list{display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.cr-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:rgba(0,0,0,.45);border:1px solid rgba(217,171,76,.3)}
+.cr-row>span{flex:1;min-width:0;display:flex;flex-direction:column} .cr-row b{font:600 13px var(--serif)} .cr-row small{font:500 12px var(--body);color:var(--dim)}
+.cr-acts{display:flex;gap:6px} .btn.sm{min-height:34px;padding:0 12px;font-size:11px;min-width:0}
+/* spoils on the victory screen */
+.note.spoil{display:flex;align-items:center;gap:10px;text-align:left}
+.note.spoil span{display:flex;flex-direction:column;min-width:0} .note.spoil small{font:600 9px var(--serif);letter-spacing:.2em;color:var(--gold)} .note.spoil b{font:600 14px var(--serif)} .note.spoil i{font:italic 12px var(--body);color:var(--dim)}
+/* the prize reveal names its rarity */
+.rv-rar{font:600 12px var(--serif);letter-spacing:.32em;text-transform:uppercase;color:var(--rc);text-align:center;text-shadow:0 0 12px var(--rc);margin-bottom:2px}
+/* the bonfire is lit */
+.kindle2{position:absolute;inset:0;z-index:60;display:grid;place-items:center;pointer-events:auto;animation:kdBg 2.5s ease-in-out both}
+.kindle2 .kd-band{position:absolute;left:0;right:0;top:50%;height:96px;margin-top:-48px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.82) 18%,rgba(0,0,0,.82) 82%,transparent);animation:kdBand 2.5s ease-in-out both}
+.kindle2 .kd-txt{position:relative;font:400 clamp(24px,7.6vw,36px)/1 var(--roman,var(--serif));letter-spacing:.16em;text-transform:uppercase;color:#f3d48a;white-space:nowrap;text-shadow:0 0 18px rgba(255,170,60,.65),0 0 40px rgba(255,120,30,.35);animation:kdTxt 2.5s ease-out both}
+@keyframes kdBg{0%,100%{background:rgba(0,0,0,0)}20%,80%{background:rgba(0,0,0,.25)}}
+@keyframes kdBand{0%{opacity:0;transform:scaleY(.6)}18%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@keyframes kdTxt{0%{opacity:0;letter-spacing:.42em;filter:blur(6px)}30%{opacity:1;letter-spacing:.18em;filter:blur(0)}78%{opacity:1}100%{opacity:0;letter-spacing:.16em}}
+/* the path of the mighty */
+.mighty-scr{gap:12px}
+.mt-rules{font:500 15px/1.45 var(--body);color:#d8cbb0;text-align:center;margin:0}
+.mt-rws{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mt-rw{display:flex;align-items:center;gap:8px;padding:8px;background:rgba(0,0,0,.45);border:1px solid var(--line);opacity:.65}
+.mt-rw.got{opacity:1;border-color:rgba(217,171,76,.6)} .mt-rw span{display:flex;flex-direction:column;min-width:0} .mt-rw b{font:600 12px var(--serif)} .mt-rw small{font:500 11px var(--body);color:var(--dim)}
+.sec-h.small span{font-size:13px} .sec-h.small small{margin-left:8px;color:var(--dim);font:italic 12px var(--body)}
+.lb{display:flex;flex-direction:column;gap:3px;max-height:34vh;overflow-y:auto}
+.lb-row{display:grid;grid-template-columns:24px 1fr auto auto auto;gap:10px;align-items:center;padding:6px 10px;background:rgba(0,0,0,.4);border:1px solid rgba(200,160,90,.18);font:500 13px var(--body)}
+.lb-row.me{border-color:var(--gold)} .lb-n{font:700 14px var(--serif);color:var(--gold)} .lb-t{color:var(--dim)} .lb-d{display:inline-flex;gap:3px;align-items:center;color:var(--dim)} .lb-d svg{width:12px;height:12px}
+.cr-row{flex-wrap:wrap} .cr-row b{text-transform:none;letter-spacing:.02em;font-size:14px;line-height:1.2} .cr-acts{width:100%;justify-content:flex-end}

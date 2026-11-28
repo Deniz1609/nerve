@@ -309,7 +309,7 @@ function bossPortrait(canvas, id, size = 66) {
 
 // ---------- the prize of a trial: a black diamond (its colour shows only once it is won) ----------
 function drawPrize(c, x, y, s, rar, t) {
-  const im = artImg('ui/diamond'), f = Math.floor((t || 0) * 9) % 16;
+  const im = artImg('ui/diamond'), f = spinFrame();
   c.save(); c.translate(x, y + Math.sin((t || 0) * 2.4) * s * .06);
   const g = c.createRadialGradient(0, 0, s * .2, 0, 0, s * 1.7); g.addColorStop(0, 'rgba(150,170,220,.22)'); g.addColorStop(1, 'rgba(150,170,220,0)');
   c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * 1.7, 0, TAU); c.fill();
@@ -319,25 +319,26 @@ function drawPrize(c, x, y, s, rar, t) {
 }
 // a die of old bone, drawn in three dimensions (the gambler's den on the map)
 function drawDie(c, x, y, s, t) {
-  const h = s * .58, w = s * .86, b = Math.sin(t * 2) * s * .04;
+  // a bone die turning slowly in three dimensions (same pace as the crown and the diamonds)
+  const a = performance.now() / SPIN_MS * TAU, tilt = .5, b = Math.sin((t || 0) * 2) * s * .04, h = s * .62;
   c.save(); c.translate(x, y + b); c.lineJoin = 'round';
-  c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(0, h * 1.25, w * 1.05, h * .38, 0, 0, TAU); c.fill();
-  const faces = [
-    { o: [-w, -h * .55], u: [w, -h * .6], v: [w, h * .55], g: ['#f2e8cc', '#c8b286'], pips: [[.5, .5, '#7a1010']] },
-    { o: [-w, -h * .55], u: [w, h * .55], v: [0, h * 1.15], g: ['#a88a5a', '#6a5232'], pips: [[.3, .3], [.7, .7]] },
-    { o: [0, 0], u: [w, -h * .55], v: [0, h * 1.15], g: ['#d2bc8e', '#94784a'], pips: [[.25, .25], [.5, .5], [.75, .75]] },
-  ];
-  for (const F of faces) {
-    const [ox, oy] = F.o, [ux, uy] = F.u, [vx, vy] = F.v;
-    const gr = c.createLinearGradient(ox, oy, ox + ux + vx, oy + uy + vy); gr.addColorStop(0, F.g[0]); gr.addColorStop(1, F.g[1]);
-    c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + ux, oy + uy); c.lineTo(ox + ux + vx, oy + uy + vy); c.lineTo(ox + vx, oy + vy); c.closePath();
-    c.fillStyle = gr; c.fill(); c.strokeStyle = '#2a1e12'; c.lineWidth = s * .07; c.stroke();
-    for (const [pu, pv, col] of F.pips) {
-      c.save(); c.transform(ux, uy, vx, vy, ox, oy); c.fillStyle = col || '#24160e'; c.beginPath(); c.arc(pu, pv, .12, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,240,210,.35)'; c.beginPath(); c.arc(pu + .03, pv + .04, .05, 0, TAU); c.fill(); c.restore();
-    }
+  c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(0, h * 1.35, s * .9, s * .26, 0, 0, TAU); c.fill();
+  const V = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([px, py, pz]) => {
+    let X = px * Math.cos(a) + pz * Math.sin(a), Z = -px * Math.sin(a) + pz * Math.cos(a), Y = py;
+    const Y2 = Y * Math.cos(tilt) - Z * Math.sin(tilt), Z2 = Y * Math.sin(tilt) + Z * Math.cos(tilt);
+    return [X * h, Y2 * h, Z2];
+  });
+  const F = [[[0, 1, 2, 3], 1], [[5, 4, 7, 6], 6], [[4, 0, 3, 7], 3], [[1, 5, 6, 2], 4], [[4, 5, 1, 0], 2], [[3, 2, 6, 7], 5]];
+  const PIPS = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.26, .26], [.74, .26], [.5, .5], [.26, .74], [.74, .74]], 6: [[.28, .24], [.72, .24], [.28, .5], [.72, .5], [.28, .76], [.72, .76]] };
+  const vis = F.map(([q, n]) => { const P = q.map((i) => V[i]); const nz = (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[0][0]); return { P, n, nz, z: P.reduce((s2, p) => s2 + p[2], 0) }; })
+    .filter((f) => f.nz < 0).sort((p, q) => q.z - p.z);
+  for (const f of vis) {
+    const [p0, p1, , p3] = f.P, lit = clamp(.55 + .45 * (-f.nz / (h * h * 4)), .35, 1);
+    const ux = p1[0] - p0[0], uy = p1[1] - p0[1], vx = p3[0] - p0[0], vy = p3[1] - p0[1];
+    const gr = c.createLinearGradient(p0[0], p0[1], p0[0] + ux + vx, p0[1] + uy + vy); gr.addColorStop(0, `rgb(${Math.round(242 * lit)},${Math.round(232 * lit)},${Math.round(204 * lit)})`); gr.addColorStop(1, `rgb(${Math.round(196 * lit)},${Math.round(176 * lit)},${Math.round(132 * lit)})`);
+    c.beginPath(); f.P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = gr; c.fill(); c.strokeStyle = '#2a1e12'; c.lineWidth = s * .06; c.stroke();
+    for (const [pu, pv] of PIPS[f.n]) { c.save(); c.transform(ux, uy, vx, vy, p0[0], p0[1]); c.fillStyle = f.n === 1 ? '#7a1010' : '#24160e'; c.beginPath(); c.arc(pu, pv, .1, 0, TAU); c.fill(); c.restore(); }
   }
-  c.strokeStyle = 'rgba(255,248,225,.55)'; c.lineWidth = s * .04; c.beginPath(); c.moveTo(-w * .9, -h * .58); c.lineTo(0, -h * 1.12); c.stroke(); // a worn highlight on the top edge
   c.restore();
 }
 // a bonfire on the map: the burning sword of the bonfire screen, framed (dim and still while unlit)
@@ -413,20 +414,16 @@ function heartPath(c, x, y, s) {
   c.bezierCurveTo(x + w * .6, y - s * .6, x + w * 1.15, y - s * .02, x, y + s * .38);
   c.closePath();
 }
+// the player: a small human-like soul with a glowing heart (art/soul/*.webp, 4 frames). (x, y) is where its heart is.
 function drawHeartSkin(c, x, y, s, skin, t) {
-  let fill = '#ff4060', stroke = '#ffd0d8', glow = 'rgba(255,64,96,.22)';
-  if (skin === 'gold') { const g = c.createLinearGradient(x - s / 2, y - s / 2, x + s / 2, y + s / 2); g.addColorStop(0, '#fff1a0'); g.addColorStop(.5, '#ffc23d'); g.addColorStop(1, '#c78a12'); fill = g; stroke = '#fff6c8'; glow = 'rgba(255,194,61,.28)'; }
-  else if (skin === 'ghost') { fill = 'rgba(232,244,255,.6)'; stroke = '#ffffff'; glow = 'rgba(200,230,255,.22)'; }
-  else if (skin === 'ember') { fill = '#ff7a2a'; stroke = '#ffd24a'; glow = `rgba(255,122,42,${(.25 + .12 * Math.sin(t * 9)).toFixed(3)})`; }
-  else if (skin === 'frost') { const g = c.createLinearGradient(x - s / 2, y - s / 2, x + s / 2, y + s / 2); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, '#bfe8ff'); g.addColorStop(1, '#5aa8e0'); fill = g; stroke = '#ffffff'; glow = `rgba(191,232,255,${(.22 + .1 * Math.sin(t * 3)).toFixed(3)})`; }
-  else if (skin === 'mint') { fill = '#47f0bd'; stroke = '#d8fff2'; glow = 'rgba(71,240,189,.22)'; }
-  else if (skin === 'prism') { const h = (t * 140) % 360; fill = `hsl(${h},90%,62%)`; stroke = `hsl(${(h + 60) % 360},100%,85%)`; glow = `hsla(${h},90%,62%,.25)`; }
-  else if (skin === 'void') { fill = '#2a1440'; stroke = '#c07aff'; glow = 'rgba(160,90,255,.35)'; }
-  c.fillStyle = glow; c.beginPath(); c.arc(x, y, s * 1, 0, TAU); c.fill();
-  heartPath(c, x, y + s * .09, s); c.fillStyle = fill; c.fill();
-  c.lineWidth = s * .08; c.strokeStyle = stroke; c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(x - s * .22, y - s * .15, s * .12, s * .075, -.6, 0, TAU); c.fill();
+  const S = SKINS[skin] || SKINS.classic, im = artImg('soul/' + (S.soul || 'ember'));
+  const g = c.createRadialGradient(x, y - s * .2, 0, x, y - s * .2, s * 2.1); g.addColorStop(0, hexA(S.col || '#ff7a2a', .42)); g.addColorStop(.6, hexA(S.col || '#ff7a2a', .12)); g.addColorStop(1, hexA(S.col || '#ff7a2a', 0));
+  c.fillStyle = g; c.beginPath(); c.arc(x, y - s * .2, s * 2.1, 0, TAU); c.fill();
+  if (!imgOk(im)) { heartPath(c, x, y + s * .09, s); c.fillStyle = S.col || '#ff4060'; c.fill(); return; }
+  const fw = im.naturalWidth / 4, fh = im.naturalHeight, h = s * 3, w = h * fw / fh, f = Math.floor((t || 0) * 5) % 4;
+  c.save(); c.shadowColor = S.col || '#ff7a2a'; c.shadowBlur = 7; c.drawImage(im, f * fw, 0, fw, fh, x - w / 2, y - h * .55, w, h); c.restore();
 }
+const hexA = (hx, a) => { const n = parseInt(hx.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 function skinPreview(canvas, skin, trail) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2), S = 64;
   canvas.width = S * dpr; canvas.height = S * dpr;
@@ -441,7 +438,7 @@ function skinPreview(canvas, skin, trail) {
     }
     c.globalAlpha = 1;
     drawHeartSkin(c, 46, 22, 15, settings.skin, 0);
-  } else drawHeartSkin(c, 32, 32, 26, skin, performance.now() / 1000);
+  } else drawHeartSkin(c, 32, 34, 21, skin, performance.now() / 1000);
 }
 
 // ---------- overworld map ----------
@@ -589,9 +586,11 @@ function drawBonfire(c, x, y, r, lit, t) {
 // the king's crown, slowly turning (16 frames of 160px in art/ui/crown-spin.webp); y is where its base sits
 function drawCrownSpin(c, x, y, w) {
   const im = artImg('ui/crown-spin'); if (!imgOk(im)) return;
-  const f = Math.floor(performance.now() / 90) % 16, F = im.naturalWidth / 4;
+  const f = spinFrame(), F = im.naturalWidth / 4;
   c.drawImage(im, (f % 4) * F, Math.floor(f / 4) * F, F, F, x - w / 2, y - w + w * .03, w, w);
 }
+// every turning icon on the map turns at the same calm pace: one turn in 4.8 s
+const SPIN_MS = 4800, spinFrame = () => Math.floor(performance.now() / (SPIN_MS / 16)) % 16;
 function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
   const t = state.t, tint = WORLDS[worldIdx].tint;
   const bd = mapBackdrop(w, h, worldIdx);
@@ -631,7 +630,7 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
         const bx = n.px - r * .78, by = n.py + r * .7, bg = c.createRadialGradient(bx - 2.5, by - 3, 1, bx, by, 9);
         bg.addColorStop(0, n.k === 5 ? '#b8443a' : '#6a5a48'); bg.addColorStop(1, n.k === 5 ? '#3a0a08' : '#14100c');
         c.fillStyle = bg; c.beginPath(); c.arc(bx, by, 8.5, 0, TAU); c.fill(); c.strokeStyle = n.k === 5 ? '#d9ab4c' : '#8a7452'; c.lineWidth = 1.3; c.stroke();
-        c.fillStyle = n.k === 5 ? '#d9ab4c' : '#e6dccb'; c.font = '700 10px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (n.k === 5) drawCrownSpin(c, bx, by + 6, 15); else c.fillText(['I', 'II', 'III', 'IV'][n.k - 1], bx, by + .5);
+        c.fillStyle = n.k === 5 ? '#d9ab4c' : '#e6dccb'; c.font = '700 10px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (n.k === 5) drawCrownSpin(c, bx, by + 6, 15); else c.fillText(['I', 'II', 'III', 'IV', 'V'][(n.num || n.k) - 1], bx, by + .5);
       } else {
         if (n.type === 'casino') { c.save(); if (done) c.globalAlpha = .45; drawDie(c, n.px, n.py - r * .05, r * .62, t); c.restore(); }
         else if (n.type === 'vault') { c.save(); if (done) c.globalAlpha = .4; drawPrize(c, n.px, n.py, r * .55, 0, t); c.restore(); }

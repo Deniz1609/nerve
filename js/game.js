@@ -88,7 +88,7 @@ function bgUpdate(dt) {
 }
 
 // ---------------------------------------------------------------- world helpers
-function shot(x, y, vx, vy, r, o) { if (R && (R.laserLock || R.halt)) return { x, y, vx, vy, r, t: 0 }; const b = { x, y, vx, vy, r, t: 0, gz: false, pop: x > 0 && x < 100 && y > 0 && y < 100 ? 1 : 0 }; if (o) Object.assign(b, o); W.bullets.push(b); return b; }
+function shot(x, y, vx, vy, r, o) { if (R && (R.laserLock || R.halt || W.bullets.length >= 64)) return { x, y, vx, vy, r, t: 0 }; const b = { x, y, vx, vy, r, t: 0, gz: false, pop: x > 0 && x < 100 && y > 0 && y < 100 ? 1 : 0 }; if (o) Object.assign(b, o); W.bullets.push(b); return b; }
 function rectShot(x, y, w, h, vx, vy) { if (R && (R.laserLock || R.halt)) return { rect: true, x, y, w, h, vx, vy, r: 0, t: 0 }; const b = { rect: true, x, y, w, h, vx, vy, r: 0, t: 0, gz: false }; W.bullets.push(b); return b; }
 function mark(x, y, dur, type, side) { W.marks.push({ x, y, t: 0, dur, type, side }); }
 function later(delay, fn) { R.sched.push({ at: R.t + delay, fn }); }
@@ -420,7 +420,7 @@ function volleyDone() {
   if (R.stand || !R.boss) return;
   R.vol = (R.vol || 0) + 1;
   if (R.vol % 2) return;
-  R.main.gap += 1.5; R.breathT = 1.8; if (R.side) R.side.p = null; // shots already flying finish their path
+  R.main.gap += 1.2; R.breathT = 1.5; if (R.side) R.side.p = null; // shots already flying finish their path
   if (W.swords.filter((s) => s.kind === 'sword').length < stats.swordMax) spawnSword(); else R.swordT = Math.min(R.swordT, .4);
   if (Math.random() < .4) bossSay('idle');
 }
@@ -460,7 +460,7 @@ const strSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) 
 const hazLive = () => W.haz.some((z) => z.st !== 'out');
 const gargLive = () => W.garg.some((g) => !g.dead);
 function runTrack(tr, h, side) {
-  if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur) { tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : .5) * R.gapK * (1 - .6 * rageK()); if (!side) volleyDone(); } return; }
+  if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur) { tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : .38) * R.gapK * (1 - .6 * rageK()); if (!side) volleyDone(); } return; }
   tr.gap -= h; if (tr.gap > 0) return;
   if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand)) { tr.gap = .5; return; }
   if (!side && R.stand && R.stand.t >= R.stand.dur) return; // the last stand is over: no new attack
@@ -501,13 +501,14 @@ function bossHit(dmg, col, quiet) {
   if (B.hp < .5) B.hp = 0;
   if (!quiet) {
     B.hurtT = .5; B.tintT = .22; B.shakeT = .3;
-    Snd.bossHurt(); buzz(18); G.shake = Math.max(G.shake, .35);
+    Snd.hitBy(R.hitBy); R.hitBy = null; buzz(18); G.shake = Math.max(G.shake, .35); bloodBurst(rand(-.3, .3), rand(-.45, .1), rand(.75, 1.05));
     const ba = bossArena();
     pop(ba.x + rand(-10, 10), ba.y + 2, fmtDmg(dmg), col || '#f2e6c8', true);
     hitFx(SP, bossA.cx + rand(-1, 1) * bossA.size * .35, bossA.cy + rand(-1, 1) * bossA.size * .25, settings.trail); if (settings.trail === 'thunder') G.flash = Math.max(G.flash, .18);
   }
   if (B.hp <= 0) { bossDefeat(); return; }
   const f = B.hp / B.max, pf = (B.hp + dmg) / B.max;
+  if (B.def.phase2 && !R.p2 && pf > .5 && f <= .5) { phaseTwo(); return; }
   if (pf > .15 && f <= .15 && (B.def.king != null || B.def.unique)) { lastStand(); return; }
   if (!quiet) { if (pf > .5 && f <= .5) bossSay('half', true); else if (pf > .2 && f <= .2) bossSay('low', true); else if (Math.random() < .3) bossSay('hurt'); }
 }
@@ -529,11 +530,17 @@ function landHit(f) {
   hitMark(f.kind === 'spell' ? SCHOOL_CAT[SPELLS[f.spell].school] : FX_CAT[stats.weapon.fx] || 'blast');
   if (f.kind === 'spell') { spellLand(f); return; }
   let dmg = f.dmg; if (R.empower > 0) { R.empower--; dmg *= 2; }
-  const Wp = stats.weapon, fx = Wp.fx;
-  bossHit(dmg, fx ? WFX[fx].col : null);
+  const Wp = stats.weapon, fx = Wp.fx, ab = Wp.ab, col = fx ? WFX[fx].col : null;
+  if (ab === 'sunder' && B.hp / B.max < .4) dmg *= 1.5;
+  if (ab === 'tide') { dmg *= 1 + R.tide; R.tide = Math.min(.6, R.tide + .06); }
+  if (ab === 'grief' && R.grief) { R.grief = false; dmg *= 3; const b0 = bossArena(); pop(b0.x, b0.y - 14, tl('VENGEANCE'), '#e0203a', true); }
+  R.hitBy = Wp.cls;
+  bossHit(dmg, col);
   if (G.phase !== 'play') return;
   R.hitN = (R.hitN || 0) + 1;
   const ba = bossArena();
+  if (ab) weaponAbility(ab, dmg, col, ba);
+  if (G.phase !== 'play') return;
   if (fx === 'bleed' || fx === 'frost' || fx === 'poison') {
     R.fxN++;
     if (R.fxN >= (Wp.fxN || 4)) {
@@ -554,6 +561,7 @@ function landHit(f) {
 function spellLand(f) {
   const S = SPELLS[f.spell], B = R.boss, col = SCHOOL[S.school].col;
   if (S.bolt) { G.bolt = .45; Snd.thunder(); }
+  R.hitBy = 'spell:' + S.school;
   bossHit(f.dmg, col);
   if (G.phase !== 'play') return;
   if (S.burnPct) { B.burnT = Math.max(B.burnT || 0, S.burn); B.burnDps = Math.max(B.burnDps || 0, B.max * S.burnPct / S.burn); }
@@ -1219,21 +1227,34 @@ function techUpdate(h) {
 }
 // the arrow, drawn pointing up (-y) around the origin; fk = how much it burns (0..1)
 function drawArrowShape(c, L, fk, t) {
-  const w = L * .045;
-  if (fk > 0) {
+  const w = L * .036, head = -L * .5, wrap = -L * .3;
+  if (fk > 0) { // flames licking back from the wrap
     c.save(); c.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 16; i++) {
-      const p = i / 16, yy = -L * .45 + p * L * .95, fl = Math.sin(t * 13 + i * 2.1) * .5 + .5, r = w * (1.2 + 2.4 * fk * fl) * (1 - p * .35);
-      c.fillStyle = `rgba(255,${Math.round(80 + 130 * fl)},30,${(.12 + .3 * fk).toFixed(3)})`;
-      c.beginPath(); c.arc(Math.sin(t * 9 + i) * w * .9, yy + Math.sin(t * 11 + i) * w, r, 0, TAU); c.fill();
+    for (let i = 0; i < 9; i++) {
+      const p = i / 9, fl = .55 + .45 * Math.sin(t * 14 + i * 1.7), ln = L * (.12 + .2 * fk) * fl * (1 - p * .4), sw = w * (2.4 + 1.6 * fk) * (1 - p * .5);
+      const bx = Math.sin(t * 9 + i * 2.3) * w * .8, by = wrap + w * 1.5 + p * L * .06;
+      const g = c.createLinearGradient(0, by, 0, by + ln); g.addColorStop(0, `rgba(255,${Math.round(200 + 40 * fl)},120,${(.55 * fk).toFixed(3)})`); g.addColorStop(.5, `rgba(255,110,30,${(.4 * fk).toFixed(3)})`); g.addColorStop(1, 'rgba(160,30,10,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(bx - sw / 2, by); c.quadraticCurveTo(bx - sw * .4, by + ln * .6, bx + Math.sin(t * 7 + i) * sw * .5, by + ln); c.quadraticCurveTo(bx + sw * .4, by + ln * .6, bx + sw / 2, by); c.closePath(); c.fill();
     }
+    const glow = c.createRadialGradient(0, wrap, 0, 0, wrap, L * .22); glow.addColorStop(0, `rgba(255,170,60,${(.45 * fk).toFixed(3)})`); glow.addColorStop(1, 'rgba(255,90,20,0)');
+    c.fillStyle = glow; c.beginPath(); c.arc(0, wrap, L * .22, 0, TAU); c.fill();
     c.restore();
   }
-  c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = Math.max(.3, L * .02);
-  c.fillStyle = '#8a5a3a'; c.beginPath(); c.rect(-w / 2, -L * .36, w, L * .82); c.fill(); c.stroke();
-  c.fillStyle = fk >= 1 ? '#ffd24a' : '#d8d0c8'; c.beginPath(); c.moveTo(0, -L * .5); c.lineTo(w * 2.6, -L * .32); c.lineTo(-w * 2.6, -L * .32); c.closePath(); c.fill(); c.stroke();
-  c.fillStyle = '#ff4060';
-  for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(sg * w * .5, L * .28); c.lineTo(sg * w * 2.4, L * .42); c.lineTo(sg * w * 2.4, L * .5); c.lineTo(sg * w * .5, L * .4); c.closePath(); c.fill(); c.stroke(); }
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  const shaft = c.createLinearGradient(-w / 2, 0, w / 2, 0); shaft.addColorStop(0, '#2a1c12'); shaft.addColorStop(.45, '#6a4a30'); shaft.addColorStop(1, '#1c120c');
+  c.fillStyle = shaft; c.fillRect(-w / 2, -L * .34, w, L * .8); c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = Math.max(.25, L * .012); c.strokeRect(-w / 2, -L * .34, w, L * .8);
+  c.strokeStyle = 'rgba(255,220,170,.12)'; c.lineWidth = w * .18; c.beginPath(); c.moveTo(-w * .15, -L * .3); c.lineTo(-w * .1, L * .4); c.stroke(); // grain
+  // the pitch-soaked wrap
+  for (let k = 0; k < 4; k++) { const yy = wrap - w * .6 + k * w * .9; c.fillStyle = k % 2 ? '#1a120e' : '#2e2018'; c.fillRect(-w * .95, yy, w * 1.9, w * .75); }
+  if (fk >= 1) { c.fillStyle = `rgba(255,140,40,${(.5 + .3 * Math.sin(t * 20)).toFixed(3)})`; c.fillRect(-w * .95, wrap - w * .6, w * 1.9, w * 3.4); }
+  // the iron broadhead, bevelled
+  const hg = c.createLinearGradient(-w * 3, 0, w * 3, 0); hg.addColorStop(0, '#3a3836'); hg.addColorStop(.48, '#d8d4cc'); hg.addColorStop(.52, '#8a8680'); hg.addColorStop(1, '#2a2826');
+  c.fillStyle = hg; c.beginPath(); c.moveTo(0, head); c.lineTo(w * 2.7, -L * .37); c.lineTo(w * 1.2, -L * .35); c.lineTo(w * .6, -L * .32); c.lineTo(-w * .6, -L * .32); c.lineTo(-w * 1.2, -L * .35); c.lineTo(-w * 2.7, -L * .37); c.closePath(); c.fill();
+  c.strokeStyle = '#0c0a08'; c.lineWidth = Math.max(.25, L * .012); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = Math.max(.15, L * .006); c.beginPath(); c.moveTo(0, head + w); c.lineTo(0, -L * .34); c.stroke();
+  // black fletching, three vanes
+  for (const sg of [-1, 1]) { c.fillStyle = '#16100e'; c.beginPath(); c.moveTo(sg * w * .4, L * .27); c.quadraticCurveTo(sg * w * 3.4, L * .3, sg * w * 3, L * .44); c.lineTo(sg * w * .4, L * .41); c.closePath(); c.fill(); c.strokeStyle = 'rgba(160,140,120,.35)'; c.lineWidth = Math.max(.15, L * .006); c.beginPath(); c.moveTo(sg * w * .5, L * .3); c.lineTo(sg * w * 2.6, L * .42); c.stroke(); }
+  c.fillStyle = '#5a1a14'; c.fillRect(-w * .55, L * .25, w * 1.1, L * .2);
 }
 function startArrowCine(x, y) {
   G.phase = 'cine'; G.cine = { t: 0, x: box.x + x * box.u, y: box.y + y * box.u, hit: false };
@@ -1248,7 +1269,7 @@ function cineUpdate(rdt) {
     const B = R.boss, dmg = Math.max(1, B.hp * .5);
     G.flash = .8; G.shake = 1.3; Snd.thunder(); buzz([60, 30, 120]);
     for (let i = 0; i < 40; i++) SP.push({ x: bossA.cx, y: bossA.cy, vx: rand(-260, 260), vy: rand(-260, 160), g: 240, t: 0, life: rand(.5, 1), col: pick(['#ffd24a', '#ff7a2a', '#ff4060', '#fff']), sz: rand(2, 5) });
-    bossHit(dmg, '#ff7a2a'); const ba = bossArena(); pop(ba.x, ba.y - 12, tl('FLAME ARROW!'), '#ff7a2a', true);
+    R.hitBy = 'arrow'; Snd.fx('arrow', .9); bossHit(dmg, '#ff7a2a'); const ba = bossArena(); pop(ba.x, ba.y - 12, tl('FLAME ARROW!'), '#ff7a2a', true);
     if (G.phase !== 'play') { G.cine = null; return; }
     G.phase = 'cine';
   }
@@ -1325,7 +1346,7 @@ function startLevel(cfg) {
     rngM: mulberry(strSeed((cfg.boss || '') + ':' + (run.journey || 1))), rngS: mulberry(strSeed((cfg.boss || '') + ':side:' + (run.journey || 1))), hazIv: cfg.hazIv || 9, hazT: 5, dmg: cfg.dmg || 60,
     shield: stats.blocks || 0, laserLock: false, debuff: cfg.debuff || null, fp: stats.maxFP, empower: 0, stunT: 0, slowT: 0, bloomT: 0, eclipseT: 0,
     spells: (run.eq.spells || []).filter((id) => SPELLS[id] && !spellLacks(id, run.stats).length).slice(0, stats.slots).map((id, i) => ({ id, cd: 3.5 + i * 2.5 })),
-    speedK: stats.speedMul * (cfg.debuff === 'haste' ? 1.2 : 1),
+    speedK: stats.speedMul * (cfg.debuff === 'haste' ? 1.2 : 1) * 1.12, blood: [], tide: 0, grief: false, stillT: 0, p2: false, wardBack: false,
     main: { p: null, gap: .4 }, side: bossDef && (bossDef.side || cfg.side) ? { p: null, gap: 2.4 } : null,
     sched: [], lastType: null, lastSafe: null, n: 0, hadLaser: false, dark: cfg.debuff === 'dark',
     pool: bossDef ? bossDef.pool : [], swordT: 2.2,
@@ -1343,7 +1364,8 @@ function startLevel(cfg) {
   G.phase = 'ready'; G.showArena = true; G.shake = 0; G.flash = 0; G.hitstop = 0; G.ramp = 0; G.goT = 0; G.hint = ''; G.hintT = 0; G.done = false;
   G.bgDim = .45; G.bgTint = hexRGB(WORLDS[run.world - 1].tint);
   scr.innerHTML = ''; scr.style.pointerEvents = 'none';
-  hudCache = {}; hud.classList.add('on'); hud.classList.toggle('catch', !!R.critter); hud.classList.toggle('boss', !!R.boss);
+  hudCache = {}; hud.classList.add('on'); hud.classList.toggle('catch', !!R.critter); hud.classList.toggle('boss', !!R.boss); setArenaBg(cfg);
+  if (R.boss) Snd.fx('fog', .6);
   updateHUD();
   if (R.boss) { G.phase = 'intro'; fightIntro(); }
   if (R.critter) { Snd.setArea(run.world - 1); Snd.setMusic('play'); } else fightMusic();
@@ -1363,11 +1385,15 @@ function hurt() {
   if (DBG.god) { H.inv = .6; pop(H.x, H.y - 6, 'GOD', '#d9ab4c'); return false; }
   if (R.shield > 0) {
     R.shield--; H.inv = 1; Snd.block(); buzz(25); burstParts(H.x, H.y, 18, '#ffd98a', 34, .5); pop(H.x, H.y - 6, tl('BLOCKED'), '#ffd98a');
+    const sab = stats.shield && stats.shield.ab;
+    if (sab === 'parry') { R.fp = Math.min(stats.maxFP, (R.fp || 0) + 20); pop(H.x, H.y + 6, '+20 FP', '#7fa8ff'); }
+    else if (sab === 'mend') { const v = Math.round(stats.maxHP * .06); heal(v); pop(H.x, H.y + 6, '+' + v, '#ffd98a'); }
+    else if (sab === 'ward' && !R.wardBack) { R.wardBack = true; R.shield++; }
     G.shake = Math.max(G.shake, .45); return false;
   }
   if (R.mode === 'catch') return false;
   const dmg = Math.round(R.dmg * rand(.95, 1.05));
-  run.hp = Math.max(0, run.hp - dmg); R.flawless = false; run.st.hits++;
+  run.hp = Math.max(0, run.hp - dmg); R.flawless = false; run.st.hits++; if (stats.weapon.ab === 'grief') R.grief = true;
   pop(H.x, H.y - 6, '-' + dmg, '#e04848');
   if (Math.random() < .6) setTimeout(() => bossSay('hit'), 250);
   H.inv = stats.iframes; G.hitstop = .12; G.shake = 1; G.flash = 1;
@@ -1388,7 +1414,8 @@ function simStep(h) {
   R.t += h; H.inv = Math.max(0, H.inv - h);
   if (R.mode === 'catch') { catchUpdate(h); return; }
   const B = R.boss;
-  const slow = B && B.freezeT > 0 ? .5 : 1; // a frozen foe attacks at half speed
+  R.stillT = Math.max(0, (R.stillT || 0) - h);
+  const slow = (B && B.freezeT > 0) || R.stillT > 0 ? .5 : 1; // a frozen (or stilled) foe attacks at half speed
   R.stunT = Math.max(0, R.stunT - h); R.slowT = Math.max(0, R.slowT - h); R.eclipseT = Math.max(0, R.eclipseT - h);
   R.breathT = Math.max(0, (R.breathT || 0) - h); standUpdate(h);
   if (!(R.stunT > 0) && !R.halt) runTrack(R.main, h * slow, false);
@@ -1563,11 +1590,14 @@ function update(rdt) {
     G.goT = Math.max(0, G.goT - rdt); G.hintT = Math.max(0, G.hintT - dt);
   } else if (G.phase === 'bossdie') {
     const pe = G.endT; G.endT += rdt;
-    if (G.longDeath) { // final boss: shakes harder and harder, then evaporates
-      const k = clamp(G.endT / 2.8, 0, 1); G.shake = Math.max(G.shake, .25 + .75 * k);
-      if (pe < 2.8 && G.endT >= 2.8) { Snd.evaporate(); G.flash = .7; buzz([30, 30, 300]); }
-      if (G.endT > 5.4 && !G.done) { G.done = true; onLevelWon(); }
-    } else if (G.endT > 1.8 && !G.done) { G.done = true; onLevelWon(); }
+    const L = G.longDeath ? 5.8 : 3.8, bEnd = L - 1.5; // it lingers and bleeds, a last great burst, then it sinks into the dark
+    if (G.endT < bEnd) {
+      G.bloodAcc = (G.bloodAcc || 0) + rdt; const iv = G.longDeath ? .2 : .28;
+      while (G.bloodAcc > iv) { G.bloodAcc -= iv; bloodBurst(rand(-.4, .4), rand(-.5, .2), rand(.8, 1.35)); if (Math.random() < .45) Snd.fx('blood', .35, rand(.85, 1.15)); }
+      G.shake = Math.max(G.shake, (G.longDeath ? .3 : .15) + (G.longDeath ? .6 : .3) * (G.endT / bEnd));
+    }
+    if (pe < bEnd && G.endT >= bEnd) { for (let i = 0; i < 4; i++) bloodBurst(rand(-.25, .25), rand(-.35, .1), rand(1.4, 1.9)); Snd.fx('hit-crush2', .9, .8); Snd.fx('blood', .9); G.flash = .45; G.shake = 1.2; buzz([40, 30, 200]); }
+    if (G.endT > L && !G.done) { G.done = true; onLevelWon(); }
   } else if (G.phase === 'caught' || G.phase === 'fled') {
     G.endT += rdt; if (G.endT > (G.phase === 'caught' ? 2 : 2.2) && !G.done) { G.done = true; onCatchEnd(G.phase === 'caught'); }
   } else if (G.phase === 'dead') {
@@ -1641,6 +1671,12 @@ function draw() {
   c.lineWidth = lw; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeRect(-lw, -lw, 100 + lw * 2, 100 + lw * 2);
   c.lineWidth = lw * .55; c.strokeStyle = bc; c.strokeRect(-lw / 2, -lw / 2, 100 + lw, 100 + lw);
   c.lineWidth = lw * .2; c.strokeStyle = 'rgba(217,171,76,.35)'; c.strokeRect(-lw * 1.1, -lw * 1.1, 100 + lw * 2.2, 100 + lw * 2.2);
+  { const cl = 8, k = lw * .45; c.strokeStyle = fin ? '#e0b860' : 'rgba(217,171,76,.75)'; c.fillStyle = c.strokeStyle; c.lineWidth = k;
+    for (const [cx, cy, dx, dy] of [[0, 0, 1, 1], [100, 0, -1, 1], [0, 100, 1, -1], [100, 100, -1, -1]]) {
+      const ox = cx - dx * lw * 1.1, oy = cy - dy * lw * 1.1;
+      c.beginPath(); c.moveTo(ox, oy + dy * cl); c.lineTo(ox, oy); c.lineTo(ox + dx * cl, oy); c.stroke();
+      c.beginPath(); c.moveTo(ox, oy - dy * 1.6); c.lineTo(ox + dx * 1.6, oy); c.lineTo(ox, oy + dy * 1.6); c.lineTo(ox - dx * 1.6, oy); c.closePath(); c.fill();
+    } }
   drawGargoyles(c);
   drawEdgeMarks(c);
   drawFlying(c);
@@ -1670,30 +1706,20 @@ function drawBossArea(c, dpr) {
   if (B.def.unique && rage > .45 && !st.tint) st.tint = (.15 + .25 * (rage - .45)) * (.5 + .5 * Math.sin(G.time * (6 + rage * 10)));
   let alpha = 1, sx = 1, sy = 1;
   if (G.phase === 'bossdie') {
-    st.hurt = 1;
-    if (G.longDeath) {
-      const k1 = clamp(G.endT / 2.8, 0, 1), k2 = clamp((G.endT - 2.8) / 1.6, 0, 1);
-      const amp = S * (.03 + .16 * k1 * k1) * (1 - k2);
-      x = bossA.cx + rand(-1, 1) * amp; y = bossA.cy + rand(-1, 1) * amp * .6 - k2 * S * .5;
-      st.tint = k2 > 0 ? 0 : (Math.floor(G.endT * (6 + 18 * k1)) % 2 ? .9 : .15);
-      alpha = 1 - k2; sx = 1 - .35 * k2; sy = 1 + .7 * k2;
-      // light breaking out of the boss, then rising vapour
-      if (k2 <= 0) {
-        c.save(); c.translate(bossA.cx, bossA.cy); c.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + G.time * .6, l = S * (1.2 + 2.2 * k1); c.fillStyle = `rgba(255,${200 + i * 5},150,${(.05 + .16 * k1).toFixed(3)})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a - .07) * l, Math.sin(a - .07) * l); c.lineTo(Math.cos(a + .07) * l, Math.sin(a + .07) * l); c.fill(); }
-        c.restore();
-        if (Math.random() < .3 + k1) SP.push({ x: x + rand(-S, S) * .7, y: y + rand(-S, S) * .7, vx: rand(-60, 60), vy: rand(-80, 20), g: 160, t: 0, life: .6, col: pick(['#ffe27a', '#ff4060', '#fff']), sz: rand(2, 4) });
-      } else if (k2 < 1) {
-        for (let i = 0; i < 7; i++) SP.push({ x: bossA.cx + rand(-S, S) * .8 * sx, y: y + rand(-S, S) * .9, vx: rand(-15, 15), vy: rand(-110, -50), g: -20, t: 0, life: rand(.8, 1.5), col: pick(['#f4ead5', '#ffffff', '#d8d0ff', WORLDS[run.world - 1].tint]), sz: rand(2, 5), fade: true });
-      }
-    } else {
-      const k = clamp(G.endT / 1.5, 0, 1);
-      alpha = 1 - k; x += rand(-1, 1) * S * .1 * (1 - k); y += k * S * .4; st.tint = Math.floor(G.endT * 10) % 2; sx = sy = 1 - k * .3;
-      if (Math.random() < .5) SP.push({ x: x + rand(-S, S) * .6, y: y + rand(-S, S) * .6, vx: rand(-50, 50), vy: rand(-60, 10), g: 120, t: 0, life: .6, col: pick(['#ffc23d', '#ff4060', '#fff']), sz: rand(2, 3.5) });
-    }
+    const L = G.longDeath ? 5.8 : 3.8, bEnd = L - 1.5, k1 = clamp(G.endT / bEnd, 0, 1), k2 = clamp((G.endT - bEnd) / 1.3, 0, 1);
+    const amp = S * (.015 + (G.longDeath ? .09 : .05) * k1) * (1 - k2);
+    x = bossA.cx + rand(-1, 1) * amp; y = bossA.cy + rand(-1, 1) * amp * .5 + k2 * k2 * S * .3;
+    st.hurt = 1; st.tint = k2 > 0 ? .6 * (1 - k2) : (Math.floor(G.endT * (5 + 6 * k1)) % 2 ? .55 : .12);
+    alpha = 1 - k2 * k2; sx = sy = 1 - .06 * k2;
+    if (k2 > 0 && k2 < 1) for (let i = 0; i < 4; i++) SP.push({ x: bossA.cx + rand(-S, S) * .7, y: y + rand(-S, S) * .8, vx: rand(-14, 14), vy: rand(-90, -40), g: -16, t: 0, life: rand(.8, 1.5), col: pick(['#3a0a0c', '#6a1014', '#20100c', '#8a7a6a']), sz: rand(2, 4) });
   }
   st.ice = B.freezeT > 0 ? 1 : 0; st.burn = B.burnT > 0 ? 1 : 0; st.shock = B.shockT > 0 ? 1 : 0; st.frozen = B.freezeT > 0;
   if (st.frozen) { st.hurt = 0; x = bossA.cx; }
+  if (R.p2 && G.phase !== 'bossdie') { // the second phase: it burns, and it is bigger
+    const a = .3 + .14 * Math.sin(G.time * 5), ga = c.createRadialGradient(x, y, S * .3, x, y, S * 1.7);
+    ga.addColorStop(0, `rgba(255,90,40,${a.toFixed(3)})`); ga.addColorStop(1, 'rgba(255,60,20,0)'); c.fillStyle = ga; c.fillRect(x - S * 1.8, y - S * 1.8, S * 3.6, S * 3.6);
+    sx *= 1.1; sy *= 1.1; st.angry = true;
+  }
   // soft spotlight so dark drawings stand out
   const g = c.createRadialGradient(bossA.cx, bossA.cy, S * .2, bossA.cx, bossA.cy, S * 1.4);
   g.addColorStop(0, B.def.unique && rage > .45 ? `rgba(255,64,96,${(.1 + .12 * rage).toFixed(3)})` : 'rgba(244,234,213,.13)'); g.addColorStop(1, 'rgba(244,234,213,0)');
@@ -1709,6 +1735,7 @@ function drawBossArea(c, dpr) {
     const fw = im.naturalWidth / 5, fh = im.naturalHeight / 4, d = S * 1.4 * h.s;
     c.globalAlpha = alpha; c.drawImage(im, (f % 5) * fw, Math.floor(f / 5) * fh, fw, fh, x + h.ox * S - d / 2, y + h.oy * S - d / 2, d, d); c.globalAlpha = 1;
   }
+  drawBlood(c, x, y, S);
   if (G.phase === 'play' || G.phase === 'paused') drawBossStatus(c, B, x, y);
   drawSP(c, SP);
   c.globalAlpha = 1;
@@ -2125,7 +2152,7 @@ function updateBoxMsg() {
       if (R.mode === 'catch') { const C = R.critter, g = CATCH_GAMES[C.game]; h = `<div class="bm-top"><small>${tl('A TRIAL')}</small><big>${g.name}</big><p>${g.how(C)}</p></div>`; }
     } else if (G.phase === 'paused') h = `<div class="bm-top"><big>${tl('Paused')}</big><p>${tl('Touch the square below to carry on.')}</p></div>`;
     else if (G.phase === 'play') { if (G.goT > 0) h = `<div class="bm-mid go">${G.banner || tl('Fight')}</div>`; else if (G.hintT > 0 && G.hint) h = `<div class="bm-top hint">${G.hint}</div>`; }
-    else if (G.phase === 'bossdie' && G.endT > (G.longDeath ? 3.6 : .5)) h = `<div class="bm-mid clear">${R.boss && R.boss.def.king != null ? tl('King Felled') : R.cfg.secret ? tl('Horror Unmade') : tl('Foe Vanquished')}</div>`;
+    else if (G.phase === 'bossdie' && G.endT > .7) h = `<div class="bm-mid clear">${R.boss && R.boss.def.king != null ? tl('King Felled') : R.cfg.secret ? tl('Horror Unmade') : tl('Foe Vanquished')}</div>`;
     else if (G.phase === 'caught') h = `<div class="bm-mid clear">${tl('Prize Claimed')}</div>`;
     else if (G.phase === 'fled' && G.endT > .2) h = `<div class="bm-mid dead">${tl('You Lost')}</div>`;
     else if (G.phase === 'dead' && G.endT > .5) h = `<div class="bm-mid dead died">${tl('YOU DIED')}</div>`;
@@ -2164,3 +2191,49 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('blur', () => { if (G.phase === 'play') { ptr.id = null; ptr.down = false; pauseGame(); } });
 $('#hPause').addEventListener('click', () => { Snd.init(); Snd.click(); pauseGame(); });
+
+// ---------------------------------------------------------------- v14: blood, boss weapons, the second phase, the arena's backdrop
+// blood: the user's 4 x 2 sheet (art/fx/blood.webp) bursts out of the foe on every hit and while it dies
+function bloodBurst(ox, oy, s) { if (!R || !R.boss) return; R.blood = R.blood || []; if (R.blood.length > 10) R.blood.shift(); R.blood.push({ ox, oy, s, t0: G.time, rot: rand(-.7, .7), flip: Math.random() < .5 }); }
+function drawBlood(c, x, y, S) {
+  if (!R.blood || !R.blood.length) return;
+  const im = artImg('fx/blood'); if (!imgOk(im)) return;
+  const fw = im.naturalWidth / 4, fh = im.naturalHeight / 2;
+  for (let i = R.blood.length - 1; i >= 0; i--) {
+    const b = R.blood[i], f = Math.floor((G.time - b.t0) / .055); if (f >= 8) { R.blood.splice(i, 1); continue; }
+    const d = S * 1.5 * b.s;
+    c.save(); c.translate(x + b.ox * S, y + b.oy * S); c.rotate(b.rot); if (b.flip) c.scale(-1, 1);
+    c.drawImage(im, (f % 4) * fw, Math.floor(f / 4) * fh, fw, fh, -d / 2, -d * fh / fw / 2, d, d * fh / fw); c.restore();
+  }
+}
+function weaponAbility(ab, dmg, col, ba) {
+  const B = R.boss;
+  if (ab === 'ward' && R.hitN % 4 === 0 && R.shield < (stats.blocks || 0) + 2) { R.shield++; pop(H.x, H.y - 7, tl('WARDED'), '#ffd98a', true); Snd.block(); }
+  else if (ab === 'still') R.stillT = Math.max(R.stillT || 0, 1.5);
+  else if (ab === 'echo' && Math.random() < .3) later(.18, () => { if (G.phase === 'play' && R.boss) { R.hitBy = stats.weapon.cls; bossHit(dmg * .6, col); } });
+  else if (ab === 'kindle') R.fp = Math.min(stats.maxFP, (R.fp || 0) + 15);
+  else if (ab === 'storm' && R.hitN % 3 === 0) { R.stunT = Math.max(R.stunT, 1); pop(ba.x, ba.y - 12, tl('STUNNED'), '#ffe27a', true); G.bolt = .3; }
+  else if (ab === 'drink') { const v = Math.round(stats.maxHP * .03); heal(v); pop(H.x, H.y - 7, '+' + v, '#c0182a'); }
+  else if (ab === 'mirror') { let n = 0; for (const b of W.bullets) if (!b.fade && Math.hypot(b.x - H.x, b.y - H.y) < 18) { b.fade = true; b.t = 0; n++; } if (n) burstParts(H.x, H.y, 14, '#c8b4ff', 30, .4); }
+}
+// some kings rise again at half health: a breath, a roar, and then they fight harder and burn
+function phaseTwo() {
+  const B = R.boss; R.p2 = true;
+  popAllBullets(); clearHaz(); R.main.p = null; if (R.side) R.side.p = null; W.lasers.length = 0; W.marks.length = 0; R.breathT = 0;
+  R.stunT = Math.max(R.stunT, 1.8); R.d += .45; R.speedK *= 1.08; R.gapK *= .85;
+  R.pool = [...new Set(R.pool.concat(['spiral', 'chase', WORLDS[B.def.area].sig]))].filter((k) => PAT[k]);
+  G.banner = tl('Phase Two'); G.goT = 1.6; G.flash = Math.max(G.flash, .6); G.shake = Math.max(G.shake, 1.2);
+  Snd.fx('dragon', .85); Snd.dark(); buzz([80, 40, 160]);
+  for (let i = 0; i < 3; i++) bloodBurst(rand(-.3, .3), rand(-.3, .1), 1.5);
+  bossSay('half', true);
+}
+// the painting of the chapter behind the fight, cut around the spot of the map where the foe waits
+function setArenaBg(cfg) {
+  const el = document.getElementById('arenabg'); if (!el) return;
+  if (!cfg || !run) { el.className = ''; return; }
+  const n = cfg.node != null && run.map && run.map.nodes[cfg.node], w = Math.min(run.world, FINAL_WORLD);
+  const px = n ? n.x * 100 : 55, py = n ? n.y * 100 : 22;
+  el.style.backgroundImage = `url(art/bg/${String(w).padStart(2, '0')}.webp)`;
+  el.style.backgroundPosition = `${px.toFixed(1)}% ${py.toFixed(1)}%`;
+  el.className = 'on' + (cfg.k === 5 || cfg.secret ? ' grand' : '') + (cfg.mode === 'catch' ? ' trial' : '');
+}
