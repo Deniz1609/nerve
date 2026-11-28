@@ -147,6 +147,7 @@ const TITLE_LEAF = '<svg class="leaf" viewBox="0 0 24 24" aria-hidden="true"><pa
 const TITLE_VINE = '<svg class="vine" viewBox="0 0 120 150" aria-hidden="true"><path class="v" d="M30 146C10 120 8 92 26 70 42 50 40 30 22 18M26 70c18-6 30 2 34 16M22 18c10-8 24-8 30 2M40 40c14-14 34-14 46-4M86 36c10-10 22-8 28 0"/>'
   + [[22, 18, -40], [52, 20, 30], [60, 86, 60], [86, 36, -20], [114, 36, 40], [12, 110, -70], [40, 40, 10]].map(([x, y, r]) => `<path class="lf" transform="translate(${x} ${y}) rotate(${r})" d="M0 0c4-6 12-7 16-4-2 6-10 9-16 4z"/>`).join('') + '</svg>';
 function showTitle() {
+  if (updateReady) { run = null; location.reload(); return; }
   leaveArena(); R = null; run = null; closeFire(); Snd.setArea(-1); Snd.setMusic('menu'); G.bgTint = null; closeModal();
   const sv = lastSlot() != null;
   const items = [sv && ['continue', tl('Continue')], ['slots', tl('New Game')], unlocks.rush && sv && ['rush', tl('Boss Rush')], ['lore', tl('Story')], ['settings', tl('Settings')]].filter(Boolean);
@@ -389,7 +390,13 @@ function drawMapFrame() {
     walked: new Set(run.walked), token, lit: new Set(run.lit || []), blood: run.blood && run.blood.w === run.world ? run.blood.node : null });
   for (const p of V.npcs || []) drawNpc(c, p, !run.talked.includes(run.world + ':' + p.i), npcReached(p.i), V.sel === 'npc' + p.i, G.time);
 }
+let updateReady = false;
+function applyUpdate() {
+  if (run && !run.rush && run.slot != null) { saveRun(); try { sessionStorage.setItem('resume', String(run.slot)); } catch (e) { /* private mode */ } }
+  location.reload();
+}
 function showMap() {
+  if (updateReady) { applyUpdate(); return; }
   leaveArena(); R = null; run.screen = 'map'; refreshStats(); saveRun(); Snd.setArea(run.world - 1); Snd.setMusic('map');
   for (const id of WORLDS[run.world - 1].bosses.concat(WORLDS[run.world - 1].secret)) bossImg(id);
   G.bgTint = hexRGB(WORLDS[run.world - 1].tint);
@@ -1264,7 +1271,9 @@ document.documentElement.lang = LANG;
 window.addEventListener('resize', () => { resize(); if (mapView.active) { mapView.w = 0; layoutMap(); mapView.z = mapZoom0(); const n = run.map.nodes[run.at]; focusMap(n.px, n.py); } if (fireFx.active) { const P = fireScreenPos(); fireFx.x = P.x; fireFx.y = P.y; const gl = $('#fireov .bf-glow'); if (gl) { gl.style.left = P.x + 'px'; gl.style.top = P.y + 'px'; } if (coachI >= 0) coachShow(); } });
 window.addEventListener('orientationchange', () => setTimeout(() => { resize(); if (mapView.active) { mapView.w = 0; layoutMap(); } }, 200));
 resize();
-showTitle();
+// after an update reload, go straight back to the character you were playing
+let resumeSlot = null; try { resumeSlot = sessionStorage.getItem('resume'); sessionStorage.removeItem('resume'); } catch (e) { /* private mode */ }
+if (resumeSlot != null && loadSlot(+resumeSlot)) loadRun(+resumeSlot); else showTitle();
 let last = performance.now();
 function frame(now) {
   let dt = (now - last) / 1000; last = now;
@@ -1275,7 +1284,13 @@ function frame(now) {
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && /^https:$|^http:$/.test(location.protocol) && !TEST) {
   try {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // a new version: it takes over in the background, then the game reloads itself at the next calm moment
+    // (map or title, never in a fight) and carries on where you were
+    const hadWorker = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker) { updateReady = true; if (!G.showArena && !fireFx.active && !modal.classList.contains('on')) applyUpdate(); } });
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
     // once the game runs, the worker fetches the pictures and the music in the background (for offline play)
     navigator.serviceWorker.ready.then((r) => { if (r.active) r.active.postMessage('fill'); }).catch(() => {});
   } catch (e) { /* not available here */ }
