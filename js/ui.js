@@ -1274,7 +1274,11 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && /^https:$|^http:$/.test(location.protocol) && !TEST) {
-  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* not available here */ }
+  try {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // once the game runs, the worker fetches the pictures and the music in the background (for offline play)
+    navigator.serviceWorker.ready.then((r) => { if (r.active) r.active.postMessage('fill'); }).catch(() => {});
+  } catch (e) { /* not available here */ }
 }
 if (TEST) window.__nerve = { tick(dt) { update(dt); draw(); if (mapView.active) drawMapFrame(); fireFrame(dt || 0); }, get run() { return run; }, set run(v) { run = v; }, get R() { return R; }, G, H, W, ptr, box, bossA, PAT,
   get stats() { return stats; }, refreshStats, fireTutorial, coachNext, journeyHTML, artImg, renderNodePanel, startLevel, newRun, loadRun, showMap, enterNode, makeWorldMap, mapView, laserHits, inSafe, cage, spawnSword, settings, unlocks, landHit, pad, TECHS, rollPrize, onCatchEnd, BOSS_IMG, CATCH_GAMES, onLevelWon,
