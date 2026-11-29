@@ -1540,6 +1540,7 @@ function die() {
   for (const b of W.bullets) { b.fade = true; b.t = 0; }
   for (const k of ['lasers', 'marks', 'swords', 'flying', 'minions', 'haz', 'garg', 'threads', 'bolts']) W[k].length = 0;
   R.sched.length = 0;
+  setTimeout(() => { if (G.phase !== 'dead' || document.querySelector('.diedband')) return; const el = document.createElement('div'); el.className = 'diedband'; el.innerHTML = `<span>${tl('YOU DIED')}</span>`; app.appendChild(el); }, 650);
 }
 // best = the furthest point reached: journey first, then chapter (boss rush runs are not counted)
 function recordBest(won) {
@@ -1603,7 +1604,7 @@ function update(rdt) {
   } else if (G.phase === 'caught' || G.phase === 'fled') {
     G.endT += rdt; if (G.endT > (G.phase === 'caught' ? 2 : 2.2) && !G.done) { G.done = true; onCatchEnd(G.phase === 'caught'); }
   } else if (G.phase === 'dead') {
-    G.endT += rdt; if (G.endT > 3 && !G.done) { G.done = true; onDeath(); }
+    G.endT += rdt; if (G.endT > 4.2 && !G.done) { G.done = true; onDeath(); }
   }
   const pdt = G.phase === 'paused' ? 0 : rdt * (G.hitstop > 0 ? .3 : 1);
   for (const arr of [W.parts, W.trail]) for (let i = arr.length - 1; i >= 0; i--) { const p = arr[i]; p.t += pdt; p.x += p.vx * pdt; p.y += p.vy * pdt; p.vx *= 1 - 2.5 * pdt; p.vy *= 1 - 2.5 * pdt; if (p.t >= p.life) arr.splice(i, 1); }
@@ -1753,7 +1754,8 @@ function drawSpeech(c, say, bx, by) {
   lines.push(ln);
   const tw = Math.max(...lines.map((l) => c.measureText(l).width)) + 22, th = lines.length * 18 + 14;
   const right = bx + S * .75 + tw < view.w - 6;
-  const x0 = right ? bx + S * .7 : Math.max(6, bx - S * .7 - tw), y0 = Math.max(bossA.top - 4, by - S * .9);
+  const hudLow = right ? bossA.top - 4 : ($('.hud-l') ? $('.hud-l').getBoundingClientRect().bottom - app.getBoundingClientRect().top + 6 : bossA.top); // never over your bars and shields
+  const x0 = right ? bx + S * .7 : Math.max(6, bx - S * .7 - tw), y0 = Math.max(hudLow, by - S * .9);
   c.globalAlpha = out; c.translate(x0 + (right ? 0 : tw), y0 + th); c.scale(.6 + .4 * k, .6 + .4 * k); c.translate(-(x0 + (right ? 0 : tw)), -(y0 + th));
   c.fillStyle = 'rgba(10,8,6,.92)'; c.strokeStyle = 'rgba(200,170,110,.55)'; c.lineWidth = 1;
   c.beginPath(); c.rect(x0, y0, tw, th); c.fill(); c.stroke();
@@ -2136,7 +2138,7 @@ function updateBoxMsg() {
     else if (G.phase === 'bossdie' && G.endT > .7) h = `<div class="bm-mid clear">${R.boss && R.boss.def.king != null ? tl('King Felled') : R.cfg.secret ? tl('Horror Unmade') : tl('Foe Vanquished')}</div>`;
     else if (G.phase === 'caught') h = `<div class="bm-mid clear">${tl('Prize Claimed')}</div>`;
     else if (G.phase === 'fled' && G.endT > .2) h = `<div class="bm-mid dead">${tl('You Lost')}</div>`;
-    else if (G.phase === 'dead' && G.endT > .5) h = `<div class="bm-mid dead died">${tl('YOU DIED')}</div>`;
+    else if (G.phase === 'dead') h = '';
   }
   if (h !== boxCache) { boxCache = h; boxmsg.innerHTML = h; }
 }

@@ -14,6 +14,7 @@ let toastTimer = 0;
 function toast(msg) { toastEl.innerHTML = msg; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2400); }
 function deny(msg) { Snd.deny(); buzz(20); toast(msg); }
 function leaveArena() {
+  document.querySelectorAll('.diedband:not(.out)').forEach((e) => e.remove());
   if (fireFx.active || $('#fireov')) closeFire(true);
   if (typeof BF_VID !== 'undefined') BF_VID.pause();
   G.showArena = false; G.phase = 'idle'; hud.classList.remove('on'); pausebar.classList.remove('on'); { const ab = document.getElementById('arenabg'); if (ab) ab.className = ''; }
@@ -830,12 +831,10 @@ function onDeath() {
   run.souls = 0; refreshStats(); run.hp = stats.maxHP; run.vials = run.vialMax; run.at = run.lastFire != null ? run.lastFire : 0;
   respawnFoes();
   saveRun();
-  leaveArena(); Snd.setMusic('dead'); G.bgTint = [120, 20, 20];
-  show(`<div class="screen death-scr" data-a="rise"><div class="grow"></div><div class="death-h">${tl('YOU DIED')}</div><div class="grow"></div></div>`);
-  const sc = scr.querySelector('.death-scr'), t0 = performance.now();
-  if (sc) sc.style.pointerEvents = 'none';
-  setTimeout(() => { if (sc && sc.isConnected) sc.style.pointerEvents = 'auto'; }, 1600); // a tap carries on, but not by accident
-  setTimeout(() => { if (sc && sc.isConnected) A.rise(); }, 4200);
+  // no second screen: the band fades and you stand on the map at your last bonfire
+  const band = document.querySelector('.diedband'); if (band) { band.classList.add('out'); setTimeout(() => band.remove(), 900); }
+  Snd.kindle(); showMap();
+  if (run.blood && !unlocks.tutSouls) setTimeout(soulsTutorial, 1100);
 }
 function rollPrize(r) {
   const freeTech = Object.keys(TECHS).filter((id) => !unlocks.techs.includes(id));
@@ -1452,3 +1451,23 @@ if ('serviceWorker' in navigator && /^https:$|^http:$/.test(location.protocol) &
 if (TEST) window.__nerve = { tick(dt) { update(dt); draw(); if (mapView.active) drawMapFrame(); fireFrame(dt || 0); }, get run() { return run; }, set run(v) { run = v; }, get R() { return R; }, G, H, W, ptr, box, bossA, PAT,
   get stats() { return stats; }, refreshStats, fireTutorial, coachNext, journeyHTML, artImg, renderNodePanel, startLevel, newRun, loadRun, showMap, enterNode, makeWorldMap, mapView, laserHits, inSafe, cage, spawnSword, settings, unlocks, landHit, pad, TECHS, rollPrize, onCatchEnd, BOSS_IMG, CATCH_GAMES, onLevelWon,
   levelCfg, levelD, levelHP, bossHP, bossDamage, soulsFor, fightExtras, rushStart, rushCfg, hazSpawn, prepFight, unlockAll, onMapTap, zoomAt, mapGraph, canVisit, openFire, onDeath, showMerchant, fireFx, enterChapter, showSlots, showClasses, showGot, storageItem, prepInfo, castSpell };
+
+// the first death: the map shows where your souls lie and how to get them back
+function soulsTutorial() {
+  if (!run || !run.blood || unlocks.tutSouls || !mapView.active || G.showArena) return;
+  const n = run.map.nodes[run.blood.node]; if (!n) return;
+  unlocks.tutSouls = true; saveUnlocks();
+  focusMap(n.px, n.py - 20);
+  setTimeout(() => {
+    const V = mapView, sx = V.ox + n.px * V.z, sy = V.oy + n.py * V.z - 56, el = document.createElement('div');
+    el.className = 'soultut'; el.style.setProperty('--x', sx + 'px'); el.style.setProperty('--y', sy + 'px');
+    const below = sy < view.h * .55;
+    el.innerHTML = `<i class="st-ring"></i><div class="st-card ${below ? 'below' : 'above'}" style="${below ? `top:${sy + 64}px` : `bottom:${view.h - sy + 64}px`}">
+      <small>${tl('YOUR LOST SOULS')}</small><b>${tl('{0} souls lie where you fell.', fmt(run.blood.souls))}</b>
+      <p>${tl('Defeat <b>{0}</b> to take them back. If you die before that, they are gone for good.', BOSSES[n.boss].name)}</p>
+      <button class="btn" data-k="ok">${tl('Understood')}</button></div>`;
+    app.appendChild(el); Snd.select();
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 400); };
+    el.addEventListener('click', (e) => { if (e.target.closest('[data-k="ok"]') || !e.target.closest('.st-card')) close(); });
+  }, 350);
+}

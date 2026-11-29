@@ -644,7 +644,7 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
       }
     }
     if (n.type === 'level' && n.k === 5) drawCrownSpin(c, n.px, n.py - r * .72, r * 2.3);
-    if (state.blood === n.id) drawBloodMark(c, n.px + r * .72, n.py + r * .62, r * .62, t);
+    if (state.blood === n.id) drawLostSouls(c, n.px, n.py - r * 2.15, r * 1.0, t);
     if (done && n.type === 'level') { c.strokeStyle = 'rgba(200,40,40,.85)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(n.px - r * .45, n.py - r * .45); c.lineTo(n.px + r * .45, n.py + r * .45); c.moveTo(n.px + r * .45, n.py - r * .45); c.lineTo(n.px - r * .45, n.py + r * .45); c.stroke(); }
     const label = n.type === 'vault' ? tl('Trial') : n.type === 'fire' ? tl('Bonfire') : n.type === 'merchant' ? tl('Merchant') : NODE_LABEL[n.type] ? tl(NODE_LABEL[n.type]) : '';
     if (label && (avail || sel || n.type === 'fire' || n.type === 'merchant')) {
@@ -684,5 +684,39 @@ function drawBloodMark(c, x, y, s, t) {
   const fl = .7 + .3 * Math.sin(t * 6); // the soul
   c.fillStyle = `rgba(255,${Math.round(190 + 50 * fl)},${Math.round(150 + 60 * fl)},.95)`; c.shadowColor = '#ff5040'; c.shadowBlur = 8 * fl;
   c.beginPath(); c.moveTo(x, y + s * .35); c.quadraticCurveTo(x - s * .38, y - s * .05, x, y - s * .55 - s * .1 * Math.sin(t * 5)); c.quadraticCurveTo(x + s * .38, y - s * .05, x, y + s * .35); c.fill();
+  c.restore();
+}
+
+// your lost souls: a soul-flame of blood and ember hovering over the foe that killed you, a heart at its core,
+// sparks circling it and drops of blood falling to the foe below
+function drawLostSouls(c, x, y0, s, t) {
+  const y = y0 + Math.sin(t * 2.1) * s * .18, fl = .8 + .2 * Math.sin(t * 7.3) * Math.sin(t * 3.1);
+  c.save();
+  // the drops that fall from it to the foe
+  for (let i = 0; i < 3; i++) { const k = (t * .7 + i / 3) % 1; c.globalAlpha = (1 - k) * .8; c.fillStyle = '#9a0c0c'; c.beginPath(); c.ellipse(x + Math.sin(i * 2.3) * s * .15, y + s * .7 + k * s * 1.9, s * .07, s * .11, 0, 0, TAU); c.fill(); }
+  c.globalAlpha = 1;
+  // the glow
+  c.globalCompositeOperation = 'lighter';
+  let g = c.createRadialGradient(x, y, s * .1, x, y, s * 2.3); g.addColorStop(0, `rgba(255,70,40,${(.55 * fl).toFixed(2)})`); g.addColorStop(.45, 'rgba(200,20,20,.22)'); g.addColorStop(1, 'rgba(120,0,0,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, s * 2.3, 0, TAU); c.fill();
+  // three tongues of flame, outer to inner
+  const flame = (w, h, col, ph) => { c.fillStyle = col; c.beginPath(); c.moveTo(x, y + h * .55);
+    c.bezierCurveTo(x - w, y + h * .5, x - w * 1.05, y - h * .1, x - w * .25 + Math.sin(t * 6 + ph) * w * .2, y - h * .55);
+    c.quadraticCurveTo(x + Math.sin(t * 5 + ph) * w * .35, y - h * 1.05, x + w * .2 + Math.sin(t * 4 + ph) * w * .15, y - h * .5);
+    c.bezierCurveTo(x + w * 1.05, y - h * .1, x + w, y + h * .5, x, y + h * .55); c.fill(); };
+  c.globalCompositeOperation = 'source-over';
+  c.shadowColor = '#ff2a1a'; c.shadowBlur = s * .9 * fl;
+  flame(s * .78, s * 1.25, '#5a0808', 0); c.shadowBlur = 0;
+  flame(s * .58, s * 1.0, '#b01a12', 1.3);
+  c.globalCompositeOperation = 'lighter'; flame(s * .38, s * .72, `rgba(255,120,50,${(.85 * fl).toFixed(2)})`, 2.6); c.globalCompositeOperation = 'source-over';
+  // the heart at its core
+  const hs = s * .26 * (.92 + .08 * Math.sin(t * 4.5)), hy = y + s * .12;
+  c.fillStyle = '#ffe6c8'; c.shadowColor = '#ffb070'; c.shadowBlur = s * .5;
+  c.beginPath(); c.moveTo(x, hy + hs * .9); c.bezierCurveTo(x - hs * 1.4, hy, x - hs * .8, hy - hs * 1.05, x, hy - hs * .35); c.bezierCurveTo(x + hs * .8, hy - hs * 1.05, x + hs * 1.4, hy, x, hy + hs * .9); c.fill();
+  c.shadowBlur = 0;
+  // sparks circling it
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 6; i++) { const a = t * 1.6 + i / 6 * TAU, rr = s * (1.05 + .12 * Math.sin(t * 3 + i)), px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * .45;
+    c.fillStyle = `rgba(255,${Math.round(150 + 80 * Math.sin(t * 5 + i))},90,${(.5 + .5 * Math.sin(a)).toFixed(2)})`; c.beginPath(); c.arc(px, py, s * .06 + s * .03 * Math.sin(a), 0, TAU); c.fill(); }
   c.restore();
 }
