@@ -288,10 +288,11 @@ fightIntro = function () {
   const b = R.boss.def, big = b.king != null || b.secret, deb = R.debuff ? DEBUFFS[R.debuff] : null;
   const el = document.createElement('div'); el.className = 'dream' + (big ? ' big' : '');
   el.innerHTML = `<i class="dr-blur"><i class="dr-haze"></i></i>${deb ? `<div class="wp-rule"><span class="debuff">${deb.name}</span> ${deb.desc}</div>` : ''}`;
-  app.appendChild(el); buzz(12); Snd.fx('fog', .45, .85);
+  app.appendChild(el); buzz(12); if (!dreamCarry) Snd.fx('fog', .45, .85);
+  dreamWake(big ? 4.2 : 3.6);
   let gone = false, sayAt = 0;
   const begin = () => {
-    if (gone) return; gone = true; el.remove();
+    if (gone) return; gone = true; el.remove(); dreamWakeEnd();
     if (G.phase !== 'intro' || !R) return;
     G.say = null; regrab(); R.main.gap = Math.max(R.main.gap, 1.1); if (R.side) R.side.gap = Math.max(R.side.gap, 3);
     beginPlay(false); R.started = true; R.sayT = rand(10, 15);
@@ -306,6 +307,50 @@ fightIntro = function () {
   }, big ? 3800 : 3200);
   // a tap: the line shows in full at once, a second tap starts the fight
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!sayAt || !G.say) return; if (G.say.t < G.say.txt.length / 30) G.say.t = G.say.txt.length / 30 + .01; else if (performance.now() - sayAt > 400) begin(); });
+};
+
+// v20: falling asleep into a fight. The map sinks towards the foe and dissolves into a bright haze;
+// the fight wakes from that haze, close on the foe, and slowly draws back into focus.
+let dreamCarry = false;
+const DREAM_EASE = 'cubic-bezier(.55,0,.25,1)';
+function dreamVeil() { let v = document.querySelector('.dveil'); if (!v) { v = document.createElement('div'); v.className = 'dveil'; v.innerHTML = '<i></i><i></i><i></i>'; document.body.appendChild(v); } return v; }
+function dreamSink(n, go) {
+  const wrap = document.querySelector('.map-wrap'), V = mapView;
+  if (!wrap || !n || n.px == null || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+  const sx = V.ox + n.px * V.z, sy = V.oy + n.py * V.z, T = 1.7;
+  Snd.fx('fog', .45, .85); buzz(8);
+  wrap.style.transformOrigin = `${sx}px ${sy}px`; wrap.style.willChange = 'transform, filter';
+  wrap.style.transition = `transform ${T}s ${DREAM_EASE}, filter ${T}s ${DREAM_EASE}`;
+  void wrap.offsetWidth;
+  const tx = V.w / 2 - sx, ty = V.h * .3 - sy; // the foe drifts to where it will stand in the fight
+  wrap.style.transform = `translate(${tx}px, ${ty}px) scale(3.2)`; wrap.style.filter = 'blur(16px) brightness(1.35) saturate(.55)';
+  const v = dreamVeil(); v.style.setProperty('--vx', '50%'); v.style.setProperty('--vy', '30%'); v.style.setProperty('--vt', T + 's'); v.className = 'dveil';
+  void v.offsetWidth; v.classList.add('on');
+  dreamCarry = true;
+  setTimeout(() => { go(); setTimeout(() => { const v = document.querySelector('.dveil.on'); if (v && G.phase !== 'intro') { dreamCarry = false; v.classList.remove('on'); v.classList.add('off'); setTimeout(() => v.remove(), 1800); } }, 400); }, T * 1000 - 60);
+}
+function dreamWake(T) {
+  const els = ['#bg', '#game', '#arenabg'].map((q) => document.querySelector(q)).filter(Boolean);
+  const ox = view.w ? bossA.cx / view.w * 100 : 50, oy = view.h ? bossA.cy / view.h * 100 : 18;
+  for (const e of els) {
+    e.style.transition = 'none'; e.style.transformOrigin = `${ox}% ${oy}%`;
+    e.style.transform = 'scale(2.1)'; e.style.filter = e.id === 'arenabg' ? 'brightness(.75) saturate(.45) blur(20px)' : 'blur(18px) brightness(1.3) saturate(.5)';
+  }
+  hud.style.transition = 'none'; hud.style.opacity = '0'; hud.style.filter = 'blur(8px)';
+  void app.offsetWidth;
+  setTimeout(() => {
+    hud.style.transition = `opacity ${T * .4}s ease ${T * .55}s, filter ${T * .4}s ease ${T * .55}s`; hud.style.opacity = ''; hud.style.filter = '';
+    for (const e of els) { e.style.transition = `transform ${T}s ${DREAM_EASE}, filter ${T * .9}s cubic-bezier(.4,0,.3,1)`; e.style.transform = ''; e.style.filter = ''; }
+    const v = document.querySelector('.dveil'); if (v) { v.style.setProperty('--vx', '50%'); v.style.setProperty('--vy', oy + '%'); v.style.setProperty('--vt', T * .85 + 's'); v.classList.remove('on'); v.classList.add('off'); setTimeout(() => { if (v.classList.contains('off')) v.remove(); }, T * 1000); }
+  }, 40);
+  dreamCarry = false;
+}
+function dreamWakeEnd() { hud.style.transition = ''; hud.style.opacity = ''; hud.style.filter = ''; for (const q of ['#bg', '#game', '#arenabg']) { const e = document.querySelector(q); if (e) { e.style.transition = ''; e.style.transform = ''; e.style.filter = ''; e.style.transformOrigin = ''; } } }
+const _prepgo = A.prepgo;
+A.prepgo = () => {
+  const cfg = prepCfg, n = cfg && cfg.node != null && run && run.map ? run.map.nodes[cfg.node] : null;
+  if (!n || !mapView.active) return _prepgo();
+  closeModal(); dreamSink(n, () => { prepCfg = cfg; _prepgo(); });
 };
 
 // ---------------------------------------------------------------- the fight card: change weapon, shield and spells before the fight
@@ -342,3 +387,5 @@ Object.assign(A, {
   prepinfoback: () => renderPrep(),
   sitem: (el) => storageItem(el.dataset.k, el.dataset.i),
 });
+// leaving a fight (or fleeing during its dream) never leaves the canvases zoomed or blurred
+{ const _leaveArena = leaveArena; leaveArena = function () { dreamWakeEnd(); return _leaveArena.apply(this, arguments); }; }

@@ -852,12 +852,12 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 .st-item .lackx{position:absolute;right:5px;bottom:4px;font:700 15px/1 var(--serif);color:#e0302a;text-shadow:0 0 6px rgba(224,48,42,.7),0 1px 2px #000;pointer-events:none}
 /* v16: drifting into a fight like into a dream: everything blurred and hazy, slowly coming into focus */
 .dream{position:absolute;inset:0;z-index:35;pointer-events:auto}
-.dr-blur{position:absolute;inset:0;overflow:hidden;-webkit-backdrop-filter:blur(18px) saturate(.55) brightness(1.15);backdrop-filter:blur(18px) saturate(.55) brightness(1.15);animation:drIn 3.6s cubic-bezier(.45,0,.25,1) both}
+.dr-blur{position:absolute;inset:0;overflow:hidden;animation:drIn 3.6s cubic-bezier(.45,0,.25,1) both}
 .dream.big .dr-blur{animation-duration:4.2s}
 .dr-haze{position:absolute;inset:-10%;background:radial-gradient(ellipse at 50% 40%,rgba(255,246,228,.32),rgba(200,190,175,.18) 45%,rgba(20,16,12,.5) 100%);animation:drHaze 3.6s ease-in-out both}
 .dream.big .dr-haze{background:radial-gradient(ellipse at 50% 40%,rgba(255,220,210,.26),rgba(150,60,50,.2) 45%,rgba(20,6,4,.6) 100%);animation-duration:4.2s}
 .dream.talk .wp-rule{opacity:1;transform:none}
-@keyframes drIn{0%{opacity:1;background:#000}14%{opacity:1;background:transparent}45%{opacity:1}100%{opacity:0}}
+@keyframes drIn{0%{opacity:1}45%{opacity:1}100%{opacity:0}}
 @keyframes drHaze{0%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:.6}}
 /* v18: the death is shown once, in the fight */
 .diedband{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;
@@ -876,3 +876,13 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 .soultut .st-card small{font:600 11px var(--serif);letter-spacing:.24em;color:#e0503a}
 .soultut .st-card b{font:600 17px var(--serif);color:var(--text)}
 .soultut .st-card p{font:500 15px/1.45 var(--body);color:var(--dim);margin:0} .soultut .st-card p b{font:inherit;color:#e06a50}
+
+/* v20: the dream veil - a bright haze that swells over the foe as you fall asleep into the fight, and thins as you wake */
+.dveil{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;--vx:50%;--vy:40%;--vt:1.7s;transition:opacity var(--vt) cubic-bezier(.55,0,.25,1)}
+.dveil.on{opacity:1;transition-timing-function:cubic-bezier(.75,0,.6,1)}
+.dveil.off{opacity:0;transition-timing-function:cubic-bezier(.3,0,.2,1)}
+.dveil i{position:absolute;inset:-20%;border-radius:50%}
+.dveil i:nth-child(1){background:radial-gradient(circle at var(--vx) var(--vy),rgba(255,250,236,.95),rgba(236,226,206,.6) 18%,rgba(150,140,128,.35) 42%,rgba(12,10,8,.85) 85%);inset:0;border-radius:0;transition:background-position var(--vt)}
+.dveil i:nth-child(2),.dveil i:nth-child(3){inset:0;border-radius:0;mix-blend-mode:screen;background:radial-gradient(circle at calc(var(--vx) - 18%) calc(var(--vy) + 12%),rgba(255,236,200,.35),transparent 30%),radial-gradient(circle at calc(var(--vx) + 22%) calc(var(--vy) - 8%),rgba(220,230,255,.3),transparent 26%);animation:dvDrift 5s ease-in-out infinite alternate}
+.dveil i:nth-child(3){background:radial-gradient(circle at calc(var(--vx) + 6%) calc(var(--vy) + 26%),rgba(255,214,230,.28),transparent 28%),radial-gradient(circle at calc(var(--vx) - 26%) calc(var(--vy) - 20%),rgba(255,246,220,.25),transparent 24%);animation-duration:6.5s;animation-direction:alternate-reverse}
+@keyframes dvDrift{0%{transform:scale(1) rotate(0)}100%{transform:scale(1.25) rotate(8deg)}}
