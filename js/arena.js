@@ -29,11 +29,10 @@ Object.keys(HAZARDS).forEach((k) => { if (k !== 'gates') delete HAZARDS[k]; });
 Object.assign(HAZARDS, {
   barrage: { name: 'Barrage', from: 0, desc: 'Missiles fly in <b class="r">marked lanes</b>, wave after wave. One lane always stays open.' },
   weights: { name: 'Falling Weights', from: 2, desc: 'Iron weights crash down on <b class="r">marked squares</b>. Step to an unmarked one.' },
-  shutter: { name: 'Iris Seals', from: 5, desc: 'An iris opens <b class="r">where you stand</b> and closes. Be outside it when it shuts.' },
-  gates: Object.assign(HAZARDS.gates, { from: 9 }),
+  gates: Object.assign(HAZARDS.gates, { from: 6 }),
   spikes: { name: 'Spike Rams', from: 13, desc: 'The arena splits into lanes. A lane <b class="r">glows red</b>, then a spiked ram bursts across it. Each ram aims at the lane you stand in: step into another.' },
 });
-const HAZ_ICON = { gates: 'wall', barrage: 'i-barrage', weights: 'i-weight', shutter: 'i-iris', spikes: 'i-spikes' };
+const HAZ_ICON = { gates: 'wall', barrage: 'i-barrage', weights: 'i-weight', spikes: 'i-spikes' };
 
 // ---------------------------------------------------------------- shared helpers
 const twarn = (k = 1) => clamp(1.05 - (R.d - 2) * .045, .74, 1.05) * k * stats.warnMul * (R.debuff === 'quick' ? .85 : 1);
@@ -145,35 +144,6 @@ SET.weights = {
       const sc = 25 / 156, fy = f === 2 ? 214 : 129;
       c.globalAlpha *= land ? 1 : clamp((k - .45) * 2.6, 0, 1);
       sheet(c, 'hz/weight', 4, f, x, y + 6 + drop - (fy - 130) * sc * 0, 260 * sc, { w: 25, ay: fy / 260 });
-      c.restore();
-    }
-  },
-};
-// ---- Iris Seals: one after another, each opens where you stand and shuts after a breath
-SET.shutter = {
-  spawn(d) {
-    const n = d < 3.4 ? 3 : 4, gapT = clamp(.86 - (d - 2) * .04, .64, .86), warn = twarn(1.05); // one seal after another, never piled up
-    newHaz('shutter', (n - 1) * gapT + warn + .9, { n, k: 0, gapT, warnT: warn, r: 12, seals: [] });
-  },
-  upd(z) {
-    const hr = hitR();
-    while (z.k < z.n && z.t >= z.k * z.gapT) { z.k++; z.seals.push({ x: clamp(H.x, 13, 87), y: clamp(H.y, 13, 87), t0: z.t, shut: false }); Snd.fx('door', .35, 1.5); }
-    for (const s of z.seals) {
-      const k = z.t - s.t0 - z.warnT;
-      if (k >= 0 && !s.shut) { s.shut = true; Snd.fx('block', .55, .7); G.shake = Math.max(G.shake, .3); }
-      if (k >= 0 && k < .22 && Math.hypot(H.x - s.x, H.y - s.y) < z.r + hr * .3) { if (strike()) return true; }
-    }
-    return false;
-  },
-  draw(c, z, a) {
-    for (const s of z.seals) {
-      const k = (z.t - s.t0) / z.warnT, after = (z.t - s.t0) - z.warnT; if (after > .75) continue;
-      const fade = after > .45 ? 1 - (after - .45) / .3 : Math.min(1, k * 4);
-      c.save(); c.globalAlpha = a * fade;
-      if (k < 1) { teleFill(c, k); c.beginPath(); c.arc(s.x, s.y, z.r, 0, TAU); c.fill(); teleLine(c, k); c.stroke(); }
-      else if (after < .22) { teleFill(c, 1, true); c.beginPath(); c.arc(s.x, s.y, z.r, 0, TAU); c.fill(); }
-      const f = k < .55 ? 0 : k < 1 ? 1 : after < .3 ? 2 : 3;
-      const W2 = z.r * 2.35; sheet(c, 'hz/iris', 4, f, s.x, s.y, W2 * 300 / 288, { w: W2, a: .92 }); // the iris is exactly as big as the circle that hurts
       c.restore();
     }
   },
@@ -595,7 +565,6 @@ startLevel = function (cfg) {
 if (typeof LANG !== 'undefined' && LANG === 'de') {
   Object.assign(HAZARDS.barrage, { name: 'Sperrfeuer', desc: 'Geschosse fliegen in <b class="r">markierten Bahnen</b>, Welle um Welle. Eine Bahn bleibt immer frei.' });
   Object.assign(HAZARDS.weights, { name: 'Fallende Gewichte', desc: 'Eisengewichte krachen auf <b class="r">markierte Felder</b>. Tritt auf ein freies.' });
-  Object.assign(HAZARDS.shutter, { name: 'Irissiegel', desc: 'Eine Iris öffnet sich <b class="r">wo du stehst</b> und schließt sich. Sei draußen, wenn sie zugeht.' });
   Object.assign(HAZARDS.spikes, { name: 'Stachelrammen', desc: 'Die Arena teilt sich in Bahnen. Eine Bahn <b class="r">glüht rot</b>, dann schießt ein Stachelrammbock hindurch. Jeder zielt auf deine Bahn: wechsle in eine andere.' });
   Object.assign(MOBS.rope, { name: 'Knotenhenker', desc: 'Wirft eine Schlinge <b class="r">dorthin, wo du stehst</b>. Verlass den Ring, bevor er zuschnappt.' });
   Object.assign(MOBS.worm, { name: 'Bandwurm', desc: 'Schnellt aus der Wand <b class="r">deine Reihe</b> entlang. Raus aus der markierten Bahn.' });

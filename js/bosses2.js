@@ -65,6 +65,7 @@ const EXTRA_FOES = [
     W.extra = EXTRA_FOES[a].map((f, s) => {
       const id = `a${a + 1}_x${s + 1}`, pool = ['lasers', 'gargoyles'];
       if (s < 2) pool.push(...take(EASY, 3), ...take(MID, 1 + late)); else pool.push(...take(EASY, 2), ...take(MID, 2), ...take(HARD, s >= 3 ? 1 : late));
+      pool.push(...take(RITES(a), s < 2 ? 1 : 2));
       BOSSES[id] = { name: de ? f[1] : f[0], img: `b/${String(a + 1).padStart(2, '0')}-x${s + 1}`, pool, unique: false, area: a, king: null, extra: true };
       BOSS_LINES[id] = [de ? f[3] : f[2]];
       return id;

@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 30;
+const GAME_V = 31;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -376,7 +376,9 @@ const TECHS = {
     desc: 'A slot machine beside your thumb spins after every <b>5 hits</b>. <b>1 in 4</b> spins hits the jackpot: for <b>30 s</b> every shot turns to gold, nothing can hurt you, and touching gold pays out <b class="g">souls</b>.' },
 };
 const TECH_CHANCE = { 4: .25, 5: .5 }; // chance an epic / legendary prize is a Special Technique
-const ALL_PATTERNS = ['rain', 'sleet', 'aimed', 'burst', 'walls', 'bounce', 'sprinkler', 'spiral', 'lasers', 'cross', 'diag', 'chase', 'gargoyles', 'arrows', 'phantom'];
+const ALL_PATTERNS = ['rain', 'sleet', 'aimed', 'burst', 'walls', 'bounce', 'sprinkler', 'spiral', 'lasers', 'cross', 'diag', 'chase', 'gargoyles', 'arrows', 'phantom', 'skulls', 'javelins', 'pale', 'vise'];
+// the rites (rites.js): choreographed attacks after the old bullet-box duels; every foe gets at least one
+const RITES = (a) => a === 0 ? ['skulls', 'javelins', 'vise'] : ['skulls', 'javelins', 'vise', 'pale'];
 // 14 areas, each painted by the user: a main road (bottom to the final boss) and side branches to prize games etc.
 // Coordinates are fractions of the square painting. stops: polyline indexes of L1 L2 shop L3 ... (order of STOP_KINDS).
 // sides: { after: stop number the branch leaves from, from: polyline index, pts: the branch out to its spot }
@@ -449,17 +451,17 @@ for (const id in BOSSES) Object.assign(BOSSES[id], { unique: true, secret: true,
     const late = a >= 6 ? 1 : 0;
     W.bosses = AREA_BOSS_NAMES[a].map((name, s) => {
       const id = `a${a + 1}_${s + 1}`, pool = s === 0 && a === 0 ? ['lasers'] : ['lasers', 'gargoyles']; // gargoyles join from the second foe on
-      if (s === 0) pool.push(...take(EASY, 3), ...take(MID, late));
-      else if (s === 1) pool.push(...take(EASY, 3), ...take(MID, 1 + late));
-      else if (s === 2) pool.push(...take(EASY, 2), ...take(MID, 2), ...take(HARD, late));
-      else if (s === 3) pool.push(...take(EASY, 2), ...take(MID, 2), ...take(HARD, 1));
-      else pool.push(W.sig, ...take(EASY, 2), ...take(MID, 3), ...HARD);
+      if (s === 0) pool.push(...take(EASY, 3), ...take(MID, late), ...take(RITES(a), 1));
+      else if (s === 1) pool.push(...take(EASY, 3), ...take(MID, 1 + late), ...take(RITES(a), 1));
+      else if (s === 2) pool.push(...take(EASY, 2), ...take(MID, 2), ...take(HARD, late), ...take(RITES(a), 2));
+      else if (s === 3) pool.push(...take(EASY, 2), ...take(MID, 2), ...take(HARD, 1), ...take(RITES(a), 2));
+      else pool.push(W.sig, ...take(EASY, 2), ...take(MID, 3), ...HARD, ...take(RITES(a), 3));
       BOSSES[id] = { name, img: `b/${String(a + 1).padStart(2, '0')}-${s + 1}`, pool, unique: s === 4, area: a, king: s === 4 ? a : null };
       return id;
     });
     W.final = W.bosses[4];
     W.champ = `a${a + 1}_m`;
-    BOSSES[W.champ] = { name: CHAMPION_NAMES[a], img: `b/${String(a + 1).padStart(2, '0')}-m`, pool: ['lasers', 'gargoyles', ...take(EASY, 2), ...take(MID, 2), ...take(HARD, late)], unique: false, area: a, king: null, champ: true };
+    BOSSES[W.champ] = { name: CHAMPION_NAMES[a], img: `b/${String(a + 1).padStart(2, '0')}-m`, pool: ['lasers', 'gargoyles', ...take(EASY, 2), ...take(MID, 2), ...take(HARD, late), ...take(RITES(a), 2)], unique: false, area: a, king: null, champ: true };
     if (PHASE2_KINGS.includes(a)) BOSSES[W.final].phase2 = true;
     BOSSES[W.secret].img = `b/${String(a + 1).padStart(2, '0')}-s`; // the region's horror, painted with the region's foes
   });
@@ -472,8 +474,8 @@ const FINAL_WORLD = WORLDS.length;
 // A chapter's king is a spike on top: harder than the next chapter's first foe.
 const levelIndex = (w, k) => (w - 1) * 4 + Math.min(k, 4) - 1;
 function levelD(w, k, j = 1) {
-  let d = 2.15 + levelIndex(w, k) * .072;          // 1.75 (chapter 1, foe 1) .. 5.5 (chapter 14, foe 4)
-  if (k >= 5) d += .55 + w * .02;                   // kings: +0.57 .. +0.83
+  let d = 2.55 + levelIndex(w, k) * .075;          // 2.55 (chapter 1, foe 1: already a real fight) .. 5.48 (chapter 10, foe 4)
+  if (k >= 5) d += .6 + w * .03;                    // kings: +0.63 .. +0.9
   d += (j - 1) * 1.1;                               // every new journey is a lot harder
   return Math.min(d, 8.5);
 }
@@ -486,7 +488,7 @@ function levelHP(w, k, j = 1) {
 const bossHP = (w, k, j = 1) => Math.round(levelHP(w, k, j) * expAR(Math.min(w, 14)) / 5) * 5;
 // obstacles join the fights as you go (level index from which they appear)
 const HAZARDS = {
-  gates: { name: 'Walls', from: 5, desc: 'Rows of <b class="r">stone walls</b> rush through the arena. Slip through their gaps. While they pass, every other attack holds still.' },
+  gates: { name: 'Walls', from: 5, desc: 'Close rows of <b class="r">ancient walls</b> rush through the arena. Slip through their gaps. While they pass, every other attack holds still.' },
   crush: { name: 'Closing walls', from: 14, desc: 'Two walls <b class="r">close in</b> from the sides, then pull back.' },
   sweep: { name: 'Scythe', from: 26, desc: 'A <b class="r">scythe</b> sweeps around the arena. Watch the warning arc.' },
   rubble: { name: 'Falling masonry', from: 8, desc: 'Shadows gather on the floor, then <b class="r">stones crash down</b> on them, one after another.' },

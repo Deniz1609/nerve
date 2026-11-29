@@ -228,7 +228,7 @@ function soulsFor(w, k, j = 1, secret = false) {
   return Math.round(b * (secret ? 3 : K_SOULS[Math.min(k, 5) - 1]) / 10) * 10;
 }
 function bossDamage(w, k, j = 1, secret = false) {
-  const f = secret ? .4 : k >= 5 ? .34 : k === 4 ? .29 : .26;
+  const f = secret ? .42 : k >= 5 ? .37 : k === 4 ? .32 : .29; // three to four hits kill you, kings in three
   return Math.round(expHP(Math.min(w, 14)) * f * (1 + .25 * (j - 1)));
 }
 

@@ -658,8 +658,8 @@ function fightExtras(w, k, j = 1) {
   const i = levelIndex(w, k) + (j - 1) * 40;
   const p = clamp(i / 39, 0, 1.6); // 0 at the first foe, 1 at the last king, more on a new journey
   return { haz: hazardsFor(w, k, j), hazIv: clamp(7.4 - i * .08, 4.2, 7.4) * (k >= 5 ? .85 : 1), gapK: clamp(1.05 - i * .011, .5, 1.05),
-    rest: clamp(1.5 - p * 1.1, .28, 1.5) * (k >= 5 ? .9 : 1), // the pause before the next attack shortens as you go
-    spd: 1 + .3 * Math.min(p, 1.5), // and every attack moves faster
+    rest: clamp(1.05 - p * .78, .24, 1.05) * (k >= 5 ? .85 : 1), // short pauses from the start, shorter as you go
+    spd: 1.04 + .3 * Math.min(p, 1.5), // and every attack moves faster
     side: false }; // one attack at a time
 }
 function levelCfg(n) {

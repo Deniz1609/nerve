@@ -472,7 +472,7 @@ const gargLive = () => W.garg.some((g) => !g.dead);
 function attacksLive() {
   if (!R) return 0;
   const mt = R.main.p && R.main.p.type;
-  let n = (R.main.p && mt !== 'mobs' ? 1 : 0) + (R.main.pre ? 1 : 0) + (R.side && R.side.p ? 1 : 0);
+  let n = (R.main.p && mt !== 'mobs' && !(PAT[mt] && PAT[mt].rite) ? 1 : 0) + (R.main.pre ? 1 : 0) + (R.side && R.side.p ? 1 : 0);
   for (const z of W.haz) if (z.st !== 'out') n++;
   if (gargLive() && mt !== 'gargoyles') n++;
   if (W.minions.length && mt !== 'minions') n++;
@@ -498,8 +498,8 @@ function runTrack(tr, h, side) {
   if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand || R.wantGates || attacksLive() >= 1)) { tr.gap = .5; return; }
   if (!side && R.stand && R.stand.t >= R.stand.dur) return; // the last stand is over: no new attack
   if (attacksLive() >= 1 || R.p2wait != null) { tr.gap = .25; return; } // one attack at a time (and none while a king gathers itself)
-  if (!side && R.haz.length && !R.laserLock && !R.halt && !R.stand && R.t > 3 && (R.hazT <= 0 || R.wantGates)) { // an obstacle takes its turn
-    R.hazT = R.hazIv * rand(.8, 1.2); const nh = W.haz.length; hazSpawn();
+  if (!side && R.haz.length && !R.laserLock && !R.halt && !R.stand && R.t > 3 && ((R.hazT <= 0 && R.n - (R.hazN || 0) >= (R.d >= 4.6 ? 1 : 2)) || R.wantGates)) { // an obstacle takes its turn, never two in a row: the foe's own attacks come between
+    R.hazT = R.hazIv * rand(.8, 1.2); R.hazN = R.n; const nh = W.haz.length; hazSpawn();
     if (W.haz.length > nh) { const z = W.haz[W.haz.length - 1], info = HAZARDS[z.kind] || (typeof MOBS !== 'undefined' && MOBS[z.kind]); if (info) announce(info.name); if (R.boss) R.boss.attackT = .9; }
     if (attacksLive() || R.halt || R.wantGates) { tr.gap = R.rest; return; }
   }
@@ -785,11 +785,11 @@ function hazSpawn() {
   const kind = pick(opts), d = R.d;
   hintOnce('haz_' + kind, tl('<b>New obstacle: {0}.</b> {1}', HAZARDS[kind].name, HAZARDS[kind].desc), 4.2);
   if (kind === 'gates') { // fast rows of walls, each with one gap; the next gap is always reachable in time
-    const sp = Math.min(40 + d * 4, 70), th = 8, spacing = Math.max(30, sp * .68), gh = clamp(34 - d * 1.2, 25, 32), n = Math.min(9 + Math.floor(d * 1.2), 17); // a long run of walls to thread
+    const sp = Math.min(40 + d * 4, 70), th = 10, spacing = clamp(sp * .44, 24, 30), gh = clamp(34 - d * 1.2, 26, 32), n = Math.min(10 + Math.floor(d * 1.5), 20); // a long run of close-set ancient walls to thread
     const lo = gh / 2 + 5, hi = 100 - gh / 2 - 5, cols = [];
     let g = rand(lo, hi), s = Math.random() < .5 ? 1 : -1;
     for (let i = 0; i < n; i++) {
-      if (i) { const step = rand(12, 32); if (g + s * step < lo || g + s * step > hi) s = -s; g = clamp(g + s * step, lo, hi); if (Math.random() < .35) s = -s; }
+      if (i) { const step = rand(7, Math.min(22, spacing * .82)); if (g + s * step < lo || g + s * step > hi) s = -s; g = clamp(g + s * step, lo, hi); if (Math.random() < .35) s = -s; } // walls are close now, so each gap moves less
       cols.push({ g, passed: false });
     }
     W.haz.push({ kind, dir: d < 3 ? randi(0, 1) : randi(0, 3), sp, th, spacing, gh, cols, st: 'warn', t: 0, warn: 1.1, life: (100 + th + (n - 1) * spacing) / sp + .1 });
@@ -810,7 +810,7 @@ function hazSpawn() {
 }
 function hazUpdate(h, K) {
   if (R.halt && !W.haz.some((z) => z.kind === 'gates' && z.st !== 'out')) { R.halt = false; R.main.gap = Math.max(R.main.gap, .9); if (R.side) R.side.gap = Math.max(R.side.gap, 1.6); R.hazT = Math.max(R.hazT, R.hazIv); }
-  if (R.haz.length && !R.laserLock && R.t > 3) { R.hazT -= h; if (R.hazT <= 0) {
+  if (R.haz.length && !R.laserLock && R.t > 3 && !hazLive()) { R.hazT -= h; if (R.hazT <= 0) {
     R.hazT = 0; } } // due: the main track starts it when the field is clear
   const hr = HIT_R * stats.hitMul;
   for (let i = W.haz.length - 1; i >= 0; i--) {
@@ -1618,9 +1618,10 @@ function update(rdt) {
     if (ptr.down && !ptr.bot) {
       // exactly 1:1 with the thumb; pushing against a wall drags the offset along, so reversing responds at once
       [H.x, H.y] = padToBox(ptr.sx + ptr.ox, ptr.sy + ptr.oy);
+      if (R.vise) { H.x = clamp(H.x, R.vise.l, R.vise.r); H.y = clamp(H.y, R.vise.t, R.vise.b); } // a closed box holds the heart; the thumb's offset absorbs it
       const [px, py] = boxToPad(H.x, H.y); ptr.ox = px - ptr.sx; ptr.oy = py - ptr.sy;
     }
-    else if (ptr.down) { H.x = clamp(H.x + ptr.dx, 1.5, 98.5); H.y = clamp(H.y + ptr.dy, 1.5, 98.5); }
+    else if (ptr.down) { H.x = clamp(H.x + ptr.dx, R.vise ? R.vise.l : 1.5, R.vise ? R.vise.r : 98.5); H.y = clamp(H.y + ptr.dy, 1.5, 98.5); }
     ptr.dx = ptr.dy = 0;
     if (rdt > 0) { H.vx = lerp(H.vx, (H.x - ox) / rdt, .6); H.vy = lerp(H.vy, (H.y - oy) / rdt, .6); }
     const steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
