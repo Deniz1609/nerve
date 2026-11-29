@@ -114,14 +114,14 @@ SET.barrage = {
 // ---- Falling Weights: a checkerboard of iron, then the other half; a free square is always next to you
 SET.weights = {
   spawn(d) {
-    const n = d < 3 ? 2 : d < 4.6 ? 3 : 4, warn = twarn(1), step = warn * .82, waves = [];
+    const n = d < 3 ? 2 : d < 4.6 ? 3 : 4, warn = twarn(1), step = warn + .62, waves = []; // one wave lands before the next is marked
     let p = Math.random() < .5 ? 0 : 1;
     for (let i = 0; i < n; i++) {
       const cells = [];
       for (let cx = 0; cx < 4; cx++) for (let cy = 0; cy < 4; cy++) if ((cx + cy) % 2 === p) cells.push({ cx, cy, hit: false, dl: (cx + cy * .5) * .05 });
       waves.push({ t0: i * step, cells }); p = 1 - p;
     }
-    newHaz('weights', n * step + warn + 1.1, { waves, warnT: warn });
+    newHaz('weights', (n - 1) * step + warn + .35 + 1.1, { waves, warnT: warn });
   },
   upd(z) {
     const hr = hitR();
@@ -504,7 +504,7 @@ const ALL = Object.assign({}, SET, MOB);
 const _hazSpawn = hazSpawn;
 hazSpawn = function () {
   const busy = (k) => W.haz.some((z) => z.kind === k && z.st !== 'out');
-  const opts = R.haz.filter((k) => HAZARDS[k] && !busy(k)); if (!opts.length) return;
+  const opts = R.haz.filter((k) => HAZARDS[k] && !busy(k) && !(k === 'gates' && R.main.p)); if (!opts.length) { R.hazT = .5; return; } // the walls wait for the foe's attack to end
   const kind = pick(opts);
   if (SET[kind]) SET[kind].spawn(R.d); else { const keep = R.haz; R.haz = [kind]; try { _hazSpawn(); } finally { R.haz = keep; } }
 };
@@ -536,6 +536,7 @@ PAT.mobs = { make(d) {
 } };
 const _startLevel = startLevel;
 startLevel = function (cfg) {
+  resize(); // measure the screen afresh: the foe's bar always sits between the foe and the box
   _startLevel(cfg);
   if (R && R.boss && !R.critter) { R.mobs = mobsFor(run.world).slice(); if (!R.pool.includes('mobs')) R.pool = R.pool.concat('mobs', 'mobs'); /* twice: minions are a common attack */ R.hazT = Math.min(R.hazT || 9, 5); }
 };
@@ -554,10 +555,14 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
   Object.assign(MOBS.hood, { name: 'Trauernder der Wache', desc: 'Speit <b class="r">violettes Feuer</b> in einem markierten Kegel.' });
   Object.assign(MOBS.hand, { name: 'Steinbruchhand', desc: 'Ihr Schatten folgt dir, <b class="r">wird rot</b>, dann fällt die Faust.' });
   Object.assign(MOBS.purse, { name: 'Beutelschreiter', desc: 'Wirft <b class="r">schwere Münzen</b> auf markierte Stellen.' });
-  Object.assign(DE, { 'Minions': 'Schergen', 'Smithing Stone': 'Schmiedestein', 'Exotic Smithing Stone': 'Exotischer Schmiedestein', 'FROM THE KING': 'VOM KÖNIG',
+  Object.assign(DE, { 'You will start at the beginning of {0}. Its foes wait again.': 'Du beginnst am Anfang von {0}. Seine Feinde warten wieder.', 'Minions': 'Schergen', 'Smithing Stone': 'Schmiedestein', 'Exotic Smithing Stone': 'Exotischer Schmiedestein', 'FROM THE KING': 'VOM KÖNIG',
     'Highest': 'Höchste Stufe', 'You need more Smithing Stones.': 'Du brauchst mehr Schmiedesteine.',
     'The final step needs an <b>Exotic Smithing Stone</b>. Every chapter’s king carries one.': 'Die letzte Stufe braucht einen <b>Exotischen Schmiedestein</b>. Jeder König eines Kapitels trägt einen.',
     'You need an Exotic Smithing Stone. Every chapter’s king carries one.': 'Du brauchst einen Exotischen Schmiedestein. Jeder König eines Kapitels trägt einen.',
     'Ore cut from the old roads. The Smith reinforces a weapon with it, one step at a time.': 'Erz aus den alten Straßen. Der Schmied verstärkt damit eine Waffe, Stufe um Stufe.',
     'A stone the kings kept for themselves, warm to the touch. The Smith needs one for the final step of any weapon.': 'Ein Stein, den die Könige für sich behielten, warm in der Hand. Der Schmied braucht ihn für die letzte Stufe jeder Waffe.' });
 }
+
+// the screen's height changes when Safari shows or hides its bars, often without a resize event: measure again whenever it does
+if (typeof ResizeObserver !== 'undefined') { let rq = 0; new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); }).observe(app); }
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => window.dispatchEvent(new Event('resize')));

@@ -243,7 +243,7 @@ function loadRun(slot) {
   if (run.screen === 'casino' && run.casino) showCasino(); else showMap();
 }
 function enterChapter(n) {
-  run.world = n; run.map = makeWorldMap(n); run.done = [0]; run.walked = []; run.at = 0; run.lit = [0]; run.lastFire = 0; run.merch = null;
+  run.world = n; run.map = makeWorldMap(n); run.done = [0]; run.walked = []; run.at = 0; run.lit = []; run.lastFire = 0; run.since = []; run.merch = null;
   run.top = Math.max(run.top || 1, n);
 }
 // text appears letter by letter with a little voice (a blip per letter); returns a function that finishes at once
@@ -284,7 +284,7 @@ function makeWorldMap(w) {
   const RARW = trialWeights(w, j), rollRar = () => weighted([1, 2, 3, 4, 5], (q) => RARW[q]);
   const special = (type) => type === 'vault' ? { rar: rollRar(), game: pick(Object.keys(CATCH_GAMES)) } : type === 'casino' ? { game: pick(Object.keys(CASINO_GAMES)) } : {};
   const m0 = A.main[0], m1 = A.main[A.stops[0]], dd = Math.hypot(m0[0] - m1[0], m0[1] - m1[1]) || 1, k0 = Math.max(1, .095 / dd);
-  const start = add('fire', [m1[0] + (m0[0] - m1[0]) * k0, Math.min(1.04, m1[1] + (m0[1] - m1[1]) * k0)], { fk: 'start' });
+  const start = add('start', [m1[0] + (m0[0] - m1[0]) * k0, Math.min(1.04, m1[1] + (m0[1] - m1[1]) * k0)]);
   const stopIds = A.stops.map((pi, s) => {
     const kind = STOP_KINDS[s];
     if (kind === 'M') return add('level', A.main[pi], { k: 3, num: 4, boss: A.champ, champ: true });
@@ -311,10 +311,10 @@ function makeWorldMap(w) {
       if (road.some((p) => Math.hypot(p[0] - x, p[1] - y) < .07)) continue;
       bd = d; best = [x, y];
     }
-    if (best) { const f = add('fire', best, { fk: 'mid' }); links.push({ a: mi, b: f, pts: [[M.x, M.y], best] }); }
+    // (v17: the bonfire beside the road is gone; bonfires now stand on the road after every third foe)
   }
   const v = nodes.find((n) => n.type === 'vault'); if (v && w === 5) v.rar = 5;
-  addExtraFoes(A, nodes, links, stopIds);
+  addExtraFoes(A, nodes, links, stopIds); addRoadFires(nodes, links, stopIds);
   return { nodes, links, seed: randi(1, 1e9) };
 }
 function mapGraph() {
@@ -336,6 +336,53 @@ function mapGraph() {
 function availNodes() { return [...mapGraph().front]; }
 // a bonfire you walked away from is behind you for good (dying brings you back to the last one you rested at);
 // one beside the road can only be reached from the spot right next to it
+function splitRoad(nodes, links, li, props) {
+  const pts = links[li].pts; let len = 0; const seg = [];
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); len += d; }
+  let acc = 0, i = 0; while (i < seg.length - 1 && acc + seg[i] < len / 2) acc += seg[i++];
+  const f = seg[i] ? (len / 2 - acc) / seg[i] : .5, mid = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+  const id = nodes.length, a = links[li].a, b = links[li].b;
+  nodes.push(Object.assign({ id, x: mid[0], y: mid[1] }, props));
+  links.splice(li, 1, { a, b: id, pts: pts.slice(0, i + 1).concat([mid]) }, { a: id, b, pts: [mid].concat(pts.slice(i + 1)) });
+  return id;
+}
+// the foes of the road, in the order you meet them
+function roadFoes(nodes, links, stopIds) {
+  let at = stopIds[0], guard = 0; const out = nodes[at] && nodes[at].type === 'level' ? [at] : [];
+  while (guard++ < 60) {
+    const lk = links.find((l) => l.a === at && (nodes[l.b].type === 'level' || nodes[l.b].type === 'fire') && (stopIds.includes(l.b) || nodes[l.b].extra || nodes[l.b].road));
+    if (!lk) break; at = lk.b; if (nodes[at].type === 'level' && nodes[at].k < 5) out.push(at);
+  }
+  return out;
+}
+// a bonfire after every third foe; the last one waits right before the king
+function addRoadFires(nodes, links, stopIds) {
+  if (nodes.some((q) => q.road)) return;
+  const foes = roadFoes(nodes, links, stopIds);
+  for (const k of [3, 6, 9]) {
+    const f = foes[k - 1]; if (f == null) continue;
+    const li = links.findIndex((l) => l.a === f && (nodes[l.b].type === 'level' || nodes[l.b].type === 'fire')); if (li < 0) continue;
+    if (nodes[links[li].b].type === 'fire') continue; // a bonfire is already there
+    splitRoad(nodes, links, li, { type: 'fire', fk: 'mid', road: true });
+  }
+  spaceRoad(nodes, links);
+}
+// spread every stop of the road evenly along it, from the start to the king, so none sits on another
+function spaceRoad(nodes, links) {
+  const seq = [0], segs = []; let at = 0, g = 0;
+  while (g++ < 60) { const lk = links.find((l) => l.a === at && (nodes[l.b].type === 'level' || nodes[l.b].type === 'fire') && !seq.includes(l.b)); if (!lk) break; segs.push(lk); at = lk.b; seq.push(at); if (nodes[at].type === 'level' && nodes[at].k === 5) break; }
+  if (seq.length < 3) return;
+  const poly = []; for (const lk of segs) for (const p of lk.pts) { const q = poly[poly.length - 1]; if (!q || Math.hypot(q[0] - p[0], q[1] - p[1]) > 1e-6) poly.push(p); }
+  const cum = [0]; for (let i = 1; i < poly.length; i++) cum.push(cum[i - 1] + Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]));
+  const L = cum[cum.length - 1], at2 = (d) => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [lerp(poly[i - 1][0], poly[i][0], f), lerp(poly[i - 1][1], poly[i][1], f)]; };
+  const between = (d0, d1) => { const out = [at2(d0)]; for (let i = 0; i < poly.length; i++) if (cum[i] > d0 && cum[i] < d1) out.push(poly[i]); out.push(at2(d1)); return out; };
+  // the start keeps its place; the rest share the road equally (the start's first stretch is a little shorter)
+  const d = seq.map((_, i) => i === 0 ? 0 : L * (.04 + .96 * i / (seq.length - 1)));
+  const old = {}; seq.forEach((id, i) => { old[id] = [nodes[id].x, nodes[id].y]; const p = at2(d[i]); nodes[id].x = p[0]; nodes[id].y = p[1]; });
+  segs.forEach((lk, i) => { lk.pts = between(d[i], d[i + 1]); });
+  // side paths now leave from where their stop stands
+  for (const lk of links) if (!segs.includes(lk)) { if (old[lk.a]) lk.pts = [[nodes[lk.a].x, nodes[lk.a].y]].concat(lk.pts); if (old[lk.b]) lk.pts = lk.pts.concat([[nodes[lk.b].x, nodes[lk.b].y]]); }
+}
 // five more foes wait half way along five stretches of the road (added last, so older maps keep their numbering)
 function addExtraFoes(A, nodes, links, stopIds) {
   if (!A.extra || nodes.some((q) => q.extra)) return;
@@ -414,7 +461,7 @@ function clampView() {
   V.oy = pw < V.h - 1 ? V.h * .46 - pw / 2 - py0 : clamp(V.oy, V.h - pw - py0 - below, -py0 + above);
 }
 // a tall phone shows the painting larger than its width allows: drag sideways to look around
-const mapZoom0 = () => { const V = mapView, X = mapXf(V.w, V.h); return clamp(Math.max(V.w, V.h) / X.S, 1, 3); };
+const mapZoom0 = () => { const V = mapView, X = mapXf(V.w, V.h); return clamp(Math.max(V.w, V.h) / X.S * 1.45, 1, 3); }; // closer in: the road has room for every stop
 function focusMap(x, y) { const V = mapView; V.ox = V.w / 2 - x * V.z; V.oy = V.h * .42 - y * V.z; clampView(); }
 function zoomAt(sx, sy, nz) { const V = mapView, wx = (sx - V.ox) / V.z, wy = (sy - V.oy) / V.z; V.z = clamp(nz, 1, 3); V.ox = sx - wx * V.z; V.oy = sy - wy * V.z; clampView(); }
 function drawNpc(c, p, fresh, reach, sel, t) {
@@ -470,6 +517,7 @@ function showMap() {
   if (updateReady) { applyUpdate(); return; }
   for (const n of run.map.nodes) if (n.type === 'merchant') { n.type = 'fire'; n.fk = 'mid'; } // the merchant moved to the bonfires (v14)
   if (!run.map.nodes.some((q) => q.extra) && !run.rush) { const A = WORLDS[run.world - 1]; addExtraFoes(A, run.map.nodes, run.map.links, A.stops.map((_, s) => s + 1)); } // older maps get the new foes (v16)
+  if (!run.rush && !run.map.nodes.some((q) => q.road)) { addRoadFires(run.map.nodes, run.map.links, WORLDS[run.world - 1].stops.map((_, s) => s + 1)); const s0 = run.map.nodes[0]; if (s0 && s0.type === 'fire' && s0.fk === 'start') s0.type = 'start'; saveRun(); } // bonfires every third foe (v17)
   leaveArena(); R = null; run.screen = 'map'; refreshStats(); saveRun(); Snd.setArea(run.world - 1); Snd.setMusic('map');
   for (const id of WORLDS[run.world - 1].bosses.concat(WORLDS[run.world - 1].secret)) bossImg(id);
   G.bgTint = hexRGB(WORLDS[run.world - 1].tint);
@@ -589,6 +637,16 @@ function walkTo(id, then) {
 function markVisited(id) {
   if (run.at != null && run.at !== id) run.walked.push(run.at + '>' + id);
   run.at = id; if (!run.done.includes(id)) run.done.push(id);
+  const n = run.map.nodes[id];
+  if (n && n.type === 'fire') run.since = []; // resting here: the foes behind you stay dead
+  else if (n && n.type === 'level' && !n.secret) run.since = (run.since || []).concat(id);
+}
+// Dark Souls rules: every foe beaten since the last bonfire you reached stands again
+function respawnFoes() {
+  const back = new Set(run.since || []); run.since = [];
+  if (!back.size) return;
+  run.done = run.done.filter((id) => !back.has(id));
+  run.walked = run.walked.filter((w) => { const [a, b] = w.split('>').map(Number); return !back.has(a) && !back.has(b); });
 }
 function enterSelected() {
   const id = mapView.sel; if (id == null || typeof id === 'string' || !canVisit(id) || mapView.anim) return;
@@ -770,15 +828,14 @@ function onDeath() {
   if (carried > 0 && !cfg.secret && cfg.node != null) run.blood = { w: run.world, node: cfg.node, souls: carried };
   if (cfg.secret) markVisited(cfg.node);
   run.souls = 0; refreshStats(); run.hp = stats.maxHP; run.vials = run.vialMax; run.at = run.lastFire != null ? run.lastFire : 0;
+  respawnFoes();
   saveRun();
   leaveArena(); Snd.setMusic('dead'); G.bgTint = [120, 20, 20];
-  show(`<div class="screen death-scr">
-    <div class="grow"></div>
-    <div class="death-h">${tl('YOU DIED')}</div>
-    <p class="death-sub">${carried > 0 ? (cfg.secret ? tl('Your {0} souls sank into the sour water.', `<b>${fmt(carried)}</b>`) : tl('Your {0} souls lie where you died. Win that fight to take them back.', `<b>${fmt(carried)}</b>`)) : ''}${lostOld ? `<br><span class="dim">${tl('The souls you dropped before are gone.')}</span>` : ''}</p>
-    <div class="grow"></div>
-    <button class="btn big" data-a="rise">${tl('Rise at the bonfire')}</button>
-  </div>`);
+  show(`<div class="screen death-scr" data-a="rise"><div class="grow"></div><div class="death-h">${tl('YOU DIED')}</div><div class="grow"></div></div>`);
+  const sc = scr.querySelector('.death-scr'), t0 = performance.now();
+  if (sc) sc.style.pointerEvents = 'none';
+  setTimeout(() => { if (sc && sc.isConnected) sc.style.pointerEvents = 'auto'; }, 1600); // a tap carries on, but not by accident
+  setTimeout(() => { if (sc && sc.isConnected) A.rise(); }, 4200);
 }
 function rollPrize(r) {
   const freeTech = Object.keys(TECHS).filter((id) => !unlocks.techs.includes(id));
@@ -1067,9 +1124,8 @@ function journeyHTML() {
     <div class="ch-grid">${cards}</div><div class="grow"></div><button class="btn ghost" data-a="fireback">${tl('Back')}</button>`;
 }
 function askTravel(n) {
-  confirmBox(tl('Travel to Chapter {0}?', n), tl('You will rest at the first bonfire of {0}. Its foes wait again.', `<b>${WORLDS[n - 1].name}</b>`) + (run.blood ? ` <b class="r">${tl('The souls you dropped will be lost.')}</b>` : ''), tl('Travel'), () => {
+  confirmBox(tl('Travel to Chapter {0}?', n), tl('You will start at the beginning of {0}. Its foes wait again.', `<b>${WORLDS[n - 1].name}</b>`) + (run.blood ? ` <b class="r">${tl('The souls you dropped will be lost.')}</b>` : ''), tl('Travel'), () => {
     closeFire(true); run.blood = null; enterChapter(n); refreshStats(); run.hp = stats.maxHP; run.vials = run.vialMax; saveRun(); Snd.kindle(); showMap();
-    setTimeout(() => { if (mapView.active && run && !G.showArena) openFire(0); }, 350);
   });
 }
 // embers drifting up across the darkened screen
@@ -1282,7 +1338,7 @@ function openRunMenu() {
 // in a fight the pause bar offers Flee: back to the last bonfire. In the Boss Rush it ends the rush.
 function confirmAbandon() {
   if (run && run.rush) return confirmBox(tl('Leave the Boss Rush?'), tl('The rush ends here. Your character is not affected.'), tl('Leave'), () => { run = null; R = null; showTitle(); });
-  if (G.showArena && R && R.mode === 'boss') return confirmBox(tl('Flee the fight?'), tl('You run back to the last bonfire you lit. The foe will be waiting.'), tl('Flee'), () => { refreshStats(); run.at = run.lastFire || 0; saveRun(); R = null; showMap(); });
+  if (G.showArena && R && R.mode === 'boss') return confirmBox(tl('Flee the fight?'), tl('You run back to the last bonfire you lit. The foe will be waiting.'), tl('Flee'), () => { refreshStats(); run.at = run.lastFire || 0; respawnFoes(); saveRun(); R = null; showMap(); });
 }
 function confirmDelete(i) {
   const s = loadSlot(i); if (!s) return;
@@ -1329,7 +1385,7 @@ const A = {
   sheet: (el) => { const a = sheetActs[+el.dataset.i]; if (!a) return; if (a.off) { deny(a.why || tl('Not possible right now.')); return; } a.fn(); },
   collect: () => { Snd.select(); const C = G.cash; if (C && C.journeyDone) showPages(LORE_ENDING, () => showEnd(true), tl('Drink')); else if (C && C.worldDone) chapterChoice(); else showMap(); },
   tomap: () => showMap(),
-  rise: () => { Snd.kindle(); showMap(); const n = run.map.nodes[run.at]; if (n && n.type === 'fire') setTimeout(() => { if (mapView.active && run && run.at === n.id && !modal.classList.contains('on') && !G.showArena) openFire(n.id); }, 350); },
+  rise: () => { if (!run || !scr.querySelector('.death-scr')) return; Snd.kindle(); showMap(); },
   firerest: fireRest,
   firelevel: () => { lvlAdd = Object.fromEntries(STAT_KEYS.map((k) => [k, 0])); fireGo('level'); },
   fireinv: () => fireGo('inv'),

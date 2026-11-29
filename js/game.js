@@ -407,7 +407,7 @@ const PAT = {
 };
 // every foe attacks in the same order each time you face it, so a death teaches you the next try
 function choosePattern(mode, rng) {
-  let pool = R.pool.filter((k) => PAT[k] && (mode === 'shot' ? (!PAT[k].laser && k !== 'minions') : mode === 'laser' ? PAT[k].laser : true));
+  let pool = R.pool.filter((k) => PAT[k] && (mode === 'shot' ? (!PAT[k].laser && k !== 'minions' && k !== 'mobs') : mode === 'laser' ? PAT[k].laser : true));
   if (!pool.length) pool = ['rain'];
   if (pool.length > 1) pool = pool.filter((k) => k !== R.lastType);
   const wf = (k) => (PAT[k].sig ? (R.stand ? 4 : 1.8) : PAT[k].laser ? 1.5 : k === 'minions' ? .8 : 1);
@@ -429,7 +429,7 @@ function lastStand() {
   const B = R.boss; if (!B || R.standDone || !(B.def.king != null || B.def.unique)) return;
   R.standDone = true; R.stand = { t: 0, dur: 7.5 + Math.min(2.5, R.d * .3) };
   W.swords = W.swords.filter((s) => s.kind !== 'sword' && s.kind !== 'spell');
-  if (R.side) R.side.p = null; clearHaz(); R.breathT = 0;
+  if (R.side) R.side.p = null; R.breathT = 0; // obstacles already on the field finish first
   R.main.gap = Math.min(R.main.gap, .8);
   G.banner = tl('Last Stand'); G.goT = 1.4; G.flash = Math.max(G.flash, .35); G.shake = Math.max(G.shake, .9); Snd.dark(); buzz([60, 40, 120]);
   bossSay('low', true);
@@ -464,13 +464,14 @@ function runTrack(tr, h, side) {
   tr.gap -= h; if (tr.gap > 0) return;
   if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand)) { tr.gap = .5; return; }
   if (!side && R.stand && R.stand.t >= R.stand.dur) return; // the last stand is over: no new attack
-  let type = side ? choosePattern('shot', R.rngS) : choosePattern(R.n === 0 ? 'shot' : (!R.hadLaser && R.n >= 2) ? 'laser' : null, R.rngM);
+  const busy = hazLive();
+  let type = side ? choosePattern('shot', R.rngS) : choosePattern(R.n === 0 || busy ? 'shot' : (!R.hadLaser && R.n >= 2) ? 'laser' : null, R.rngM);
   const p = Object.assign({ type, t: 0 }, PAT[type].make(R.d * (1 + .24 * rageK()), side ? .4 : 1));
   tr.p = p;
   if (!side) {
     R.n++; R.lastType = type;
     if (R.boss) R.boss.attackT = .9;
-    if (PAT[type].laser) { R.hadLaser = true; if (W.bullets.length) { popAllBullets(); Snd.burst(); } clearHaz(); }
+    if (PAT[type].laser) { R.hadLaser = true; if (W.bullets.length) { popAllBullets(); Snd.burst(); } }
   }
   if (p.start) p.start(p);
 }

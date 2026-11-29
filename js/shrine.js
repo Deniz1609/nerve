@@ -303,7 +303,7 @@ fightIntro = function () {
     G.say = { txt: line, t: 0, dur: Math.max(2.4, line.length / 30 + 1.5), n: 0, pitch: b.unique ? .62 : .85 }; R.boss.attackT = .6; sayAt = performance.now();
     el.classList.add('talk');
     setTimeout(begin, G.say.dur * 1000 - 150);
-  }, big ? 2300 : 1900);
+  }, big ? 3800 : 3200);
   // a tap: the line shows in full at once, a second tap starts the fight
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!sayAt || !G.say) return; if (G.say.t < G.say.txt.length / 30) G.say.t = G.say.txt.length / 30 + .01; else if (performance.now() - sayAt > 400) begin(); });
 };

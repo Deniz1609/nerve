@@ -609,9 +609,10 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
     else { c.setLineDash([1 * q, 7 * q]); line('rgba(230,220,203,.38)', 2.5); c.setLineDash([]); }
   }
   for (const n of nodes) {
+    if (n.type === 'start') { drawRoadStart(c, n.px, n.py, nodeR * q); continue; }
     c.save(); around(n.px, n.py);
     const avail = state.avail.includes(n.id) || state.back.includes(n.id) || (n.id === state.at && (n.type === 'fire' || n.type === 'merchant')), done = state.done.has(n.id), sel = state.sel === n.id;
-    const r = nodeR * (n.type === 'level' && n.k === 5 ? 1.45 : n.type === 'level' && n.k === 4 ? 1.2 : n.type === 'level' ? 1.08 : n.type === 'fire' ? 1.1 : 1) * (sel ? 1.08 : 1);
+    const r = nodeR * (n.type === 'level' && n.k === 5 ? 1.45 : n.type === 'level' && n.k === 4 ? 1.2 : n.type === 'level' ? 1.08 : n.type === 'fire' ? 1.1 : 1) * (sel ? 1.08 : 1) * (n.extra || n.road ? .86 : 1);
     if (avail) { const pr = r + 6 + Math.sin(t * 4) * 2; c.strokeStyle = sel ? 'rgba(217,171,76,.28)' : 'rgba(232,121,43,.25)'; c.lineWidth = 6; c.beginPath(); c.arc(n.px, n.py, pr, 0, TAU); c.stroke(); c.strokeStyle = sel ? '#d9ab4c' : 'rgba(240,150,70,.9)'; c.lineWidth = 2; c.stroke(); }
     if (state.blood === n.id) { const p = .6 + .4 * Math.sin(t * 3); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(n.px, n.py, 2, n.px, n.py, r * 2.4); g.addColorStop(0, `rgba(220,30,30,${(.7 * p).toFixed(2)})`); g.addColorStop(1, 'rgba(160,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(n.px, n.py, r * 2.4, 0, TAU); c.fill(); c.restore(); }
     if (n.type === 'fire') { drawBonfireIcon(c, n.px, n.py, r * .92, state.lit.has(n.id), t); }
@@ -643,6 +644,7 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
       }
     }
     if (n.type === 'level' && n.k === 5) drawCrownSpin(c, n.px, n.py - r * .72, r * 2.3);
+    if (state.blood === n.id) drawBloodMark(c, n.px + r * .72, n.py + r * .62, r * .62, t);
     if (done && n.type === 'level') { c.strokeStyle = 'rgba(200,40,40,.85)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(n.px - r * .45, n.py - r * .45); c.lineTo(n.px + r * .45, n.py + r * .45); c.moveTo(n.px + r * .45, n.py - r * .45); c.lineTo(n.px - r * .45, n.py + r * .45); c.stroke(); }
     const label = n.type === 'vault' ? tl('Trial') : n.type === 'fire' ? tl('Bonfire') : n.type === 'merchant' ? tl('Merchant') : NODE_LABEL[n.type] ? tl(NODE_LABEL[n.type]) : '';
     if (label && (avail || sel || n.type === 'fire' || n.type === 'merchant')) {
@@ -658,4 +660,29 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
   for (let i = 0; i < 16; i++) { const s = i * 97.13, x = (Math.sin(s) * .5 + .5) * w + Math.sin(t * .7 + s) * 14, y = (Math.cos(s * 1.7) * .5 + .5) * h + Math.cos(t * .5 + s) * 10; c.globalAlpha = .2 + .4 * Math.abs(Math.sin(t * 1.8 + s)); c.beginPath(); c.arc(x, y, 1.4 * q, 0, TAU); c.fill(); }
   c.globalAlpha = 1;
   if (state.token) { const k = state.token, bob = Math.sin(t * 6) * 3; c.save(); around(k.x, k.y); E(c, k.x, k.y - nodeR - 2, 9, 3.5, 'rgba(0,0,0,.4)'); drawHeartSkin(c, k.x, k.y - nodeR - 12 + bob, 20, settings.skin, t); c.restore(); }
+}
+
+// where a chapter's road begins: a worn milestone, no bonfire
+function drawRoadStart(c, x, y, r) {
+  c.save(); c.fillStyle = 'rgba(5,4,3,.55)'; c.beginPath(); c.ellipse(x, y + r * .35, r * .55, r * .22, 0, 0, TAU); c.fill();
+  const g = c.createLinearGradient(x, y - r * .7, x, y + r * .3); g.addColorStop(0, '#8a8070'); g.addColorStop(1, '#3a342c');
+  c.fillStyle = g; c.strokeStyle = '#0a0806'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(x - r * .32, y + r * .32); c.lineTo(x - r * .32, y - r * .4); c.quadraticCurveTo(x, y - r * .78, x + r * .32, y - r * .4); c.lineTo(x + r * .32, y + r * .32); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = 'rgba(20,16,12,.7)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - r * .14, y - r * .25); c.lineTo(x + r * .14, y - r * .25); c.moveTo(x, y - r * .4); c.lineTo(x, y); c.stroke();
+  c.restore();
+}
+// your lost souls: a pool of blood on the foe that killed you, with a soul flickering in it
+function drawBloodMark(c, x, y, s, t) {
+  c.save();
+  const p = .75 + .25 * Math.sin(t * 3.2);
+  c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 1, x, y, s * 1.9); g.addColorStop(0, `rgba(255,40,30,${(.55 * p).toFixed(2)})`); g.addColorStop(1, 'rgba(255,40,30,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, s * 1.9, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#5a0606'; c.strokeStyle = '#1a0202'; c.lineWidth = 1.2; c.beginPath();
+  for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU, rr = s * (.78 + .22 * Math.sin(i * 2.7) + (i % 3 === 0 ? .18 : 0)); i ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .8) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .8); }
+  c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#8a1010'; c.beginPath(); c.ellipse(x - s * .15, y - s * .12, s * .45, s * .3, -.4, 0, TAU); c.fill();
+  const fl = .7 + .3 * Math.sin(t * 6); // the soul
+  c.fillStyle = `rgba(255,${Math.round(190 + 50 * fl)},${Math.round(150 + 60 * fl)},.95)`; c.shadowColor = '#ff5040'; c.shadowBlur = 8 * fl;
+  c.beginPath(); c.moveTo(x, y + s * .35); c.quadraticCurveTo(x - s * .38, y - s * .05, x, y - s * .55 - s * .1 * Math.sin(t * 5)); c.quadraticCurveTo(x + s * .38, y - s * .05, x, y + s * .35); c.fill();
+  c.restore();
 }
