@@ -471,10 +471,10 @@ function attacksLive() {
   return n;
 }
 function runTrack(tr, h, side) {
-  if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur) { tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : R.rest) * (1 - .5 * rageK()); if (!side) volleyDone(); } return; }
+  if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur && (!R.sched.length || tr.p.t > tr.p.dur + 1.5)) { /* shots it has queued still belong to it */ tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : R.rest) * (1 - .5 * rageK()); if (!side) volleyDone(); } return; }
   if (!side) { // only one attack plays at a time: wait until the last one (and its shots) has left the field
     const live = attacksLive(); R.tailT = !live && W.bullets.length ? (R.tailT || 0) + h : 0;
-    if (live || (W.bullets.length && R.tailT < 1.6)) return;
+    if (live || (W.bullets.length > 4 && R.tailT < .9)) return; // the last few stray shots do not hold up the next attack
   }
   tr.gap -= h; if (tr.gap > 0) return;
   if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand || R.wantGates || attacksLive() >= 1)) { tr.gap = .5; return; }
@@ -1439,9 +1439,9 @@ function simStep(h) {
   const slow = (B && B.freezeT > 0) || R.stillT > 0 ? .5 : 1; // a frozen (or stilled) foe attacks at half speed
   R.stunT = Math.max(0, R.stunT - h); R.slowT = Math.max(0, R.slowT - h); R.eclipseT = Math.max(0, R.eclipseT - h);
   R.breathT = Math.max(0, (R.breathT || 0) - h); standUpdate(h);
-  if (!(R.stunT > 0) && !R.halt) runTrack(R.main, h * slow, false);
+  if (!R.halt && (R.main.p || !(R.stunT > 0))) runTrack(R.main, h * slow, false); // a stun delays the next attack, it never freezes one half way
   laserLock();
-  if (!(R.stunT > 0) && R.side && !R.laserLock && !R.halt) runTrack(R.side, h * slow, true);
+  if (R.side && !R.laserLock && !R.halt && (R.side.p || !(R.stunT > 0))) runTrack(R.side, h * slow, true);
   if (R.halt) { W.marks.length = 0; W.threads.length = 0; W.bolts.length = 0; for (const g of W.garg) if (!g.dead) { g.dead = true; g.deadT = g.t; } }
   if (R.sched.length) {
     const due = R.sched.filter((s) => s.at <= R.t);

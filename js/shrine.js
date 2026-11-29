@@ -262,8 +262,11 @@ setInterval(() => { if (run && run.mighty && document.visibilityState === 'visib
 kindleBanner = function (then) {
   Snd.kindle(); buzz([30, 40, 60]);
   const el = document.createElement('div'); el.className = 'kindle2';
-  el.innerHTML = `<div class="kd-band"></div><span class="kd-txt">${tl('Bonfire Kindled')}</span>`;
+  el.innerHTML = `<div class="kd-band"></div><div class="kd-row"><i class="kd-line"></i><span class="kd-txt">${tl('Bonfire Kindled')}</span><i class="kd-line"></i></div>`;
   app.appendChild(el);
+  // always one line: shrink the letters until the words fit the screen
+  const t = el.querySelector('.kd-txt'); let fs = parseFloat(getComputedStyle(t).fontSize) || 30;
+  for (let i = 0; i < 20 && t.scrollWidth > app.clientWidth * .86; i++) { fs *= .93; t.style.fontSize = fs + 'px'; }
   setTimeout(() => { el.remove(); then(); }, 2500);
 };
 

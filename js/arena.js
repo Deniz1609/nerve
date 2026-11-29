@@ -31,7 +31,7 @@ Object.assign(HAZARDS, {
   weights: { name: 'Falling Weights', from: 2, desc: 'Iron weights crash down on <b class="r">marked squares</b>. Step to an unmarked one.' },
   shutter: { name: 'Iris Seals', from: 5, desc: 'An iris opens <b class="r">where you stand</b> and closes. Be outside it when it shuts.' },
   gates: Object.assign(HAZARDS.gates, { from: 9 }),
-  spikes: { name: 'Spike Walls', from: 13, desc: 'Walls slide in; their spikes <b class="r">glow red</b>, then thrust. Keep to the middle.' },
+  spikes: { name: 'Spike Rams', from: 13, desc: 'The arena splits into lanes. A lane <b class="r">glows red</b>, then a spiked ram bursts across it. Each ram aims at the lane you stand in: step into another.' },
 });
 const HAZ_ICON = { gates: 'wall', barrage: 'i-barrage', weights: 'i-weight', shutter: 'i-iris', spikes: 'i-spikes' };
 
@@ -178,39 +178,84 @@ SET.shutter = {
     }
   },
 };
-// ---- Spike Walls: two walls slide in; one side's spikes glow red, then thrust; the middle stays free
+// ---- Spike Rams (v28): the arena is five lanes. A lane glows red, then an armoured ram bursts across it from the wall
+// and draws back. Each ram aims at the lane you are in when its warning begins, so you keep weaving between lanes.
+// Later: some volleys strike two lanes at once (never neighbours), and some cascade lane after lane like a wave.
 SET.spikes = {
+  LANES: 5, SH: .13, HOLD: .26, BACK: .32,
   spawn(d) {
-    const n = d < 3 ? 3 : d < 4.6 ? 4 : 5, warn = twarn(.95), beat = warn + .55, vert = d >= 2.6 && Math.random() < .5;
-    const near = vert ? H.y : H.x, first = near < 50 ? 0 : 1, th = [];
-    for (let i = 0; i < n; i++) th.push({ side: (first + i) % 2, t0: .45 + i * beat * (d >= 4 ? .8 : 1), hit: false });
-    newHaz('spikes', th[n - 1].t0 + beat + .5, { th, warnT: warn, vert, adv: d >= 3.4 ? 1 : 0 });
+    const vert = d >= 2.6 && Math.random() < .5, warn = twarn(.92), beat = clamp(.82 - (d - 2) * .07, .46, .82);
+    const cascade = d >= 3 && Math.random() < .35, rams = [];
+    if (cascade) { // a wave rolling from the far side of the field towards you: step back through it once it has passed
+      const q = vert ? H.x : H.y, down = q > 50, side = Math.random() < .5 ? 0 : 1;
+      for (let i = 0; i < 5; i++) rams.push({ t0: .5 + i * beat * .5, lane: down ? i : 4 - i, side: (side + (d >= 4.2 ? i : 0)) % 2 });
+      for (let i = 0; i < 2; i++) rams.push({ t0: .5 + 5 * beat * .5 + beat * (1 + i), lane: null, side: i % 2 }); // then two aimed ones
+    } else {
+      const n = d < 3 ? 5 : d < 4.6 ? 7 : 9;
+      for (let i = 0; i < n; i++) rams.push({ t0: .5 + i * beat, lane: null, side: i % 2, dbl: d >= 3.6 && i % 3 === 2 });
+    }
+    const last = Math.max(...rams.map((r) => r.t0));
+    newHaz('spikes', last + warn + this.SH + this.HOLD + this.BACK + .2, { rams, warnT: warn, vert });
     Snd.rumble(.5);
   },
-  depth(z, side) { const done = z.th.filter((t) => t.side === side && z.t > t.t0 + z.warnT + .5).length; return Math.min(12, done * 5 * z.adv); },
+  laneOf(z) { return clamp(Math.floor((z.vert ? H.x : H.y) / 20), 0, 4); },
   upd(z) {
-    const hr = hitR();
-    for (const t of z.th) {
-      const k = z.t - t.t0 - z.warnT; if (k < 0) continue;
-      if (!t.hit) { t.hit = true; Snd.fx('hit-sword', .6, .7); G.shake = Math.max(G.shake, .4); }
-      if (k < .3) { const reach = SET.spikes.depth(z, t.side) + 28, q = z.vert ? H.y : H.x, dd = t.side ? 100 - q : q; if (dd < reach + hr * .3) { if (strike()) return true; } }
+    const S = SET.spikes, hr = hitR(), along = z.vert ? H.y : H.x, across = z.vert ? H.x : H.y;
+    for (const r of z.rams) {
+      if (z.t < r.t0) continue;
+      if (r.lane == null) { // aim now, at the start of its warning
+        r.lane = S.laneOf(z);
+        if (r.dbl) { const opts = [0, 1, 2, 3, 4].filter((l) => Math.abs(l - r.lane) >= 2); r.lane2 = pick(opts); }
+      }
+      const k = z.t - r.t0 - z.warnT; if (k < 0) continue;
+      if (!r.fired) { r.fired = true; Snd.fx('hit-sword', .55, .62); G.shake = Math.max(G.shake, .35); }
+      if (k > S.SH + S.HOLD) continue;
+      const tip = clamp(k / S.SH, 0, 1) * 100, reach = r.side ? 100 - along : along;
+      for (const l of [r.lane, r.lane2]) { if (l == null) continue;
+        if (across > l * 20 - hr * .3 && across < l * 20 + 20 + hr * .3 && reach < tip + hr * .3) { if (strike()) return true; } }
     }
     return false;
   },
   draw(c, z, a) {
-    const ent = clamp(z.t / .45, 0, 1), leave = z.st === 'out' ? clamp(z.t / .4, 0, 1) : 0, slide = (1 - ent * ent) + leave;
-    for (const side of [0, 1]) {
-      let f = 0, warnK = -1, hot = false;
-      for (const t of z.th) if (t.side === side) { const k = (z.t - t.t0) / z.warnT; if (k >= 0 && k < 1) { warnK = k; f = k > .35 ? 1 : 0; } else if (k >= 1 && (k - 1) * z.warnT < .3) { f = 2; hot = true; } else if (k >= 1 && (k - 1) * z.warnT < .55) f = 3; }
-      const dep = SET.spikes.depth(z, side) - slide * 26;
-      c.save();
-      // turn the board so this wall is the left one
-      if (z.vert) { c.translate(50, 50); c.rotate(side ? -Math.PI / 2 : Math.PI / 2); c.translate(-50, -50); } else if (side) { c.translate(100, 0); c.scale(-1, 1); }
-      c.globalAlpha = a;
-      if (warnK >= 0 || hot) { const reach = dep + 28; teleFill(c, Math.max(0, warnK), hot); c.fillRect(0, 0, Math.max(0, reach), 100); if (!hot) { teleLine(c, warnK); c.beginPath(); c.moveTo(reach, 0); c.lineTo(reach, 100); c.stroke(); } }
-      sheet(c, 'hz/spikes', 4, f, dep + (f === 2 ? 0 : 0), 50, 102, { w: 28.6, ax: 0 });
-      c.restore();
+    const S = SET.spikes, ent = clamp(z.t / .35, 0, 1), leave = z.st === 'out' ? clamp(z.t / .4, 0, 1) : 0;
+    c.save(); c.globalAlpha = a;
+    if (z.vert) c.transform(0, 1, 1, 0, 0, 0); // lanes become columns, rams come from above and below
+    // the ram housings along both walls, sliding in at the start and out at the end
+    const hous = (1 - ent) + leave;
+    for (const side of [0, 1]) { c.save(); if (side) { c.translate(100, 0); c.scale(-1, 1); }
+      c.fillStyle = 'rgba(24,18,14,.92)'; c.fillRect(-4 - hous * 6, 0, 4.2, 100);
+      c.fillStyle = 'rgba(150,120,90,.5)'; for (let l = 0; l < 5; l++) c.fillRect(-1 - hous * 6, l * 20 + 7, 1.2, 6);
+      c.restore(); }
+    for (const pass of [0, 1]) for (const r of z.rams) { // warnings first, rams on top
+      if (z.t < r.t0 || r.lane == null) continue;
+      const k = z.t - r.t0 - z.warnT, wk = clamp((z.t - r.t0) / z.warnT, 0, 1);
+      if (k > S.SH + S.HOLD + S.BACK || (k < 0) !== (pass === 0)) continue;
+      for (const l of [r.lane, r.lane2]) { if (l == null) continue;
+        const y0 = l * 20;
+        c.save(); if (r.side) { c.translate(100, 0); c.scale(-1, 1); }
+        if (k < 0) { // the lane warms up: a red glow growing from the wall it will come from
+          teleFill(c, wk, false); c.fillRect(0, y0 + .6, 100, 18.8);
+          const g = c.createLinearGradient(0, 0, 100, 0); g.addColorStop(0, `rgba(255,70,40,${(.18 + .4 * wk).toFixed(3)})`); g.addColorStop(wk, 'rgba(255,70,40,.06)'); g.addColorStop(1, 'rgba(255,70,40,0)');
+          c.fillStyle = g; c.fillRect(0, y0 + .6, 100, 18.8);
+          teleLine(c, wk); c.beginPath(); c.moveTo(0, y0 + .6); c.lineTo(100, y0 + .6); c.moveTo(0, y0 + 19.4); c.lineTo(100, y0 + 19.4); c.stroke();
+          // chevrons pointing the way the ram will go
+          c.fillStyle = `rgba(255,190,150,${(.25 + .5 * wk).toFixed(3)})`;
+          for (let x = 8; x < 100; x += 16) { const xx = x + ((z.t * 30) % 16) * wk; if (xx > 96) continue; c.beginPath(); c.moveTo(xx, y0 + 7); c.lineTo(xx + 3.2, y0 + 10); c.lineTo(xx, y0 + 13); c.fill(); }
+        } else { // the ram: an iron shaft and a spiked head, out across the whole lane and back
+          const ext = k < S.SH ? k / S.SH : k < S.SH + S.HOLD ? 1 : 1 - (k - S.SH - S.HOLD) / S.BACK, tip = ext * 98, hot = k < S.SH + S.HOLD;
+          if (hot) { const fl = 1 - clamp((k - S.SH) / S.HOLD, 0, 1) * .6; c.fillStyle = `rgba(255,226,196,${(.5 * fl).toFixed(3)})`; c.fillRect(0, y0 + .6, Math.max(0, tip), 18.8);
+            c.strokeStyle = `rgba(255,240,220,${(.8 * fl).toFixed(3)})`; c.lineWidth = .5; c.beginPath(); c.moveTo(0, y0 + .6); c.lineTo(tip, y0 + .6); c.moveTo(0, y0 + 19.4); c.lineTo(tip, y0 + 19.4); c.stroke(); }
+          const sg = c.createLinearGradient(0, y0 + 5.5, 0, y0 + 14.5); sg.addColorStop(0, '#d8c8ac'); sg.addColorStop(.3, '#8f7d66'); sg.addColorStop(.7, '#4a3c30'); sg.addColorStop(1, '#1e1610');
+          c.fillStyle = sg; c.fillRect(-2, y0 + 5.5, Math.max(0, tip - 3), 9);
+          c.fillStyle = 'rgba(30,20,14,.8)'; for (let x = 4; x < tip - 6; x += 10) c.fillRect(x, y0 + 5.5, 1.4, 9); // bands
+          c.fillStyle = 'rgba(255,236,200,.7)'; for (let x = 8; x < tip - 6; x += 10) { c.beginPath(); c.arc(x, y0 + 7.4, .7, 0, TAU); c.arc(x, y0 + 12.6, .7, 0, TAU); c.fill(); } // rivets
+          if (!sheet(c, 'hz/spikes', 4, hot ? 2 : 3, tip - 5, y0 + 10, 21, { w: 6.2, ax: 0 })) {
+            c.fillStyle = '#b8a890'; c.beginPath(); c.moveTo(tip - 6, y0 + 2); c.lineTo(tip, y0 + 10); c.lineTo(tip - 6, y0 + 18); c.fill(); }
+          if (k < S.SH + .08) { c.fillStyle = 'rgba(255,230,200,.5)'; c.fillRect(tip - 2, y0 + 2, 3, 16); } // the spark at the head
+        }
+        c.restore(); }
     }
+    c.restore();
   },
 };
 
@@ -506,8 +551,9 @@ hazSpawn = function () {
   const busy = (k) => W.haz.some((z) => z.kind === k && z.st !== 'out');
   const quiet = attacksLive() === 0 && !W.bullets.length && !R.main.p;
   if (R.wantGates) { if (quiet) { R.wantGates = false; SET.gates ? SET.gates.spawn(R.d) : (() => { const keep = R.haz; R.haz = ['gates']; try { _hazSpawn(); } finally { R.haz = keep; } })(); } else R.hazT = .3; return; }
-  const opts = R.haz.filter((k) => HAZARDS[k] && !busy(k)); if (!opts.length) { R.hazT = .5; return; }
-  const kind = pick(opts);
+  let opts = R.haz.filter((k) => HAZARDS[k] && !busy(k)); if (!opts.length) { R.hazT = .5; return; }
+  if (opts.length > 1) opts = opts.filter((k) => k !== R.lastHaz); // never the same obstacle twice in a row
+  const kind = pick(opts); R.lastHaz = kind;
   if (kind === 'gates' && !quiet) { R.wantGates = true; R.hazT = .3; return; } // the walls only come to an empty field: the attacks running now finish, nothing new starts
   if (SET[kind]) SET[kind].spawn(R.d); else { const keep = R.haz; R.haz = [kind]; try { _hazSpawn(); } finally { R.haz = keep; } }
 };
@@ -550,7 +596,7 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
   Object.assign(HAZARDS.barrage, { name: 'Sperrfeuer', desc: 'Geschosse fliegen in <b class="r">markierten Bahnen</b>, Welle um Welle. Eine Bahn bleibt immer frei.' });
   Object.assign(HAZARDS.weights, { name: 'Fallende Gewichte', desc: 'Eisengewichte krachen auf <b class="r">markierte Felder</b>. Tritt auf ein freies.' });
   Object.assign(HAZARDS.shutter, { name: 'Irissiegel', desc: 'Eine Iris öffnet sich <b class="r">wo du stehst</b> und schließt sich. Sei draußen, wenn sie zugeht.' });
-  Object.assign(HAZARDS.spikes, { name: 'Stachelwände', desc: 'Wände schieben sich heran; ihre Stacheln <b class="r">glühen rot</b> und stoßen zu. Bleib in der Mitte.' });
+  Object.assign(HAZARDS.spikes, { name: 'Stachelrammen', desc: 'Die Arena teilt sich in Bahnen. Eine Bahn <b class="r">glüht rot</b>, dann schießt ein Stachelrammbock hindurch. Jeder zielt auf deine Bahn: wechsle in eine andere.' });
   Object.assign(MOBS.rope, { name: 'Knotenhenker', desc: 'Wirft eine Schlinge <b class="r">dorthin, wo du stehst</b>. Verlass den Ring, bevor er zuschnappt.' });
   Object.assign(MOBS.worm, { name: 'Bandwurm', desc: 'Schnellt aus der Wand <b class="r">deine Reihe</b> entlang. Raus aus der markierten Bahn.' });
   Object.assign(MOBS.bell, { name: 'Glockeneremit', desc: 'Läutet eine Welle durch die Arena. <b>Stell dich in die Lücke</b>, die das Licht zeigt.' });
