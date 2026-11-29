@@ -1485,3 +1485,6 @@ function soulsTutorial() {
     el.addEventListener('click', (e) => { if (e.target.closest('[data-k="ok"]') || !e.target.closest('.st-card')) close(); });
   }, 350);
 }
+
+// the version, top left, so you can see at a glance whether the phone has the newest one
+{ const v = document.getElementById('ver'); if (v) v.textContent = 'v' + GAME_V; }
