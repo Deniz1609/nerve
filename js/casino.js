@@ -19,7 +19,6 @@ function payForPlay() {
 function lockedCosmetics() {
   const out = [];
   for (const id of Object.keys(SKINS)) if (!SKINS[id].secret && !unlocks.skins.includes(id)) out.push(['skins', id]);
-  for (const id of Object.keys(TRAILS)) if (!unlocks.trails.includes(id)) out.push(['trails', id]);
   return out;
 }
 // applies the prize to the character and returns a description of it

@@ -630,7 +630,7 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
         const bx = n.px - r * .78, by = n.py + r * .7, bg = c.createRadialGradient(bx - 2.5, by - 3, 1, bx, by, 9);
         bg.addColorStop(0, n.k === 5 ? '#b8443a' : '#6a5a48'); bg.addColorStop(1, n.k === 5 ? '#3a0a08' : '#14100c');
         c.fillStyle = bg; c.beginPath(); c.arc(bx, by, 8.5, 0, TAU); c.fill(); c.strokeStyle = n.k === 5 ? '#d9ab4c' : '#8a7452'; c.lineWidth = 1.3; c.stroke();
-        c.fillStyle = n.k === 5 ? '#d9ab4c' : '#e6dccb'; c.font = '700 10px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (n.k === 5) drawCrownSpin(c, bx, by + 6, 15); else c.fillText(['I', 'II', 'III', 'IV', 'V'][(n.num || n.k) - 1], bx, by + .5);
+        c.fillStyle = n.k === 5 ? '#d9ab4c' : '#e6dccb'; c.font = '700 10px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (n.k === 5) drawCrownSpin(c, bx, by + 6, 15); else c.fillText(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][(n.num || n.k) - 1], bx, by + .5);
       } else {
         if (n.type === 'casino') { c.save(); if (done) c.globalAlpha = .45; drawDie(c, n.px, n.py - r * .05, r * .62, t); c.restore(); }
         else if (n.type === 'vault') { c.save(); if (done) c.globalAlpha = .4; drawPrize(c, n.px, n.py, r * .55, 0, t); c.restore(); }

@@ -5,27 +5,26 @@
 // =====================================================================
 
 // ---------------------------------------------------------------- materials
-// Ashen Shards drop from every foe and take a weapon up one step at a time, up to its limit.
-// A Kingsteel Slab drops from a chapter's king and raises one weapon's limit by three.
+// Smithing Stones drop from every foe and take a weapon up one step at a time (to +10, or +5 for epic and legendary ones).
+// The final step takes an Exotic Smithing Stone, which only a chapter's king drops.
 const MATS = {
-  shard: { name: 'Ashen Shard', r: 2, desc: 'A splinter of the old fire, cooled into stone. The Smith reinforces a weapon with it, one step at a time, up to the weapon\'s limit.' },
-  slab: { name: 'Kingsteel Slab', r: 5, desc: 'Steel from a king\'s own crown. The Smith uses it to raise one weapon\'s limit by three steps.' },
+  shard: { name: 'Smithing Stone', r: 2, desc: 'Ore cut from the old roads. The Smith reinforces a weapon with it, one step at a time.' },
+  slab: { name: 'Exotic Smithing Stone', r: 5, desc: 'A stone the kings kept for themselves, warm to the touch. The Smith needs one for the final step of any weapon.' },
 };
-const MAT_SVG = {
-  shard: '<svg viewBox="0 0 48 48"><defs><linearGradient id="msh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4ece0"/><stop offset=".45" stop-color="#a8a49c"/><stop offset="1" stop-color="#3e3a36"/></linearGradient></defs><path d="M24 3 35 17 31 41 19 45 12 27z" fill="url(#msh)" stroke="#0c0a08" stroke-width="1.6"/><path d="M24 3 23 27 31 41M23 27 12 27" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/><path d="M23 27 19 45" stroke="rgba(0,0,0,.35)"/><circle cx="25" cy="22" r="7" fill="rgba(255,150,70,.35)"/></svg>',
-  slab: '<svg viewBox="0 0 48 48"><defs><linearGradient id="msl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc96"/><stop offset=".5" stop-color="#b08a3e"/><stop offset="1" stop-color="#4a3414"/></linearGradient></defs><path d="M8 18 30 10 42 16 42 30 20 39 8 32z" fill="url(#msl)" stroke="#0c0a08" stroke-width="1.6"/><path d="M8 18 20 24 42 16M20 24 20 39" fill="none" stroke="rgba(255,240,200,.45)" stroke-width="1.1"/><path d="M14 27l3 1M26 31l5-2" stroke="rgba(0,0,0,.4)"/></svg>',
-};
-const matIcon = (k, size = 44) => `<span class="it-art mat" style="width:${size}px;height:${size}px">${MAT_SVG[k]}</span>`;
+const MAT_SVG = {};
+const matIcon = (k, size = 44) => `<span class="it-art mat ${k}" style="width:${size}px;height:${size}px"><i></i></span>`;
 const bsoulIcon = (size = 44) => `<span class="it-art bsoul" style="width:${size}px;height:${size}px"><i></i></span>`;
 const KING_WEAPON = (a) => 'kw' + (a + 1);
 const bsoulName = (a) => tl('Soul of {0}', BOSSES[WORLDS[a].final].name);
 const bsoulValue = (a) => Math.round(soulsFor(a + 1, 5, (run && run.journey) || 1) * 1.6 / 10) * 10;
 
 // ---------------------------------------------------------------- reinforcement
-const UP_BASE_CAP = 3, UP_MAX = 15;
-function upOf(id) { const u = run.up && run.up[id]; return { lv: u ? u.lv : 0, cap: u ? u.cap : UP_BASE_CAP }; }
-const upShards = (lv) => lv < 5 ? 1 : lv < 10 ? 2 : 3;
-const upSouls = (lv) => Math.round((150 + 170 * lv) * (1 + .3 * (((run && run.journey) || 1) - 1)) / 10) * 10;
+// common to rare weapons go to +10, epic and legendary ones to +5; the last step always takes an Exotic Smithing Stone
+const upMax = (id) => (WEAPONS[id] && WEAPONS[id].r >= 4 ? 5 : 10);
+function upOf(id) { const u = run.up && run.up[id], max = upMax(id); return { lv: Math.min(u ? u.lv : 0, max), max }; }
+const upStones = (lv, max) => (max === 5 ? [2, 3, 4, 5, 0] : [1, 1, 1, 2, 2, 2, 3, 3, 3, 0])[lv] || 0;
+const upFinal = (lv, max) => lv === max - 1;
+const upSouls = (lv, max) => Math.round((150 + 170 * lv * (max === 5 ? 2 : 1)) * (1 + .3 * (((run && run.journey) || 1) - 1)) / 10) * 10;
 function mats() { run.mats = run.mats || { shard: 0, slab: 0 }; return run.mats; }
 
 // ---------------------------------------------------------------- the four at the fire
@@ -33,7 +32,7 @@ const KEEPERS = {
   keeper: { name: 'The Ashen Maid', role: 'Firekeeper', fw: 190, fh: 340, dur: 2.6, voice: 1.15,
     lines: ['Welcome home, Unkindled. Rest, and let me make thee stronger.', 'The fire is quiet tonight. Thy souls will not go to waste with me.', 'Bring me souls, and I shall turn them into strength.'] },
   smith: { name: 'Hakon the Bent', role: 'Smith', fw: 307, fh: 300, dur: 1.3, voice: .62,
-    lines: ['Steel remembers the hand that tempers it. Show me what you carry.', 'Shards for the edge, kingsteel for the limit. That is the whole craft.', 'A blade at its limit needs a king\'s steel. Go and take some.'] },
+    lines: ['Steel remembers the hand that tempers it. Show me what you carry.', 'Stones for the edge, an exotic stone for the last step. That is the whole craft.', 'The last step of any blade needs a king\'s own stone. Go and take one.'] },
   merchant: { name: 'Ulric of the Lantern', role: 'Merchant', fw: 300, fh: 300, dur: 2.2, voice: .78,
     lines: ['Heh. Souls for wares, wares for souls. The road is long, friend.', 'The further you walk, the better what I find on the bodies. Heh heh.', 'Buy something. The dead are poor customers.'] },
   crone: { name: 'Old Mother Bell', role: 'Keeper of Boss Souls', fw: 288, fh: 300, dur: 2.4, voice: .9,
@@ -107,42 +106,37 @@ let smithSel = null;
 function smithHTML() {
   const M = mats(), list = run.inv.weapons.slice().sort((a, b) => (b === run.eq.weapon) - (a === run.eq.weapon));
   if (!smithSel || !list.includes(smithSel)) smithSel = run.eq.weapon;
-  const W = WEAPONS[smithSel], u = upOf(smithSel), s = run.stats;
-  const cur = weaponAR(smithSel, s, u.lv).ar, next = weaponAR(smithSel, s, u.lv + 1).ar;
-  const atCap = u.lv >= u.cap, maxed = u.lv >= UP_MAX, needS = upShards(u.lv), fee = upSouls(u.lv);
-  const canUp = !atCap && M.shard >= needS && run.souls >= fee, canCap = u.cap < UP_MAX && M.slab > 0;
+  const W = WEAPONS[smithSel], u = upOf(smithSel), s = run.stats, maxed = u.lv >= u.max, fin = upFinal(u.lv, u.max);
+  const cur = weaponAR(smithSel, s, u.lv).ar, next = weaponAR(smithSel, s, Math.min(u.max, u.lv + 1)).ar;
+  const needS = upStones(u.lv, u.max), fee = upSouls(u.lv, u.max), haveMat = fin ? M.slab > 0 : M.shard >= needS;
+  const canUp = !maxed && haveMat && run.souls >= fee;
   const rows = list.map((id) => { const v = upOf(id), X = WEAPONS[id];
-    return `<button class="sm-w ${id === smithSel ? 'on' : ''}" data-a="smsel" data-i="${id}" style="--rc:${RHEX[X.r]}">${itemArt('weapon', id, 40)}<span><b>${X.name}</b><small>+${v.lv} / +${v.cap}${id === run.eq.weapon ? ' · ' + tl('Equipped') : ''}</small></span></button>`; }).join('');
+    return `<button class="sm-w ${id === smithSel ? 'on' : ''} ${id === run.eq.weapon ? 'eq' : ''}" data-a="smsel" data-i="${id}" style="--rc:${RHEX[X.r]}">${itemArt('weapon', id, 40)}<span><b>${X.name}</b><small>+${v.lv} / +${v.max}${id === run.eq.weapon ? ' · ' + tl('Equipped') : ''}</small></span></button>`; }).join('');
+  const cost = fin ? `<b class="${M.slab > 0 ? '' : 'r'}">${matIcon('slab', 18)} 1</b>` : `<b class="${M.shard >= needS ? '' : 'r'}">${matIcon('shard', 18)} ${needS}</b>`;
   return `${npcHead('smith')}
     <div class="sm-mats"><span>${matIcon('shard', 30)}<b>${M.shard}</b><small>${tl(MATS.shard.name)}</small></span><span>${matIcon('slab', 30)}<b>${M.slab}</b><small>${tl(MATS.slab.name)}</small></span></div>
     <div class="sm-list">${rows}</div>
     <div class="sm-card">
-      <div class="sm-top">${itemArt('weapon', smithSel, 56)}<div><b>${W.name} <em>+${u.lv}</em></b><small>${tl('Limit')} +${u.cap}${u.cap < UP_MAX ? ` · ${tl('Highest')} +${UP_MAX}` : ''}</small></div></div>
+      <div class="sm-top">${itemArt('weapon', smithSel, 56)}<div><b>${W.name} <em>+${u.lv}</em></b><small>${tl('Highest')} +${u.max} · ${RAR[W.r]}</small></div></div>
       ${maxed ? `<p class="st-note">${tl('This weapon is reinforced as far as steel will go.')}</p>`
-        : atCap ? `<p class="st-note">${tl('It has reached its limit. A <b>Kingsteel Slab</b>, carried from a king, lets it go three steps further.')}</p>`
-        : `<div class="sm-row"><span>${tl('Damage')}</span><b>${cur} → <i class="up">${next}</i></b></div><div class="sm-row"><span>${tl('Cost')}</span><b class="${M.shard >= needS ? '' : 'r'}">${matIcon('shard', 18)} ${needS}</b><b class="${run.souls >= fee ? '' : 'r'}">${soulsHTML(fee)}</b></div>`}
+        : `<div class="sm-row"><span>${tl('Damage')}</span><b>${cur} → <i class="up">${next}</i></b></div><div class="sm-row"><span>${tl('Cost')}</span>${cost}<b class="${run.souls >= fee ? '' : 'r'}">${soulsHTML(fee)}</b></div>
+        ${fin ? `<p class="st-note">${tl('The final step needs an <b>Exotic Smithing Stone</b>. Every chapter’s king carries one.')}</p>` : ''}`}
       <div class="row"><button class="btn ghost" data-a="fireback">${tl('Back')}</button>
-        ${atCap && !maxed ? `<button class="btn ${canCap ? '' : 'off'}" data-a="smcap">${tl('Raise limit')} · ${matIcon('slab', 18)}</button>` : `<button class="btn ${canUp ? '' : 'off'}" data-a="smup">${tl('Reinforce')} +${u.lv + 1}</button>`}</div>
+        ${maxed ? '' : `<button class="btn ${canUp ? '' : 'off'}" data-a="smup">${tl('Reinforce')} +${u.lv + 1}</button>`}</div>
     </div>`;
 }
 function smithUp() {
-  const id = smithSel, u = upOf(id), M = mats(), need = upShards(u.lv), fee = upSouls(u.lv);
-  if (u.lv >= u.cap) return deny(tl('It has reached its limit.'));
-  if (M.shard < need) return deny(tl('You need more Ashen Shards.'));
+  const id = smithSel, u = upOf(id), M = mats(), fin = upFinal(u.lv, u.max), need = upStones(u.lv, u.max), fee = upSouls(u.lv, u.max);
+  if (u.lv >= u.max) return deny(tl('This weapon is reinforced as far as steel will go.'));
+  if (fin && !M.slab) return deny(tl('You need an Exotic Smithing Stone. Every chapter’s king carries one.'));
+  if (!fin && M.shard < need) return deny(tl('You need more Smithing Stones.'));
   if (run.souls < fee) return deny(tl('Not enough souls.'));
-  M.shard -= need; run.souls -= fee; run.up = run.up || {}; run.up[id] = { lv: u.lv + 1, cap: u.cap };
-  refreshStats(); saveRun(); Snd.fx('hit-armor', .8, 1.25); setTimeout(() => Snd.fx('hit-armor', .7, 1.3), 260); Snd.levelup(); buzz([20, 30, 40]);
+  if (fin) M.slab--; else M.shard -= need;
+  run.souls -= fee; run.up = run.up || {}; run.up[id] = { lv: u.lv + 1 };
+  refreshStats(); saveRun(); Snd.fx('hit-hammer', .8, 1.1); setTimeout(() => Snd.fx('hit-hammer', .7, 1.25), 260); Snd.levelup(); buzz([20, 30, 40]);
   toast(tl('{0} is now <b>+{1}</b>.', WEAPONS[id].name, u.lv + 1)); renderFire();
 }
-function smithCap() {
-  const id = smithSel, u = upOf(id), M = mats();
-  if (u.cap >= UP_MAX) return deny(tl('This weapon is reinforced as far as steel will go.'));
-  if (!M.slab) return deny(tl('You need a Kingsteel Slab. Every chapter\'s king carries one.'));
-  confirmBox(tl('Raise the limit?'), tl('Use one Kingsteel Slab on {0}. Its limit rises from +{1} to +{2}.', `<b>${WEAPONS[id].name}</b>`, u.cap, Math.min(UP_MAX, u.cap + 3)), tl('Raise limit'), () => {
-    M.slab--; run.up = run.up || {}; run.up[id] = { lv: u.lv, cap: Math.min(UP_MAX, u.cap + 3) }; saveRun();
-    Snd.fx('hit-crush', .8, 1.1); Snd.levelup(); buzz([30, 30, 60]); toast(tl('Its limit is now <b>+{0}</b>.', run.up[id].cap)); renderFire();
-  });
-}
+function smithCap() { renderFire(); }
 
 // ---- the Merchant (his stock grows with how far you have come)
 function shopStock() {
@@ -204,11 +198,11 @@ function croneSell(i) {
 function shrineSpoils(cfg) {
   if (run.rush) return [];
   const M = mats(), j = run.journey || 1, out = [];
-  let shards = cfg.secret ? 2 : cfg.k === 5 ? 1 : cfg.k === 4 ? 2 : 1;
+  let shards = cfg.secret ? 3 : cfg.k === 5 ? 3 : cfg.k === 4 ? 2 : cfg.champ ? 2 : 1;
   if (j > 1) shards++;
   M.shard += shards; out.push({ html: `${matIcon('shard', 34)}<span><small>${tl('MATERIAL')}</small><b>${tl(MATS.shard.name)} ×${shards}</b></span>` });
   if (cfg.k === 5 && !cfg.secret) {
-    M.slab++; out.push({ html: `${matIcon('slab', 34)}<span><small>${tl('THE KING\'S STEEL')}</small><b>${tl(MATS.slab.name)}</b></span>` });
+    M.slab++; out.push({ html: `${matIcon('slab', 34)}<span><small>${tl('FROM THE KING')}</small><b>${tl(MATS.slab.name)}</b></span>` });
     const a = run.world - 1; run.bsouls = run.bsouls || []; run.bsouls.push(a);
     out.push({ html: `${bsoulIcon(34)}<span><small>${tl('BOSS SOUL')}</small><b>${bsoulName(a)}</b><i>${tl('Trade it with the Old Mother, or sell it for {0} souls.', fmt(bsoulValue(a)))}</i></span>` });
   }
@@ -292,9 +286,9 @@ function storyLine(id) {
 }
 fightIntro = function () {
   const b = R.boss.def, big = b.king != null || b.secret, deb = R.debuff ? DEBUFFS[R.debuff] : null;
-  const el = document.createElement('div'); el.className = 'warp' + (big ? ' big' : '');
-  el.innerHTML = `<i class="wp-streak"></i><i class="wp-ring"></i><i class="wp-flash"></i>${deb ? `<div class="wp-rule"><span class="debuff">${deb.name}</span> ${deb.desc}</div>` : ''}`;
-  app.appendChild(el); buzz([15, 40, 25]); Snd.charge(big ? 1.4 : 1);
+  const el = document.createElement('div'); el.className = 'dream' + (big ? ' big' : '');
+  el.innerHTML = `<i class="dr-blur"><i class="dr-haze"></i></i>${deb ? `<div class="wp-rule"><span class="debuff">${deb.name}</span> ${deb.desc}</div>` : ''}`;
+  app.appendChild(el); buzz(12); Snd.fx('fog', .45, .85);
   let gone = false, sayAt = 0;
   const begin = () => {
     if (gone) return; gone = true; el.remove();
@@ -309,7 +303,7 @@ fightIntro = function () {
     G.say = { txt: line, t: 0, dur: Math.max(2.4, line.length / 30 + 1.5), n: 0, pitch: b.unique ? .62 : .85 }; R.boss.attackT = .6; sayAt = performance.now();
     el.classList.add('talk');
     setTimeout(begin, G.say.dur * 1000 - 150);
-  }, big ? 1500 : 1100);
+  }, big ? 2300 : 1900);
   // a tap: the line shows in full at once, a second tap starts the fight
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!sayAt || !G.say) return; if (G.say.t < G.say.txt.length / 30) G.say.t = G.say.txt.length / 30 + .01; else if (performance.now() - sayAt > 400) begin(); });
 };
@@ -327,7 +321,7 @@ function prepInv() {
   prepInvOn = true; refreshStats();
   const tabs = [['weapons', tl('Weapons')], ['shields', tl('Shields')], ['spells', tl('Spells')]];
   const cell = (kind, key) => { const i = itemState(kind, key), r = itemRar(kind, key);
-    return `<button class="st-item ${i.on ? 'on' : ''}" data-a="sitem" data-k="${kind}" data-i="${key}" style="--rc:${r ? RHEX[r] : 'var(--line)'}">${itemArt(kind, key, 52)}<b>${itemName(kind, key)}</b>${i.tag ? `<small>${i.tag}</small>` : ''}</button>`; };
+    return `<button class="st-item ${i.on ? 'on' : ''}" data-a="sitem" data-k="${kind}" data-i="${key}" style="--rc:${r ? RHEX[r] : 'var(--line)'}">${itemArt(kind, key, 52)}${kind === 'weapon' && weaponAR(key, run.stats).lacking.length ? '<i class="lackx">✕</i>' : ''}<b>${itemName(kind, key)}</b>${i.tag ? `<small>${i.tag}</small>` : ''}</button>`; };
   const list = prepTab === 'weapons' ? run.inv.weapons.map((id) => cell('weapon', id)) : prepTab === 'shields' ? (run.inv.shields || []).map((id) => cell('shield', id)) : run.inv.spells.map((id) => cell('spell', id));
   const note = prepTab === 'spells' ? `<p class="st-note">${tl('{0} of {1} spell slots attuned', run.eq.spells.length, stats.slots)}</p>` : '';
   openModal(`<div class="dialog prep-inv"><h2 class="riso">${tl('Inventory{0}', '')}</h2>

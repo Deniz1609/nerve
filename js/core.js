@@ -157,7 +157,7 @@ const Snd = (() => {
   }
   function stopLater(p, sec) { setTimeout(() => { if (p !== cur && p.vol === 0) p.a.pause(); }, sec * 1000 + 80); }
   // ---- recorded sounds (sfx/*.m4a), decoded once; the synthesised sounds stay as the fallback
-  const SFX_NAMES = ['souls', 'item', 'click', 'open', 'error', 'died', 'felled', 'levelup', 'hit-slash', 'hit-slash2', 'hit-armor', 'hit-crush', 'hit-crush2', 'blood', 'arrow', 'bowshot',
+  const SFX_NAMES = ['souls', 'item', 'click', 'open', 'error', 'died', 'felled', 'levelup', 'hit-slash', 'hit-slash2', 'hit-armor', 'hit-sword', 'hit-axe', 'hit-hammer', 'hit-crush', 'hit-crush2', 'blood', 'arrow', 'bowshot',
     'flask', 'block', 'hurt1', 'hurt2', 'hurt3', 'pdie', 'parry', 'fire-cast', 'fire-boom', 'dark-cast', 'heal', 'kindle', 'chest', 'fog', 'door', 'roar', 'dragon'];
   const SAMPLES = {}, lastPlay = {}; let samplesAsked = false;
   function loadSamples() {
@@ -195,8 +195,8 @@ const Snd = (() => {
     setRage(r) { const was = rage > .5; rage = r; if ((rage > .5) !== was && mode === 'king') sync(); },
     sample, fx(n, vol, rate) { return sample(n, vol, rate); },
     hitBy(k) { // the weapon decides how a hit sounds
-      const m = { dagger: ['hit-slash', 1.15], straight: ['hit-slash', 1], curved: ['hit-slash2', 1.05], katana: ['hit-slash2', 1.1], thrust: ['hit-slash', 1.2], spear: ['hit-slash2', .95],
-        axe: ['hit-armor', .95], great: ['hit-armor', .82], hammer: ['hit-crush', 1], ghammer: ['hit-crush2', .85], 'spell:pyro': ['fire-boom', 1], 'spell:sorc': ['dark-cast', 1.35],
+      const m = { dagger: ['hit-sword', 1.15], straight: ['hit-sword', 1], curved: ['hit-sword', 1.06], katana: ['hit-sword', 1.1], thrust: ['hit-sword', 1.18], spear: ['hit-sword', .94], great: ['hit-sword', .86],
+        axe: ['hit-axe', 1], scythe: ['hit-axe', .92], hammer: ['hit-hammer', 1], ghammer: ['hit-hammer', .84], 'spell:pyro': ['fire-boom', 1], 'spell:sorc': ['dark-cast', 1.35],
         'spell:mir': ['hit-armor', 1.4], 'spell:hex': ['dark-cast', .85], arrow: ['fire-boom', .9] }[k];
       if (m && sample(m[0], .75, m[1] * (1 + (Math.random() - .5) * .06))) { thud(95, .3, .22); return; }
       thud(95, .38, .45); noise({ f: 1200, f2: 300, dur: .18, vol: .22, q: .8 });
@@ -457,7 +457,7 @@ const FINAL_WORLD = WORLDS.length;
 // A chapter's king is a spike on top: harder than the next chapter's first foe.
 const levelIndex = (w, k) => (w - 1) * 4 + Math.min(k, 4) - 1;
 function levelD(w, k, j = 1) {
-  let d = 1.75 + levelIndex(w, k) * .068;          // 1.75 (chapter 1, foe 1) .. 5.5 (chapter 14, foe 4)
+  let d = 2.15 + levelIndex(w, k) * .072;          // 1.75 (chapter 1, foe 1) .. 5.5 (chapter 14, foe 4)
   if (k >= 5) d += .55 + w * .02;                   // kings: +0.57 .. +0.83
   d += (j - 1) * 1.1;                               // every new journey is a lot harder
   return Math.min(d, 8.5);
@@ -489,10 +489,10 @@ const SKINS = {
   classic: { name: 'Ember Soul', col: '#ff7a2a', r: 1, soul: 'ember' },
   gold: { name: 'Gilded Soul', col: '#ffc23d', r: 3, soul: 'gilded' },
   ghost: { name: 'Pale Soul', col: '#e8f4ff', r: 2, soul: 'pale' },
-  frost: { name: 'Rime Soul', col: '#bfe8ff', r: 4, soul: 'pale' },
-  ember: { name: 'Cinder Soul', col: '#ff7a2a', r: 1, soul: 'gilded' },
+  frost: { name: 'Rime Soul', col: '#5ab4ff', r: 4, soul: 'rime' },
+  ember: { name: 'Cinder Soul', col: '#ff4a32', r: 1, soul: 'cinder' },
   mint: { name: 'Tide Soul', col: '#47f0bd', r: 1, soul: 'tide' },
-  prism: { name: 'Dusk Soul', col: '#b07aff', r: 5, soul: 'void' },
+  prism: { name: 'Dusk Soul', col: '#ff6ad0', r: 5, soul: 'dusk' },
   void: { name: 'Void Soul', col: '#a05aff', secret: true, r: 5, soul: 'void' },
   thorn: { name: 'Thornbound Soul', col: '#d04050', secret: true, mighty: true, r: 5, soul: 'thorn' },
   mighty: { name: 'Soul of the Mighty', col: '#e02a3a', secret: true, mighty: true, r: 6, soul: 'crimson' },

@@ -534,7 +534,7 @@ function landHit(f) {
   if (ab === 'sunder' && B.hp / B.max < .4) dmg *= 1.5;
   if (ab === 'tide') { dmg *= 1 + R.tide; R.tide = Math.min(.6, R.tide + .06); }
   if (ab === 'grief' && R.grief) { R.grief = false; dmg *= 3; const b0 = bossArena(); pop(b0.x, b0.y - 14, tl('VENGEANCE'), '#e0203a', true); }
-  R.hitBy = Wp.cls;
+  R.hitBy = /scythe|reaper/i.test(Wp.id + ' ' + Wp.name) ? 'scythe' : Wp.cls;
   bossHit(dmg, col);
   if (G.phase !== 'play') return;
   R.hitN = (R.hitN || 0) + 1;
@@ -851,7 +851,7 @@ function bossDefeat() {
   popAllBullets(); W.lasers.length = 0; R.sched.length = 0; W.swords.length = 0; W.flying.length = 0;
   for (const m of W.minions) burstParts(m.x, m.y, 8, '#79c84a', 26, .5);
   W.minions.length = 0; clearHaz(); R.rotT = 0; W.garg.length = 0; W.threads.length = 0; W.bolts.length = 0;
-  G.longDeath = !!(R.boss && R.boss.def.unique); G.say = null; SP.length = 0;
+  G.longDeath = !!(R.boss && R.boss.def.unique); G.say = null; SP.length = 0; G.dis = null;
   if (G.longDeath) { Snd.rumble(2.8); buzz([80, 60, 80, 60, 80, 60, 200]); G.shake = .5; const k = R.boss.def.king; bossSay('low', true, k != null ? KINGS[k].lines.death : pick(DEATH_LINES)); }
   else { Snd.bossDie(); buzz([40, 30, 40, 30, 120]); G.shake = 1.2; G.flash = .4; }
 }
@@ -1591,7 +1591,7 @@ function update(rdt) {
     G.goT = Math.max(0, G.goT - rdt); G.hintT = Math.max(0, G.hintT - dt);
   } else if (G.phase === 'bossdie') {
     const pe = G.endT; G.endT += rdt;
-    const L = G.longDeath ? 5.8 : 3.8, bEnd = L - 1.5; // it lingers and bleeds, a last great burst, then it sinks into the dark
+    const L = G.longDeath ? 9.4 : 7.6, bEnd = L - 4.6; // it lingers and bleeds, a last great burst, then it crumbles into ash
     if (G.endT < bEnd) {
       G.bloodAcc = (G.bloodAcc || 0) + rdt; const iv = G.longDeath ? .2 : .28;
       while (G.bloodAcc > iv) { G.bloodAcc -= iv; bloodBurst(rand(-.4, .4), rand(-.5, .2), rand(.8, 1.35)); if (Math.random() < .45) Snd.fx('blood', .35, rand(.85, 1.15)); }
@@ -1707,12 +1707,12 @@ function drawBossArea(c, dpr) {
   if (B.def.unique && rage > .45 && !st.tint) st.tint = (.15 + .25 * (rage - .45)) * (.5 + .5 * Math.sin(G.time * (6 + rage * 10)));
   let alpha = 1, sx = 1, sy = 1;
   if (G.phase === 'bossdie') {
-    const L = G.longDeath ? 5.8 : 3.8, bEnd = L - 1.5, k1 = clamp(G.endT / bEnd, 0, 1), k2 = clamp((G.endT - bEnd) / 1.3, 0, 1);
+    const L = G.longDeath ? 9.4 : 7.6, bEnd = L - 4.6, k1 = clamp(G.endT / bEnd, 0, 1), k2 = clamp((G.endT - bEnd - .5) / 3.4, 0, 1);
     const amp = S * (.015 + (G.longDeath ? .09 : .05) * k1) * (1 - k2);
-    x = bossA.cx + rand(-1, 1) * amp; y = bossA.cy + rand(-1, 1) * amp * .5 + k2 * k2 * S * .3;
+    x = bossA.cx + rand(-1, 1) * amp; y = bossA.cy + rand(-1, 1) * amp * .5;
     st.hurt = 1; st.tint = k2 > 0 ? .6 * (1 - k2) : (Math.floor(G.endT * (5 + 6 * k1)) % 2 ? .55 : .12);
-    alpha = 1 - k2 * k2; sx = sy = 1 - .06 * k2;
-    if (k2 > 0 && k2 < 1) for (let i = 0; i < 6; i++) SP.push(ashFlake(bossA.cx + rand(-S, S) * .75, y + rand(-S, S) * .85, 1));
+    if (G.endT > bEnd) { alpha = 0; st.tint = 0; }
+    if (G.endT > bEnd) dissolveBoss(c, B, x, y, S, st, dpr, k2, clamp((G.endT - bEnd) / .5, 0, 1));
   }
   st.ice = B.freezeT > 0 ? 1 : 0; st.burn = B.burnT > 0 ? 1 : 0; st.shock = B.shockT > 0 ? 1 : 0; st.frozen = B.freezeT > 0;
   if (st.frozen) { st.hurt = 0; x = bossA.cx; }
@@ -2190,7 +2190,7 @@ function weaponAbility(ab, dmg, col, ba) {
   const B = R.boss;
   if (ab === 'ward' && R.hitN % 4 === 0 && R.shield < (stats.blocks || 0) + 2) { R.shield++; pop(H.x, H.y - 7, tl('WARDED'), '#ffd98a', true); Snd.block(); }
   else if (ab === 'still') R.stillT = Math.max(R.stillT || 0, 1.5);
-  else if (ab === 'echo' && Math.random() < .3) later(.18, () => { if (G.phase === 'play' && R.boss) { R.hitBy = stats.weapon.cls; bossHit(dmg * .6, col); } });
+  else if (ab === 'echo' && Math.random() < .3) later(.18, () => { if (G.phase === 'play' && R.boss) { const b1 = bossArena(); bossHit(dmg * .6, col, true); pop(b1.x + rand(-8, 8), b1.y + 6, fmtDmg(dmg * .6), col || '#c8b4ff'); } });
   else if (ab === 'kindle') R.fp = Math.min(stats.maxFP, (R.fp || 0) + 15);
   else if (ab === 'storm' && R.hitN % 3 === 0) { R.stunT = Math.max(R.stunT, 1); pop(ba.x, ba.y - 12, tl('STUNNED'), '#ffe27a', true); G.bolt = .3; }
   else if (ab === 'drink') { const v = Math.round(stats.maxHP * .03); heal(v); pop(H.x, H.y - 7, '+' + v, '#c0182a'); }
@@ -2237,4 +2237,41 @@ function statusFx(c, key, cat, x, y, s, n, glow) {
     c.save(); if (glow) c.globalCompositeOperation = "lighter"; c.globalAlpha = 1;
     c.drawImage(im, (f % 5) * fw, Math.floor(f / 5) * fh, fw, fh, x + h.ox * s - d / 2, y + h.oy * s - d / 2, d, d); c.restore();
   }
+}
+
+// ---------------------------------------------------------------- turning to ash
+// the foe is frozen in its last pose on a canvas of its own; it greys, an ember line runs down it from the top,
+// and every piece behind the line falls away as a flake of ash
+function dissolveBoss(c, B, x, y, S, st, dpr, k, grey) {
+  let D = G.dis;
+  if (!D || D.id !== B.id) {
+    const size = Math.ceil(S * 3.4), oc = document.createElement('canvas'), q = Math.min(dpr, 2);
+    oc.width = oc.height = Math.ceil(size * q); const o = oc.getContext('2d'); o.setTransform(q, 0, 0, q, 0, 0);
+    renderBoss(o, B.id, size / 2, size / 2, S, Object.assign({}, st, { hurt: 0, tint: 0, blink: false, attack: 0 }), q);
+    const N = 64, cs = size / N, px = oc.width, data = o.getImageData(0, 0, px, px).data, cells = [];
+    let top = N, bot = 0;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const sx = Math.floor((i + .5) * cs * q), sy = Math.floor((j + .5) * cs * q), a = data[(sy * px + sx) * 4 + 3];
+      if (a < 20) continue; top = Math.min(top, j); bot = Math.max(bot, j);
+      cells.push({ i, j, r: data[(sy * px + sx) * 4], g: data[(sy * px + sx) * 4 + 1], b: data[(sy * px + sx) * 4 + 2] });
+    }
+    for (const ce of cells) ce.die = .04 + .78 * (ce.j - top) / Math.max(1, bot - top) + Math.random() * .16 + Math.sin(ce.i * 1.7) * .03;
+    D = G.dis = { id: B.id, oc, o, size, cs, cells, q };
+  }
+  const { o, size, cs } = D, x0 = x - size / 2, y0 = y - size / 2;
+  for (const ce of D.cells) {
+    if (ce.gone) continue;
+    if (ce.die <= k) { // this piece breaks off
+      ce.gone = true; o.clearRect(ce.i * cs - .5, ce.j * cs - .5, cs + 1, cs + 1);
+      if (Math.random() < .16) { const f = ashFlake(x0 + (ce.i + .5) * cs, y0 + (ce.j + .5) * cs, 1), lum = (ce.r + ce.g + ce.b) / 3, m = .55;
+        f.col = `rgb(${Math.round(ce.r * (1 - m) + 225 * m)},${Math.round(ce.g * (1 - m) + 220 * m)},${Math.round(ce.b * (1 - m) + 212 * m)})`; f.sz = rand(1, 2.2) + lum / 300; f.vy -= 20; SP.push(f); }
+    } else if (ce.die <= k + .05 && !ce.lit) { ce.lit = true; o.save(); o.globalCompositeOperation = 'source-atop'; o.fillStyle = 'rgba(255,140,50,.5)'; o.beginPath(); o.arc((ce.i + .5) * cs, (ce.j + .5) * cs, cs * .9, 0, TAU); o.fill(); o.restore(); }
+  }
+  c.save();
+  if ('filter' in c) c.filter = `grayscale(${(grey * .85).toFixed(2)}) brightness(${(1 - .25 * grey).toFixed(2)}) contrast(${(1 + .15 * grey).toFixed(2)})`;
+  c.drawImage(D.oc, x0, y0, size, size); c.restore();
+  // the ember line, glowing where it eats into the foe
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (const ce of D.cells) if (!ce.gone && ce.die <= k + .035) { const fl = .5 + .5 * Math.random(); c.fillStyle = `rgba(255,${Math.round(110 + 90 * fl)},50,${(.16 * fl).toFixed(3)})`; c.beginPath(); c.arc(x0 + (ce.i + .5) * cs, y0 + (ce.j + .5) * cs, cs * 1.6, 0, TAU); c.fill(); }
+  c.restore();
 }

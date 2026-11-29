@@ -141,7 +141,7 @@ const SHIELDS = {
 };
 for (const id in SHIELDS) SHIELDS[id].id = id;
 // reinforcement at the smith: +5% damage per level (see shrine.js)
-const upMul = (lv) => 1 + .05 * (lv || 0);
+const upMul = (lv, r) => 1 + (r >= 4 ? .1 : .05) * (lv || 0); // +50% at the highest step, whatever the rarity
 const upLv = (c, id) => (c && c.up && c.up[id] ? c.up[id].lv : 0);
 function weaponAR(id, s, lv = 0) {
   const W = WEAPONS[id] || WEAPONS[START_WEAPON];
@@ -151,7 +151,7 @@ function weaponAR(id, s, lv = 0) {
   const lacking = Object.keys(W.req || {}).filter((st) => s[st] < W.req[st]);
   let ar = W.base * k * (W.fx === 'bolt' ? 1.2 : 1);
   if (lacking.length) ar *= .55;
-  return { ar: Math.round(ar * upMul(lv)), lacking };
+  return { ar: Math.round(ar * upMul(lv, W.r)), lacking };
 }
 const scaleTxt = (sc) => Object.keys(sc).map((k) => `${STAT_INFO[k].short} ${sc[k]}`).join(' · ');
 const reqTxt = (req, s) => Object.keys(req || {}).map((k) => `<span class="${s && s[k] < req[k] ? 'lack' : ''}">${STAT_INFO[k].short} ${req[k]}</span>`).join(' ') || 'none';

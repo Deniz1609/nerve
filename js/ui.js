@@ -293,7 +293,7 @@ function makeWorldMap(w) {
     return add('level', A.main[pi], k === 5 ? { k, boss: A.bosses[4], debuff: pick(Object.keys(DEBUFFS)) } : { k, num: k === 4 ? 5 : k, boss: A.bosses[k - 1] });
   });
   links.push({ a: start, b: stopIds[0], pts: [[nodes[start].x, nodes[start].y]].concat(A.main.slice(Math.max(1, Math.round(A.stops[0] * .3)), A.stops[0] + 1)) });
-  for (let s = 0; s + 1 < stopIds.length; s++) links.push({ a: stopIds[s], b: stopIds[s + 1], pts: A.main.slice(A.stops[s], A.stops[s + 1] + 1) });
+  for (let s = 0; s + 1 < stopIds.length; s++) links.push({ a: stopIds[s], b: stopIds[s + 1], pts: A.main.slice(A.stops[s], A.stops[s + 1] + 1), road: s });
   const types = shuffle(['vault', pick(['casino', 'vault']), Math.random() < .5 ? 'secret' : 'vault']).slice(0, A.sides.length);
   if (!types.includes('vault')) types[0] = 'vault';
   A.sides.forEach((sd, k) => {
@@ -314,6 +314,7 @@ function makeWorldMap(w) {
     if (best) { const f = add('fire', best, { fk: 'mid' }); links.push({ a: mi, b: f, pts: [[M.x, M.y], best] }); }
   }
   const v = nodes.find((n) => n.type === 'vault'); if (v && w === 5) v.rar = 5;
+  addExtraFoes(A, nodes, links, stopIds);
   return { nodes, links, seed: randi(1, 1e9) };
 }
 function mapGraph() {
@@ -335,6 +336,22 @@ function mapGraph() {
 function availNodes() { return [...mapGraph().front]; }
 // a bonfire you walked away from is behind you for good (dying brings you back to the last one you rested at);
 // one beside the road can only be reached from the spot right next to it
+// five more foes wait half way along five stretches of the road (added last, so older maps keep their numbering)
+function addExtraFoes(A, nodes, links, stopIds) {
+  if (!A.extra || nodes.some((q) => q.extra)) return;
+  for (let s = 0; s < 5 && s + 1 < stopIds.length; s++) {
+    const li = links.findIndex((lk) => lk.a === stopIds[s] && lk.b === stopIds[s + 1]); if (li < 0) continue;
+    const pts = links[li].pts; let len = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); len += d; }
+    let acc = 0, i = 0; while (i < seg.length - 1 && acc + seg[i] < len / 2) acc += seg[i++];
+    const f = seg[i] ? (len / 2 - acc) / seg[i] : .5, mid = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+    const prev = nodes[stopIds[s]], k = prev.type === 'level' ? Math.min(3, prev.k) : 1, id = nodes.length;
+    nodes.push({ id, type: 'level', x: mid[0], y: mid[1], k, boss: A.extra[s], extra: true });
+    links.splice(li, 1, { a: stopIds[s], b: id, pts: pts.slice(0, i + 1).concat([mid]) }, { a: id, b: stopIds[s + 1], pts: [mid].concat(pts.slice(i + 1)) });
+  }
+  // the foes are counted along the road, I to X (the king keeps his crown)
+  let c = 0; for (let s = 0; s < stopIds.length; s++) { const nd = nodes[stopIds[s]]; if (nd.type === 'level' && nd.k < 5) nd.num = ++c; const ex = nodes.find((q) => q.extra && q.boss === A.extra[s]); if (ex) ex.num = ++c; }
+}
 function canVisit(id, g) {
   const n = run.map.nodes[id]; if (id === run.at) return n.type === 'fire' || n.type === 'merchant';
   g = g || mapGraph();
@@ -452,6 +469,7 @@ function applyUpdate() {
 function showMap() {
   if (updateReady) { applyUpdate(); return; }
   for (const n of run.map.nodes) if (n.type === 'merchant') { n.type = 'fire'; n.fk = 'mid'; } // the merchant moved to the bonfires (v14)
+  if (!run.map.nodes.some((q) => q.extra) && !run.rush) { const A = WORLDS[run.world - 1]; addExtraFoes(A, run.map.nodes, run.map.links, A.stops.map((_, s) => s + 1)); } // older maps get the new foes (v16)
   leaveArena(); R = null; run.screen = 'map'; refreshStats(); saveRun(); Snd.setArea(run.world - 1); Snd.setMusic('map');
   for (const id of WORLDS[run.world - 1].bosses.concat(WORLDS[run.world - 1].secret)) bossImg(id);
   G.bgTint = hexRGB(WORLDS[run.world - 1].tint);
@@ -578,12 +596,12 @@ function enterSelected() {
 }
 function fightExtras(w, k, j = 1) {
   const i = levelIndex(w, k) + (j - 1) * 40;
-  return { haz: hazardsFor(w, k, j), hazIv: clamp(9 - i * .09, 4.2, 9) * (k >= 5 ? .85 : 1), gapK: clamp(1.05 - i * .011, .5, 1.05),
+  return { haz: hazardsFor(w, k, j), hazIv: clamp(7.4 - i * .08, 4.2, 7.4) * (k >= 5 ? .85 : 1), gapK: clamp(1.05 - i * .011, .5, 1.05),
     side: k >= 5 }; // only kings and horrors attack on two tracks at once
 }
 function levelCfg(n) {
   const w = run.world, j = run.journey || 1;
-  return Object.assign({ mode: 'boss', boss: n.boss, k: n.k, hp: bossHP(w, n.k, j), d: levelD(w, n.k, j), dmg: bossDamage(w, n.k, j), debuff: n.debuff || null, node: n.id }, fightExtras(w, n.k, j));
+  return Object.assign({ mode: 'boss', boss: n.boss, k: n.k, hp: bossHP(w, n.k, j), d: levelD(w, n.k, j), dmg: bossDamage(w, n.k, j), debuff: n.debuff || null, node: n.id, champ: !!n.champ }, fightExtras(w, n.k, j));
 }
 function enterNode(n) {
   if (n.type === 'level') { prepFight(levelCfg(n)); return; }
@@ -631,7 +649,7 @@ function prepInfo() {
   const cfg = prepCfg, b = BOSSES[cfg.boss], sig = WORLDS[run.world - 1].sig, pats = [...new Set(b.pool)];
   const row = (k, v) => `<div class="ic-row"><span>${k}</span><b>${v}</b></div>`;
   const att = pats.map((p) => `<li class="wi"><img src="art/pat/${p}.webp" alt="" draggable="false"><b class="${p === sig && b.king != null ? 'sig' : ''}">${PAT_NAME[p] || p}</b><span>${PAT_DESC[p] ? tl(PAT_DESC[p]) : ''}</span></li>`).join('');
-  const hz = (cfg.haz || []).map((h) => `<li class="wi"><img src="art/hz/${{ crush: 'wall', sweep: 'scythe', gates: 'wall' }[h] || 'wall'}.webp" alt="" draggable="false"><b>${HAZARDS[h].name}</b><span>${HAZARDS[h].desc}</span></li>`).join('');
+  const hz = (cfg.haz || []).map((h) => `<li class="wi"><img src="art/hz/${(typeof HAZ_ICON !== 'undefined' && HAZ_ICON[h]) || 'wall'}.webp" alt="" draggable="false"><b>${HAZARDS[h].name}</b><span>${HAZARDS[h].desc}</span></li>`).join('');
   const Wp = stats.weapon, sp = (run.eq.spells || []).filter((id) => SPELLS[id]).slice(0, stats.slots);
   openModal(`<div class="dialog info-sheet">
     <h2 class="riso">${b.name}</h2>
@@ -639,6 +657,7 @@ function prepInfo() {
     ${cfg.debuff ? `<p class="ic-note">${DEBUFFS[cfg.debuff].desc}</p>` : ''}
     <h3>${tl('Attacks')}</h3><ul class="ic-list">${att}</ul>
     ${hz ? `<h3>${tl('Obstacles')}</h3><ul class="ic-list">${hz}</ul>` : ''}
+    ${typeof mobsFor !== 'undefined' && !cfg.secret ? `<h3>${tl('Minions')}</h3><ul class="ic-list">${mobsFor(run.world).map((m) => `<li class="wi"><img src="art/hz/i-${m}.webp" alt="" draggable="false"><b>${tl(MOBS[m].name)}</b><span>${tl(MOBS[m].desc)}</span></li>`).join('')}</ul>` : ''}
     <h3>${tl('You')}</h3>
     <div class="ic-table">${row(Wp.name, tl('{0} damage', stats.ar) + (stats.lacking.length ? ` · <span class="r">${tl('too weak')}</span>` : ''))}
       ${stats.shield ? row(stats.shield.name, stats.blocks === 1 ? tl('blocks 1 hit') : tl('blocks {0} hits', stats.blocks)) : ''}
@@ -766,7 +785,6 @@ function rollPrize(r) {
   if (TECH_CHANCE[r] && freeTech.length && Math.random() < TECH_CHANCE[r]) return { kind: 'tech', id: pick(freeTech) };
   const cos = [];
   for (const id of Object.keys(SKINS)) if (!SKINS[id].secret && SKINS[id].r === r && !unlocks.skins.includes(id)) cos.push({ kind: 'skins', id });
-  for (const id of Object.keys(TRAILS)) if (TRAILS[id].r === r && id !== 'none' && !unlocks.trails.includes(id)) cos.push({ kind: 'trails', id });
   if (cos.length && Math.random() < .3) return pick(cos);
   const d = rollDrop(r); if (d) return { kind: d[0], id: d[1] };
   return { kind: 'souls', v: soulsFor(run.world, 3, run.journey || 1) };
@@ -998,10 +1016,11 @@ function itemState(kind, key) {
 const itemName = (kind, key) => (kind === 'weapon' ? WEAPONS[key] : kind === 'shield' ? SHIELDS[key] : kind === 'spell' ? SPELLS[key] : kind === 'tech' ? TECHS[key] : kind === 'skins' ? SKINS[key] : TRAILS[key]).name;
 const itemRar = (kind, key) => (kind === 'tech' ? 0 : (kind === 'weapon' ? WEAPONS[key] : kind === 'shield' ? SHIELDS[key] : kind === 'spell' ? SPELLS[key] : kind === 'skins' ? SKINS[key] : TRAILS[key]).r || 0);
 function inventoryHTML() {
-  const tabs = [['weapons', tl('Weapons')], ['shields', tl('Shields')], ['spells', tl('Spells')], ['techs', tl('Techniques')], ['skins', tl('Souls')], ['trails', tl('Hit FX')]];
+  const tabs = [['weapons', tl('Weapons')], ['shields', tl('Shields')], ['spells', tl('Spells')], ['techs', tl('Techniques')], ['skins', tl('Souls')]];
   const cell = (kind, key) => { const i = itemState(kind, key), r = itemRar(kind, key);
-    return `<button class="st-item ${i.on ? 'on' : ''} ${i.own ? '' : 'locked'}" data-a="sitem" data-k="${kind}" data-i="${key}" style="--rc:${r ? RHEX[r] : 'var(--line)'}">${itemArt(kind, key, 52)}<b>${i.own ? itemName(kind, key) : '???'}</b>${i.tag ? `<small>${i.tag}</small>` : ''}${r ? '<i class="rdot"></i>' : ''}</button>`; };
+    return `<button class="st-item ${i.on ? 'on' : ''} ${i.own ? '' : 'locked'}" data-a="sitem" data-k="${kind}" data-i="${key}" style="--rc:${r ? RHEX[r] : 'var(--line)'}">${itemArt(kind, key, 52)}${kind === 'weapon' && i.own && weaponAR(key, run.stats).lacking.length ? '<i class="lackx" title="">✕</i>' : ''}<b>${i.own ? itemName(kind, key) : '???'}</b>${i.tag ? `<small>${i.tag}</small>` : ''}${r ? '<i class="rdot"></i>' : ''}</button>`; };
   let body = '', note = '';
+  if (invTab === 'trails') invTab = 'weapons';
   if (invTab === 'weapons') body = run.inv.weapons.map((id) => cell('weapon', id)).join('');
   else if (invTab === 'shields') { body = (run.inv.shields || []).map((id) => cell('shield', id)).join(''); }
   else if (invTab === 'spells') { body = run.inv.spells.map((id) => cell('spell', id)).join(''); note = tl('{0} of {1} spell slots attuned', run.eq.spells.length, stats.slots); }
