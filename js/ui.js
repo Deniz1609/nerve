@@ -9,7 +9,7 @@ const slotKey = (i) => 'slot' + i;
 function loadSlot(i) { const s = store.get(slotKey(i), null); return s && s.v === SAVE_V && s.stats ? s : null; }
 const lastSlot = () => { const i = store.get('lastSlot', null); return i != null && loadSlot(i) ? i : null; };
 const hasSave = () => { for (let i = 0; i < SLOTS; i++) if (loadSlot(i)) return true; return false; };
-function saveRun() { if (run && !run.rush && run.slot != null) { store.set(slotKey(run.slot), run); store.set('lastSlot', run.slot); } }
+function saveRun() { if (typeof devSouls === 'function') devSouls(); if (run && !run.rush && run.slot != null) { store.set(slotKey(run.slot), run); store.set('lastSlot', run.slot); } }
 let toastTimer = 0;
 function toast(msg) { toastEl.innerHTML = msg; toastEl.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2400); }
 function deny(msg) { Snd.deny(); buzz(20); toast(msg); }
@@ -401,6 +401,7 @@ function addExtraFoes(A, nodes, links, stopIds) {
   let c = 0; for (let s = 0; s < stopIds.length; s++) { const nd = nodes[stopIds[s]]; if (nd.type === 'level' && nd.k < 5) nd.num = ++c; const ex = nodes.find((q) => q.extra && q.boss === A.extra[s]); if (ex) ex.num = ++c; }
 }
 function canVisit(id, g) {
+  if (settings.dev && id !== run.at) return true; // dev mode: every foe, any time
   const n = run.map.nodes[id]; if (id === run.at) return n.type === 'fire' || n.type === 'merchant';
   g = g || mapGraph();
   if (n.type === 'fire') return g.front.has(id) && run.map.links.some((lk) => lk.a === run.at && lk.b === id);
@@ -655,8 +656,11 @@ function enterSelected() {
 }
 function fightExtras(w, k, j = 1) {
   const i = levelIndex(w, k) + (j - 1) * 40;
+  const p = clamp(i / 39, 0, 1.6); // 0 at the first foe, 1 at the last king, more on a new journey
   return { haz: hazardsFor(w, k, j), hazIv: clamp(7.4 - i * .08, 4.2, 7.4) * (k >= 5 ? .85 : 1), gapK: clamp(1.05 - i * .011, .5, 1.05),
-    side: k >= 5 }; // only kings and horrors attack on two tracks at once
+    rest: clamp(1.5 - p * 1.1, .28, 1.5) * (k >= 5 ? .9 : 1), // the pause before the next attack shortens as you go
+    spd: 1 + .3 * Math.min(p, 1.5), // and every attack moves faster
+    side: false }; // one attack at a time
 }
 function levelCfg(n) {
   const w = run.world, j = run.journey || 1;
@@ -1304,7 +1308,7 @@ function openSettings() {
     <div class="set-row"><div>${tl('Language')}</div><div class="seg"><button class="${LANG === 'en' ? 'on' : ''}" data-a="lang" data-k="en">English</button><button class="${LANG === 'de' ? 'on' : ''}" data-a="lang" data-k="de">Deutsch</button></div></div>
   </div>
   <button class="btn ghost" data-a="how">${tl('How to play')}</button>
-  <div class="set-test"><small>${tl('TEST TOOLS')}</small><div class="row"><button class="btn ghost small" data-a="unlockall">${tl('Unlock all')}</button><button class="btn ghost small" data-a="resetall">${tl('Reset progress')}</button></div></div>
+  <div class="set-test"><small>${tl('TEST TOOLS')}</small><div class="row"><button class="btn ghost small ${settings.dev ? 'devon' : ''}" data-a="devmode">${tl('Dev mode')}: ${settings.dev ? tl('On') : tl('Off')}</button><button class="btn ghost small" data-a="resetall">${tl('Reset progress')}</button></div></div>
   <button class="btn" data-a="close">${tl('Done')}</button></div>`, true);
 }
 function setLang(k) {
@@ -1327,9 +1331,17 @@ function resetAll() {
     ['run', 'lastSlot', 'unlocks', 'best', 'cleared', 'hints', 'howSeen'].forEach((k) => store.del(k)); location.reload();
   });
 }
+// dev mode: endless souls, every chapter one tap away, every foe open
+function devSouls() { if (settings.dev && run && !run.rush) run.souls = Math.max(run.souls || 0, 999999999); }
+function devChapters() {
+  openModal(`<div class="dialog"><h2 class="riso">${tl('Dev mode')}</h2><p class="st-note">${tl('Travel to any chapter.')}</p>
+    <div class="dev-ch">${WORLDS.map((W, i) => `<button class="btn ghost small ${run.world === i + 1 ? 'on' : ''}" data-a="devtravel" data-k="${i + 1}">${i + 1}. ${W.name}</button>`).join('')}</div>
+    <button class="btn" data-a="close">${tl('Back')}</button></div>`, true);
+}
 function openRunMenu() {
-  sheetActs = [{ fn: () => { closeModal(); openSettings(); } }, { fn: () => { closeModal(); saveRun(); showTitle(); } }, { fn: closeModal }];
+  sheetActs = [{ fn: () => { closeModal(); openSettings(); } }, { fn: () => { closeModal(); saveRun(); showTitle(); } }, { fn: closeModal }, { fn: () => { closeModal(); devChapters(); } }];
   openModal(`<div class="dialog"><h2 class="riso">${tl('Menu')}</h2>
+    ${settings.dev && !run.rush ? `<button class="btn ghost" data-a="sheet" data-i="3">${tl('Dev mode')}: ${tl('Travel to any chapter')}</button>` : ''}
     <button class="btn ghost" data-a="sheet" data-i="0">${tl('Settings')}</button>
     <button class="btn ghost" data-a="sheet" data-i="1">${tl('Save and return to the main menu')}</button>
     <button class="btn" data-a="sheet" data-i="2">${tl('Back')}</button></div>`, true);
@@ -1367,7 +1379,9 @@ const A = {
   lore: () => showPages(LORE_INTRO, null, tl('Close')),
   how: openHow, settings: openSettings, close: closeModal, runmenu: openRunMenu,
   lang: (el) => setLang(el.dataset.k),
-  unlockall: () => confirmBox(tl('Unlock everything?'), tl('For testing: opens every chapter, technique, heart, hit effect and the Boss Rush, and gives your character every item and 200,000 souls.'), tl('Unlock all'), unlockAll),
+  devmode: () => { if (settings.dev) { settings.dev = false; saveSettings(); closeModal(); toast(tl('Dev mode is off.')); return; }
+    confirmBox(tl('Turn on dev mode?'), tl('For testing: unlocks every chapter, technique, heart and the Boss Rush, gives your character every item and endless souls, and lets you travel to any chapter and fight any foe at any time (from the map menu).'), tl('Turn on'), () => { settings.dev = true; saveSettings(); unlockAll(); devSouls(); saveRun(); toast(tl('Dev mode is on: every chapter and foe is open, souls are endless.')); }); },
+  devtravel: (el) => { const n = +el.dataset.k; if (!run || !n) return; closeModal(); run.blood = null; enterChapter(n); refreshStats(); run.hp = stats.maxHP; run.vials = run.vialMax; devSouls(); saveRun(); Snd.kindle(); showMap(); },
   resetall: resetAll,
   stab: (el) => { invTab = el.dataset.k; renderFire(); }, sitem: (el) => storageItem(el.dataset.k, el.dataset.i),
   enter: enterSelected,

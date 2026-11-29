@@ -471,11 +471,19 @@ function attacksLive() {
   return n;
 }
 function runTrack(tr, h, side) {
-  if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur) { tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : .38) * R.gapK * (1 - .6 * rageK()); if (!side) volleyDone(); } return; }
+  if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur) { tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : R.rest) * (1 - .5 * rageK()); if (!side) volleyDone(); } return; }
+  if (!side) { // only one attack plays at a time: wait until the last one (and its shots) has left the field
+    const live = attacksLive(); R.tailT = !live && W.bullets.length ? (R.tailT || 0) + h : 0;
+    if (live || (W.bullets.length && R.tailT < 1.6)) return;
+  }
   tr.gap -= h; if (tr.gap > 0) return;
-  if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand || R.wantGates || attacksLive() >= 2)) { tr.gap = .5; return; }
+  if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand || R.wantGates || attacksLive() >= 1)) { tr.gap = .5; return; }
   if (!side && R.stand && R.stand.t >= R.stand.dur) return; // the last stand is over: no new attack
-  if (attacksLive() >= 2 || R.p2wait != null || (R.wantGates && !side)) { tr.gap = .25; return; } // at most two attacks at once (and none while a king gathers itself)
+  if (attacksLive() >= 1 || R.p2wait != null) { tr.gap = .25; return; } // one attack at a time (and none while a king gathers itself)
+  if (!side && R.haz.length && !R.laserLock && !R.halt && !R.stand && R.t > 3 && (R.hazT <= 0 || R.wantGates)) { // an obstacle takes its turn
+    R.hazT = R.hazIv * rand(.8, 1.2); hazSpawn();
+    if (attacksLive() || R.halt || R.wantGates) { tr.gap = R.rest; return; }
+  }
   const busy = attacksLive() > 0 || W.bullets.length > 0; // a laser cage needs the whole field to itself
   let type = side ? choosePattern('shot', R.rngS) : choosePattern(R.n === 0 ? 'shot' : busy ? 'nolaser' : (!R.hadLaser && R.n >= 2) ? 'laser' : null, R.rngM);
   const p = Object.assign({ type, t: 0 }, PAT[type].make(R.d * (1 + .24 * rageK()), side ? .4 : 1));
@@ -787,8 +795,7 @@ function hazSpawn() {
 function hazUpdate(h, K) {
   if (R.halt && !W.haz.some((z) => z.kind === 'gates' && z.st !== 'out')) { R.halt = false; R.main.gap = Math.max(R.main.gap, .9); if (R.side) R.side.gap = Math.max(R.side.gap, 1.6); R.hazT = Math.max(R.hazT, R.hazIv); }
   if (R.haz.length && !R.laserLock && R.t > 3) { R.hazT -= h; if (R.hazT <= 0) {
-    if (hazLive() || gargLive() || (R.side && R.side.p) || W.minions.length > 2 || R.breathT > 0 || R.stand || R.stunT > 0 || attacksLive() >= 2 || R.p2wait != null) R.hazT = 1.2; // wait for a quieter moment
-    else { hazSpawn(); R.hazT = R.hazIv * rand(.8, 1.2); } } }
+    R.hazT = 0; } } // due: the main track starts it when the field is clear
   const hr = HIT_R * stats.hitMul;
   for (let i = W.haz.length - 1; i >= 0; i--) {
     const z = W.haz[i]; z.t += h;
@@ -1360,7 +1367,7 @@ function startLevel(cfg) {
     rngM: mulberry(strSeed((cfg.boss || '') + ':' + (run.journey || 1))), rngS: mulberry(strSeed((cfg.boss || '') + ':side:' + (run.journey || 1))), hazIv: cfg.hazIv || 9, hazT: 5, dmg: cfg.dmg || 60,
     shield: stats.blocks || 0, laserLock: false, debuff: cfg.debuff || null, fp: stats.maxFP, empower: 0, stunT: 0, slowT: 0, bloomT: 0, eclipseT: 0,
     spells: (run.eq.spells || []).filter((id) => SPELLS[id] && !spellLacks(id, run.stats).length).slice(0, stats.slots).map((id, i) => ({ id, cd: 3.5 + i * 2.5 })),
-    speedK: stats.speedMul * (cfg.debuff === 'haste' ? 1.2 : 1) * 1.12, blood: [], tide: 0, grief: false, stillT: 0, p2: false, wardBack: false,
+    speedK: stats.speedMul * (cfg.debuff === 'haste' ? 1.2 : 1) * 1.12 * (cfg.spd || 1), rest: cfg.rest || 1, tailT: 0, blood: [], tide: 0, grief: false, stillT: 0, p2: false, wardBack: false,
     main: { p: null, gap: .4 }, side: bossDef && (bossDef.side || cfg.side) ? { p: null, gap: 2.4 } : null,
     sched: [], lastType: null, lastSafe: null, n: 0, hadLaser: false, dark: cfg.debuff === 'dark',
     pool: bossDef ? bossDef.pool : [], swordT: 2.2,

@@ -880,3 +880,9 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 /* v21: the dream veil - black that the map sinks into and the fight rises out of */
 .dveil{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;--vt:1.6s;background:#000;transition:opacity var(--vt) cubic-bezier(.55,0,.6,1)}
 .dveil.on{opacity:1}
+
+/* dev mode */
+.devon{border-color:#d0a040!important;color:#e8c66a!important}
+.dev-ch{display:grid;gap:6px;margin:8px 0 12px;max-height:55vh;overflow-y:auto}
+.dev-ch .btn{text-align:left}
+.dev-ch .btn.on{border-color:var(--ember)}
