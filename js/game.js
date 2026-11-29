@@ -1588,6 +1588,12 @@ function recordBest(won) {
 
 // ---------------------------------------------------------------- main update
 let hudCache = {}, pulseChips = false;
+// what an obstacle does to the heart's movement: a king's relic may bind or pull it (R.bend), the Vise holds it
+function heartRule(h) {
+  if (R.bend) R.bend(h);
+  if (R.vise) { H.x = clamp(H.x, R.vise.l, R.vise.r); H.y = clamp(H.y, R.vise.t, R.vise.b); }
+  H.x = clamp(H.x, 1.5, 98.5); H.y = clamp(H.y, 1.5, 98.5);
+}
 function update(rdt) {
   G.time += rdt;
   bgUpdate(rdt);
@@ -1618,10 +1624,10 @@ function update(rdt) {
     if (ptr.down && !ptr.bot) {
       // exactly 1:1 with the thumb; pushing against a wall drags the offset along, so reversing responds at once
       [H.x, H.y] = padToBox(ptr.sx + ptr.ox, ptr.sy + ptr.oy);
-      if (R.vise) { H.x = clamp(H.x, R.vise.l, R.vise.r); H.y = clamp(H.y, R.vise.t, R.vise.b); } // a closed box holds the heart; the thumb's offset absorbs it
+      heartRule(rdt); // threads, a pull, a closed box: the thumb's offset absorbs what they do to the heart
       const [px, py] = boxToPad(H.x, H.y); ptr.ox = px - ptr.sx; ptr.oy = py - ptr.sy;
     }
-    else if (ptr.down) { H.x = clamp(H.x + ptr.dx, R.vise ? R.vise.l : 1.5, R.vise ? R.vise.r : 98.5); H.y = clamp(H.y + ptr.dy, 1.5, 98.5); }
+    else if (ptr.down) { H.x = clamp(H.x + ptr.dx, 1.5, 98.5); H.y = clamp(H.y + ptr.dy, 1.5, 98.5); heartRule(rdt); }
     ptr.dx = ptr.dy = 0;
     if (rdt > 0) { H.vx = lerp(H.vx, (H.x - ox) / rdt, .6); H.vy = lerp(H.vy, (H.y - oy) / rdt, .6); }
     const steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
