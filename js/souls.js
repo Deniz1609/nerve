@@ -19,8 +19,9 @@ const BASE_STATS = { vig: 10, mnd: 10, end: 10, str: 10, dex: 10, int: 10, fai: 
 const STAT_CAP = 70;
 // every stat at 10 is level 10; each point above that is one level
 const charLevel = (s) => 10 + STAT_KEYS.reduce((a, k) => a + s[k] - 10, 0);
-// souls to go from level L to L+1. The curve starts where the classes start (about level 22).
-const levelCostRaw = (n) => Math.round(50 + 10 * n + .5 * n * n);
+// souls to go from level L to L+1, on the old games' curve (v34): a level costs thousands, and more each time.
+// n counts the levels above where the classes start (about level 22).
+const levelCostRaw = (n) => { const L = n + 22; return Math.round(.02 * L * L * L + 3.06 * L * L + 105.6 * L - 895); };
 const levelCost = (L) => levelCostRaw(Math.max(1, L - 21));
 function hpFor(v) {
   if (v <= 25) return Math.round(300 + (v - 10) * 30);
@@ -197,9 +198,9 @@ function spellEffectTxt(id, s) {
 }
 
 // ---------------------------------------------------------------- prices, merchants
-const PRICE_R = [0, 300, 900, 2500, 6000, 12000, 0];
+const PRICE_R = [0, 1500, 4500, 10000, 20000, 36000, 0];
 const itemPrice = (kind, id) => kind === 'weapon' ? Math.round(PRICE_R[WEAPONS[id].r] * 1.15 / 10) * 10 : kind === 'shield' ? Math.round(PRICE_R[SHIELDS[id].r] * .9 / 10) * 10 : kind === 'mat' ? 0 : PRICE_R[SPELLS[id].r];
-const vialPrice = (w) => 500 + w * 350;
+const vialPrice = (w) => 4000 + w * 2500;
 const maxRarAt = (w, j = 1) => j > 1 ? 5 : w <= 2 ? 2 : w <= 4 ? 3 : w <= 8 ? 4 : 5;
 // one merchant per chapter (the Salt Peddler, see lore.js), always in the middle of the road
 // the merchant at the bonfires: the further you have come, the better his wares

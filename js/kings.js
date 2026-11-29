@@ -495,21 +495,36 @@ const PROLOGUE = ['The people of Kenem have been silently praying for the one wh
   'Mighty Soul, strike down the old lords and drink out of the ancient water to end the tyranny of the lost Kenem and create a Paradise.'];
 const TAGLINE = 'Kenem prays in silence, so that its kings will not hear.';
 LORE_INTRO.splice(2, 0, { h: 'Silent Prayer', p: 'The people learned to pray <b>without a sound</b>, so that their kings would not hear them. For four hundred years they have prayed in silence for someone to rise and end their <b class="r">endless suffering</b>.' });
+// v34: slower, like a prayer: the words surface one by one out of the dark, the line rests, then fades.
+// A tap shows the whole line at once; a second tap moves on.
 function playPrologue(done) {
   const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;padding:0 28px;opacity:1;transition:opacity 2.4s ease;cursor:pointer';
+  el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;padding:0 30px;opacity:1;transition:opacity 3s ease;cursor:pointer';
   const p = document.createElement('p');
-  p.style.cssText = 'max-width:520px;margin:0;text-align:center;font:italic 400 clamp(19px,5.4vw,26px)/1.5 "Cormorant Garamond","Palatino Linotype","Book Antiqua",Georgia,serif;color:#e8dcc4;opacity:0;transition:opacity 1.4s ease;text-shadow:0 0 18px rgba(255,200,140,.18)';
+  p.style.cssText = 'max-width:520px;margin:0;text-align:center;font:italic 400 clamp(19px,5.4vw,26px)/1.55 "Cormorant Garamond","Palatino Linotype","Book Antiqua",Georgia,serif;color:#e8dcc4;text-shadow:0 0 18px rgba(255,200,140,.18)';
   el.appendChild(p); document.body.appendChild(el);
-  let i = -1, timer = null, ended = false;
-  const finish = () => { if (ended) return; ended = true; clearTimeout(timer); p.style.opacity = 0; el.style.opacity = 0; setTimeout(() => { el.remove(); if (done) done(); }, 2500); };
+  const WORD = 300, HOLD = 3300;
+  let i = -1, timers = [], ended = false, shown = false;
+  const after = (ms, f) => timers.push(setTimeout(f, ms)), clear = () => { timers.forEach(clearTimeout); timers = []; };
+  const finish = () => { if (ended) return; ended = true; clear(); p.style.transition = 'opacity 2s ease'; p.style.opacity = 0; el.style.opacity = 0; setTimeout(() => { el.remove(); if (done) done(); }, 3100); };
+  const fadeOut = () => { clear(); p.style.transition = 'opacity 2s ease'; p.style.opacity = 0; after(2300, next); };
+  const reveal = (s, fast) => { s.style.transition = fast ? 'opacity .5s ease,filter .5s ease' : 'opacity 1.2s ease,filter 1.5s ease'; s.style.opacity = 1; s.style.filter = 'blur(0)'; };
   const next = () => {
-    clearTimeout(timer); i++;
+    clear(); i++; shown = false;
     if (i >= PROLOGUE.length) { finish(); return; }
-    p.style.opacity = 0;
-    setTimeout(() => { p.textContent = tl(PROLOGUE[i]); p.style.opacity = 1; Snd.fx('kindle', .25, .6 + i * .15); timer = setTimeout(() => { p.style.opacity = 0; timer = setTimeout(next, 1500); }, 5200 + i * 800); }, i ? 200 : 900);
+    p.style.transition = 'none'; p.style.opacity = 1;
+    p.innerHTML = tl(PROLOGUE[i]).split(' ').map((w) => `<span style="opacity:0;filter:blur(3px)">${w}</span>`).join(' ');
+    const spans = [...p.querySelectorAll('span')];
+    after(i ? 400 : 1300, () => {
+      Snd.fx('kindle', .25, .6 + i * .15);
+      spans.forEach((s, k) => after(k * WORD, () => reveal(s)));
+      after(spans.length * WORD + 900, () => { shown = true; after(HOLD + i * 600, fadeOut); });
+    });
   };
-  el.addEventListener('click', () => { if (i < PROLOGUE.length && p.style.opacity !== '0') { p.style.opacity = 0; clearTimeout(timer); timer = setTimeout(next, 700); } });
+  el.addEventListener('click', () => {
+    if (ended) return;
+    if (!shown) { clear(); p.querySelectorAll('span').forEach((s) => reveal(s, true)); shown = true; after(HOLD, fadeOut); } else fadeOut();
+  });
   next();
 }
 const _newRunK = newRun;
@@ -520,7 +535,7 @@ showTitle = function (...a) {
 };
 function patchLogo() {
   const lg = document.querySelector('.ds-logo');
-  if (lg && !lg.dataset.sp) { lg.dataset.sp = 1; lg.innerHTML = `<h1 aria-label="Silent Prayer"><span>Silent Prayer</span></h1><p style="margin:2px 0 0;font:italic 15px/1.3 'Cormorant Garamond',Georgia,serif;color:rgba(232,220,196,.78);text-align:center;letter-spacing:.02em;text-shadow:0 2px 6px #000">${tl(TAGLINE)}</p>`; }
+  if (lg && !lg.dataset.sp) { lg.dataset.sp = 1; lg.innerHTML = '<h1 aria-label="Silent Prayer"><span>Silent Prayer</span></h1>'; } // v34: the title stands alone
 }
 patchLogo(); // the title may already be up when this file loads
 

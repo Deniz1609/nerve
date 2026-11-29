@@ -733,7 +733,7 @@ function drinkVial(after) {
   refreshStats();
   if (run.vials <= 0) return deny(tl('Your vials are empty. Rest at a bonfire to refill them.'));
   if (run.hp >= stats.maxHP) return deny(tl('Your HP is already full.'));
-  run.vials--; const v = Math.round(stats.maxHP * VIAL_HEAL); heal(v); Snd.vial(); buzz(15); saveRun(); toast(tl('You drink from the Heart Vial. {0}', `<b class="r">+${fmt(v)} HP</b>`));
+  run.vials--; const v = Math.round(stats.maxHP * (typeof vialHealFg === 'function' ? vialHealFg() : VIAL_HEAL)); heal(v); Snd.vial(); buzz(15); saveRun(); toast(tl('You drink from the Heart Vial. {0}', `<b class="r">+${fmt(v)} HP</b>`));
   if (after) after();
 }
 
@@ -911,7 +911,7 @@ function itemCard(kind, key, o = {}) {
     if (lack.length) warn = tl('You cannot cast it yet.');
     lore = S.desc; }
   else if (kind === 'tech') { const T = TECHS[key]; name = T.name; type = tl('Special Technique'); what = tl('SPECIAL TECHNIQUE'); lore = T.desc; }
-  else if (kind === 'vial') { name = tl('Vial Shard'); type = tl('Keepsake'); rows = row(tl('Effect'), tl('+1 Heart Vial')) + row(tl('You have'), `${run.vialMax} / ${VIAL_MAX}`); lore = tl('Each vial restores {0}% of your HP. Vials refill when you rest.', VIAL_HEAL * 100); }
+  else if (kind === 'vial') { name = tl('Vial Shard'); type = tl('Keepsake'); rows = row(tl('Effect'), tl('+1 Heart Vial')) + row(tl('You have'), `${run.vialMax} / ${VIAL_MAX}`); lore = tl('Each vial restores {0}% of your HP. Vials refill when you rest.', Math.round((typeof vialHealFg === 'function' ? vialHealFg() : VIAL_HEAL) * 100)); }
   else { const L = kind === 'skins' ? SKINS : TRAILS; r = L[key].r; name = L[key].name; type = kind === 'skins' ? tl('Soul') : tl('Hit effect'); what = kind === 'skins' ? tl('SOUL') : tl('HIT EFFECT');
     lore = kind === 'skins' ? tl('Changes how your heart looks. Kept forever.') : tl('What bursts out of the foe when your weapon lands. Kept forever.'); }
   const col = r ? RHEX[r] : 'var(--gold)';
@@ -1073,8 +1073,8 @@ function itemState(kind, key) {
   if (kind === 'tech') { const own = unlocks.techs.includes(key), on = own && unlocks.tech === key; return { own, on, tag: on ? tl('Equipped') : own ? '' : tl('Not found yet') }; }
   const own = unlocks[kind].includes(key), on = (kind === 'skins' ? settings.skin : settings.trail) === key; return { own, on, tag: on ? tl('Equipped') : own ? '' : tl('Not found yet') };
 }
-const itemName = (kind, key) => (kind === 'weapon' ? WEAPONS[key] : kind === 'shield' ? SHIELDS[key] : kind === 'spell' ? SPELLS[key] : kind === 'tech' ? TECHS[key] : kind === 'skins' ? SKINS[key] : TRAILS[key]).name;
-const itemRar = (kind, key) => (kind === 'tech' ? 0 : (kind === 'weapon' ? WEAPONS[key] : kind === 'shield' ? SHIELDS[key] : kind === 'spell' ? SPELLS[key] : kind === 'skins' ? SKINS[key] : TRAILS[key]).r || 0);
+let itemName = (kind, key) => (kind === 'weapon' ? WEAPONS[key] : kind === 'shield' ? SHIELDS[key] : kind === 'spell' ? SPELLS[key] : kind === 'tech' ? TECHS[key] : kind === 'skins' ? SKINS[key] : TRAILS[key]).name;
+let itemRar = (kind, key) => (kind === 'tech' ? 0 : (kind === 'weapon' ? WEAPONS[key] : kind === 'shield' ? SHIELDS[key] : kind === 'spell' ? SPELLS[key] : kind === 'skins' ? SKINS[key] : TRAILS[key]).r || 0);
 function inventoryHTML() {
   const tabs = [['weapons', tl('Weapons')], ['shields', tl('Shields')], ['spells', tl('Spells')], ['techs', tl('Techniques')], ['skins', tl('Souls')]];
   const cell = (kind, key) => { const i = itemState(kind, key), r = itemRar(kind, key);
