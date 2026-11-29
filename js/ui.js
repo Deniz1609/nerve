@@ -151,20 +151,51 @@ function drawMerchant(c, x, y, s, t) {
 // raised, metal-looking icons for the title plates (gradients and a drop shadow give them depth)
 const DEFS = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
 const TITLE_ICON = {
-  sword: `<svg viewBox="0 0 48 48"><defs>${DEFS('tsB', [[0, '#f4f2ee'], [.45, '#a8a6a2'], [1, '#4a4844']])}${DEFS('tsG', [[0, '#f0d48a'], [.5, '#b8903a'], [1, '#5a4018']])}</defs>
-    <g transform="rotate(40 24 24)"><path d="M22.4 4 24 1.5 25.6 4v25h-3.2z" fill="url(#tsB)" stroke="#1a1612" stroke-width=".8"/><path d="M24 4v25" stroke="rgba(255,255,255,.55)" stroke-width=".7"/>
-    <rect x="16" y="29" width="16" height="3" rx="1.2" fill="url(#tsG)" stroke="#1a1208" stroke-width=".7"/><rect x="22.6" y="32" width="2.8" height="9" fill="#3a2414" stroke="#120a04" stroke-width=".6"/>
-    <circle cx="24" cy="43" r="2.6" fill="url(#tsG)" stroke="#1a1208" stroke-width=".7"/></g></svg>`,
-  helm: `<svg viewBox="0 0 48 48"><defs>${DEFS('thS', [[0, '#d8d6d0'], [.5, '#7a7872'], [1, '#2e2c28']])}${DEFS('thH', [[0, '#efe4c8'], [1, '#8a7a56']])}</defs>
-    <path d="M10 22C4 20 2 12 5 6c1 6 4 9 8 10z" fill="url(#thH)" stroke="#2a2016" stroke-width=".8"/><path d="M38 22c6-2 8-10 5-16-1 6-4 9-8 10z" fill="url(#thH)" stroke="#2a2016" stroke-width=".8"/>
-    <path d="M12 26c0-10 5-16 12-16s12 6 12 16v10l-4 6H16l-4-6z" fill="url(#thS)" stroke="#141210" stroke-width="1"/>
-    <path d="M24 10v32" stroke="#2a2824" stroke-width="1.6"/><path d="M15 27h7M26 27h7" stroke="#0a0908" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M17 33h3M17 36h3M28 33h3M28 36h3" stroke="#1a1816" stroke-width="1.2" stroke-linecap="round"/><path d="M15 16c3-3 6-4 9-4" stroke="rgba(255,255,255,.6)" stroke-width="1" fill="none"/></svg>`,
-  book: `<svg viewBox="0 0 48 48"><defs>${DEFS('tbP', [[0, '#f2e6c4'], [1, '#b8a072']])}${DEFS('tbC', [[0, '#7a3a1e'], [1, '#3a1608']])}</defs>
-    <path d="M3 14l21 3 21-3v24l-21 4-21-4z" fill="url(#tbC)" stroke="#1a0a04" stroke-width=".9"/>
-    <path d="M5 12c7-1 14 0 19 4v23c-5-3-12-4-19-3z" fill="url(#tbP)" stroke="#4a3a20" stroke-width=".7"/><path d="M43 12c-7-1-14 0-19 4v23c5-3 12-4 19-3z" fill="url(#tbP)" stroke="#4a3a20" stroke-width=".7"/>
-    <path d="M9 18c4-.4 8 .3 11 2M9 22c4-.4 8 .3 11 2M9 26c4-.4 8 .3 11 2M28 20c3-1.7 7-2.4 11-2M28 24c3-1.7 7-2.4 11-2M28 28c3-1.7 7-2.4 11-2" stroke="#6a5432" stroke-width=".9" fill="none"/>
-    <path d="M24 16v23" stroke="#2a1a0a" stroke-width="1"/></svg>`,
+  // v35: richer icons; each one is shaded metal, leather or parchment with a few readable details
+  sword: `<svg viewBox="0 0 48 48"><defs>${DEFS('tsB', [[0, '#ffffff'], [.4, '#c4c2bc'], [1, '#55524c']])}${DEFS('tsG', [[0, '#fbe6a4'], [.45, '#c89a40'], [1, '#5a3c12']])}${DEFS('tsL', [[0, '#6a4026'], [1, '#2a160a']])}</defs>
+    <g transform="translate(24 24) scale(1.14) rotate(40) translate(-24 -24)">
+    <path d="M21.5 6.5 24 .8l2.5 5.7v21.8h-5z" fill="url(#tsB)" stroke="#16130f" stroke-width=".8"/><path d="M24 .8 21.5 6.5v21.8H24z" fill="rgba(0,0,0,.22)"/>
+    <path d="M24 6v20" stroke="#4e4b45" stroke-width="1.3"/><path d="M24.9 6.5v19" stroke="rgba(255,255,255,.75)" stroke-width=".5"/>
+    <path d="M21.5 26.5h5v2h-5z" fill="#8c8780" stroke="#16130f" stroke-width=".5"/>
+    <path d="M12.2 27.4c1.4.9 2.6 1.1 3.8 1h16c1.2.1 2.4-.1 3.8-1-.3 2.3-1.6 3.5-3.6 3.6H15.8c-2-.1-3.3-1.3-3.6-3.6z" fill="url(#tsG)" stroke="#1a1006" stroke-width=".7"/>
+    <path d="M15 29h18" stroke="rgba(255,240,200,.55)" stroke-width=".5"/><circle cx="24" cy="29.6" r="1.7" fill="#b0201a" stroke="#2a0806" stroke-width=".6"/><circle cx="23.5" cy="29.1" r=".5" fill="#ffb0a0"/>
+    <rect x="22.2" y="31" width="3.6" height="9" rx=".6" fill="url(#tsL)" stroke="#120804" stroke-width=".6"/>
+    <path d="M22.2 32.6l3.6-1M22.2 34.6l3.6-1M22.2 36.6l3.6-1M22.2 38.6l3.6-1" stroke="#8a5a34" stroke-width=".7"/>
+    <path d="M24 40.2l2.9 2.6-2.9 3.4-2.9-3.4z" fill="url(#tsG)" stroke="#1a1006" stroke-width=".7"/><circle cx="24" cy="42.9" r=".8" fill="#fff4d0"/></g></svg>`,
+  mighty: `<svg viewBox="0 0 48 48"><defs>${DEFS('tmB', [[0, '#f4f2ee'], [.5, '#a8a6a0'], [1, '#4a4844']])}${DEFS('tmG', [[0, '#fbe6a4'], [.5, '#c4963e'], [1, '#5a3c12']])}${DEFS('tmR', [[0, '#9a2a1c'], [1, '#3a0a06']])}</defs>
+    <g transform="rotate(-38 24 24)"><path d="M22.2 3.5 24 .5l1.8 3V31h-3.6z" fill="url(#tmB)" stroke="#16130f" stroke-width=".6"/><path d="M18.5 31h11v2h-11z" fill="url(#tmG)" stroke="#1a1006" stroke-width=".5"/><path d="M23 33h2v7h-2z" fill="#3a2414"/><circle cx="24" cy="41.2" r="1.6" fill="url(#tmG)" stroke="#1a1006" stroke-width=".5"/></g>
+    <g transform="rotate(38 24 24)"><path d="M22.2 3.5 24 .5l1.8 3V31h-3.6z" fill="url(#tmB)" stroke="#16130f" stroke-width=".6"/><path d="M18.5 31h11v2h-11z" fill="url(#tmG)" stroke="#1a1006" stroke-width=".5"/><path d="M23 33h2v7h-2z" fill="#3a2414"/><circle cx="24" cy="41.2" r="1.6" fill="url(#tmG)" stroke="#1a1006" stroke-width=".5"/></g>
+    <g transform="translate(24 26) scale(.82) translate(-24 -27)">
+    <path d="M24 13.5c5 0 9.5.8 11.5 2.2V25c0 7.6-5.2 12.8-11.5 16-6.3-3.2-11.5-8.4-11.5-16v-9.3c2-1.4 6.5-2.2 11.5-2.2z" fill="url(#tmR)" stroke="url(#tmG)" stroke-width="1.8"/>
+    <path d="M24 15.6c4.2 0 7.8.6 9.4 1.6V25c0 6.2-4.1 10.6-9.4 13.5" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1.2"/>
+    <path d="M14.6 17.4c2.4-.9 5.6-1.4 9.4-1.4" stroke="rgba(255,220,180,.45)" stroke-width=".8" fill="none"/>
+    <path d="M17.6 30.5v-7.2l3 3.2L24 21l3.4 5.5 3-3.2v7.2z" fill="url(#tmG)" stroke="#2a1606" stroke-width=".7" stroke-linejoin="round"/>
+    <path d="M17.6 30.5h12.8v2H17.6z" fill="url(#tmG)" stroke="#2a1606" stroke-width=".6"/>
+    <circle cx="24" cy="20.4" r="1.2" fill="#f4e2a0"/><circle cx="17.6" cy="22.6" r=".9" fill="#f4e2a0"/><circle cx="30.4" cy="22.6" r=".9" fill="#f4e2a0"/><circle cx="24" cy="31.5" r=".8" fill="#c0281c"/></g></svg>`,
+  helm: `<svg viewBox="0 0 48 48"><defs>${DEFS('thS', [[0, '#eceae4'], [.45, '#8a8780'], [1, '#26241f']])}${DEFS('thH', [[0, '#f6ecd2'], [.6, '#bca67a'], [1, '#5e4e30']])}${DEFS('thG', [[0, '#f4d890'], [1, '#6a4a16']])}</defs>
+    <path d="M11.5 23C4.5 21.5 1.5 12.5 4.5 4.5c.8 7 4 10.6 9.2 11.8z" fill="url(#thH)" stroke="#2a2016" stroke-width=".8"/><path d="M36.5 23c7-1.5 10-10.5 7-18.5-.8 7-4 10.6-9.2 11.8z" fill="url(#thH)" stroke="#2a2016" stroke-width=".8"/>
+    <path d="M5.6 9.5l2.4.6M6.6 13.4l2.6.2M8.6 16.6l2.6-.4M42.4 9.5l-2.4.6M41.4 13.4l-2.6.2M39.4 16.6l-2.6-.4" stroke="#6e5a36" stroke-width=".8"/>
+    <path d="M11.5 26c0-10.2 5.2-16.5 12.5-16.5S36.5 15.8 36.5 26v10.5L32 43H16l-4.5-6.5z" fill="url(#thS)" stroke="#121110" stroke-width="1"/>
+    <path d="M24 9.5c4.6 0 8.6 2.6 10.6 7.4" stroke="rgba(0,0,0,.35)" stroke-width="2.2" fill="none"/>
+    <path d="M24 9.5V43" stroke="#1e1c19" stroke-width="2"/><path d="M23.2 10.5V42" stroke="rgba(255,255,255,.45)" stroke-width=".6"/>
+    <path d="M11.8 23.5h24.4" stroke="url(#thG)" stroke-width="1.8"/>
+    <path d="M14.5 27.4h7.2M26.3 27.4h7.2" stroke="#050504" stroke-width="2.6" stroke-linecap="round"/><path d="M14.5 28.6h7.2M26.3 28.6h7.2" stroke="rgba(255,120,40,.35)" stroke-width=".6"/>
+    <circle cx="17" cy="33" r=".9" fill="#0a0908"/><circle cx="19.6" cy="33" r=".9" fill="#0a0908"/><circle cx="17" cy="36" r=".9" fill="#0a0908"/><circle cx="19.6" cy="36" r=".9" fill="#0a0908"/>
+    <circle cx="28.4" cy="33" r=".9" fill="#0a0908"/><circle cx="31" cy="33" r=".9" fill="#0a0908"/><circle cx="28.4" cy="36" r=".9" fill="#0a0908"/><circle cx="31" cy="36" r=".9" fill="#0a0908"/>
+    <circle cx="13.6" cy="23.5" r=".8" fill="#fff0c0"/><circle cx="34.4" cy="23.5" r=".8" fill="#fff0c0"/><circle cx="13.4" cy="36" r=".7" fill="#d8d4cc"/><circle cx="34.6" cy="36" r=".7" fill="#d8d4cc"/>
+    <path d="M14.5 16c2.6-3.4 5.8-5 9.5-5" stroke="rgba(255,255,255,.75)" stroke-width="1.1" fill="none" stroke-linecap="round"/></svg>`,
+  book: `<svg viewBox="0 0 48 48"><defs>${DEFS('tbP', [[0, '#f6ecd0'], [1, '#bea676']])}${DEFS('tbC', [[0, '#7e3a1c'], [1, '#341206']])}${DEFS('tbG', [[0, '#f4d890'], [1, '#7a5418']])}</defs>
+    <path d="M2.5 14.5 24 17.5l21.5-3v25L24 43.5 2.5 39.5z" fill="url(#tbC)" stroke="#160804" stroke-width=".9"/>
+    <path d="M2.5 35.5v4l4 .8v-4zM45.5 35.5v4l-4 .8v-4z" fill="url(#tbG)" stroke="#2a1606" stroke-width=".5"/>
+    <path d="M5 36.8c7-1.2 13.6-.2 19 3.4M43 36.8c-7-1.2-13.6-.2-19 3.4" stroke="#d8c8a0" stroke-width="1.4" fill="none"/>
+    <path d="M4.5 12c7.4-1.2 14.4 0 19.5 4.2v23.4c-5.2-3.4-12-4.6-19.5-3.4z" fill="url(#tbP)" stroke="#4a3a20" stroke-width=".7"/><path d="M43.5 12c-7.4-1.2-14.4 0-19.5 4.2v23.4c5.2-3.4 12-4.6 19.5-3.4z" fill="url(#tbP)" stroke="#4a3a20" stroke-width=".7"/>
+    <path d="M19 16.6c2 .6 3.6 1.4 5 2.6v20.4c-1.4-1-3-1.8-5-2.4z" fill="rgba(90,60,20,.18)"/><path d="M29 16.6c-2 .6-3.6 1.4-5 2.6v20.4c1.4-1 3-1.8 5-2.4z" fill="rgba(90,60,20,.18)"/>
+    <rect x="7.2" y="15.4" width="4.6" height="5" fill="#a01e14" stroke="#4a0a06" stroke-width=".5"/><path d="M8.4 19.4l1.1-3 1.1 3M8.8 18.4h1.4" stroke="#f4d890" stroke-width=".6" fill="none"/>
+    <path d="M13 16.2c2.6.1 5 .8 7 1.8M13 18.6c2.6.1 5 .8 7 1.8M7.4 22.4c4.6-.3 9 .6 12.6 2.6M7.4 25.4c4.6-.3 9 .6 12.6 2.6M7.4 28.4c4.6-.3 9 .6 12.6 2.6M7.4 31.4c3 -.2 5.6.2 8 1" stroke="#5e4a2a" stroke-width=".7" fill="none"/>
+    <path d="M28 18.4c3.4-1.6 7.6-2.4 12.6-2.2M28 21.4c3.4-1.6 7.6-2.4 12.6-2.2M28 24.4c3.4-1.6 7.6-2.4 12.6-2.2M28 27.4c3.4-1.6 7.6-2.4 12.6-2.2M28 30.4c3.4-1.6 7.6-2.4 12.6-2.2" stroke="#5e4a2a" stroke-width=".7" fill="none"/>
+    <circle cx="34.4" cy="33" r="1.9" fill="none" stroke="#8a2a18" stroke-width=".7"/><path d="M34.4 31.4v3.2M32.8 33h3.2" stroke="#8a2a18" stroke-width=".5"/>
+    <path d="M24 16.2V41" stroke="#3a2410" stroke-width="1.1"/>
+    <path d="M25.4 17.8v27l1.6-1.8 1.6 1.8V18.6" fill="#9a1c14" stroke="#3a0806" stroke-width=".5"/></svg>`,
   gear: `<svg viewBox="0 0 48 48"><defs><radialGradient id="tgG" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#f4d890"/><stop offset=".5" stop-color="#b08a3a"/><stop offset="1" stop-color="#4a3410"/></radialGradient></defs>
     <path fill="url(#tgG)" stroke="#1a1206" stroke-width=".9" d="M21 3h6l1 5 4 1.7 4.2-3 4.2 4.2-3 4.2L39.1 19l5 1v6l-5 1-1.7 4 3 4.2-4.2 4.2-4.2-3-4 1.7-1 5h-6l-1-5-4-1.7-4.2 3-4.2-4.2 3-4.2L8.9 27l-5-1v-6l5-1 1.7-4-3-4.2 4.2-4.2 4.2 3L20 8z"/>
     <circle cx="24" cy="23" r="7" fill="#1a140c" stroke="#5a4418" stroke-width="1.4"/><circle cx="24" cy="23" r="3" fill="#3a2c14"/></svg>`,
@@ -177,7 +208,7 @@ function showTitle() {
   const li = lastSlot(), sv = li != null ? loadSlot(li) : null;
   const sub = sv ? `${CLASSES[sv.cls] ? CLASSES[sv.cls].name + ' · ' : ''}${tl('Level {0}', charLevel(sv.stats))} · ${tl('Chapter {0}', Math.min(sv.world, FINAL_WORLD))}` : '';
   const plate = (a, ico, label, i) => `<button class="plate" data-a="${a}" style="--i:${i}"><span class="pl-ico">${TITLE_ICON[ico]}</span><span class="pl-sep"></span><span class="pl-lbl">${label}</span></button>`;
-  const grid = [['slots', 'sword', tl('New Game')], unlocks.rush && sv && ['rush', 'helm', tl('Boss Rush')], typeof mightyOpen === 'function' && mightyOpen() && ['mighty', 'sword', tl('Path of the Mighty')], ['lore', 'book', tl('Story')], ['settings', 'gear', tl('Settings')]].filter(Boolean);
+  const grid = [['slots', 'sword', tl('New Game')], unlocks.rush && sv && ['rush', 'helm', tl('Boss Rush')], typeof mightyOpen === 'function' && mightyOpen() && ['mighty', 'mighty', tl('Path of the Mighty')], ['lore', 'book', tl('Story')], ['settings', 'gear', tl('Settings')]].filter(Boolean);
   show(`<div class="screen title-scr ds">
     <video class="title-vid" src="art/hall.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
     <div class="title-shade"></div>
