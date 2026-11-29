@@ -901,3 +901,10 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 @keyframes kdBand{0%{opacity:0}16%{opacity:1}80%{opacity:1}100%{opacity:0}}
 @keyframes kdTxt{0%{opacity:0;filter:blur(5px);transform:scale(1.04)}26%{opacity:1;filter:blur(0);transform:none}80%{opacity:1}100%{opacity:0}}
 @keyframes kdLine{0%{transform:scaleX(0)}34%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+
+/* v29: the name of each attack, at the top of the box as it begins */
+#boxmsg .bm-atk{position:absolute;top:5.5%;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:8px;animation:atkIn 1.7s ease-out both}
+#boxmsg .bm-atk span{font:600 12px/1 var(--serif);letter-spacing:.26em;text-transform:uppercase;color:#f3d9a4;text-shadow:0 0 10px rgba(255,140,60,.55),0 1px 2px #000;white-space:nowrap}
+#boxmsg .bm-atk i{display:block;width:26px;height:1px;background:linear-gradient(90deg,transparent,rgba(240,190,110,.8));box-shadow:0 0 6px rgba(255,150,60,.5)}
+#boxmsg .bm-atk i:last-child{transform:scaleX(-1)}
+@keyframes atkIn{0%{opacity:0;transform:translateY(-3px);letter-spacing:.4em}15%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}

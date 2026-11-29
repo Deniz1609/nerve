@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 28;
+const GAME_V = 29;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -483,7 +483,6 @@ const HAZARDS = {
 const hazardsFor = (w, k, j = 1) => Object.keys(HAZARDS).filter((id) => j > 1 || levelIndex(w, k) >= HAZARDS[id].from);
 const DEBUFFS = {
   haste: { name: 'Haste', desc: 'Bullets move 20% faster.' },
-  dark: { name: 'Darkness', desc: 'Only the area around your heart is lit.' },
   narrow: { name: 'Narrow Gaps', desc: 'Laser safe spots are 20% smaller.' },
   quick: { name: 'Quick Fuse', desc: 'Lasers give you 20% less warning.' },
 };

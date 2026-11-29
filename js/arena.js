@@ -561,7 +561,7 @@ const _hazUpdate = hazUpdate;
 hazUpdate = function (h, K) {
   _hazUpdate(h, K);
   if (G.phase !== 'play') return;
-  if (R.p2wait != null && !R.p2 && ((attacksLive() === 0 && !W.bullets.length) || R.t - R.p2wait > 8)) { R.p2wait = null; R.main.p = null; phaseTwo(); return; }
+  if (R.p2wait != null && !R.p2 && ((attacksLive() === 0 && !W.bullets.length) || R.t - R.p2wait > 8)) { R.p2wait = null; R.main.p = null; R.main.pre = null; phaseTwo(); return; }
   for (const z of W.haz) if (ALL[z.kind] && z.st === 'on' && ALL[z.kind].upd(z, h)) return;
 };
 const _drawHaz = drawHaz;
@@ -581,7 +581,7 @@ PAT.mobs = { make(d) {
   return { dur: 1, start() {
     if (hazLive() || !R.mobs || !R.mobs.length) return;
     const kind = pick(R.mobs.filter((k) => k !== R.lastMob)) || R.mobs[0]; R.lastMob = kind;
-    MOB[kind].spawn(d); z = W.haz[W.haz.length - 1]; this.dur = z ? z.life + .3 : 1;
+    MOB[kind].spawn(d); z = W.haz[W.haz.length - 1]; this.dur = z ? z.life + .3 : 1; if (MOBS[kind]) announce(MOBS[kind].name);
   }, upd() {} };
 } };
 const _startLevel = startLevel;

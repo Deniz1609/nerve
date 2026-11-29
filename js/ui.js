@@ -664,7 +664,7 @@ function fightExtras(w, k, j = 1) {
 }
 function levelCfg(n) {
   const w = run.world, j = run.journey || 1;
-  return Object.assign({ mode: 'boss', boss: n.boss, k: n.k, hp: bossHP(w, n.k, j), d: levelD(w, n.k, j), dmg: bossDamage(w, n.k, j), debuff: n.debuff || null, node: n.id, champ: !!n.champ }, fightExtras(w, n.k, j));
+  return Object.assign({ mode: 'boss', boss: n.boss, k: n.k, hp: bossHP(w, n.k, j), d: levelD(w, n.k, j), dmg: bossDamage(w, n.k, j), debuff: n.debuff && DEBUFFS[n.debuff] ? n.debuff : null, node: n.id, champ: !!n.champ }, fightExtras(w, n.k, j));
 }
 function enterNode(n) {
   if (n.type === 'level') { prepFight(levelCfg(n)); return; }

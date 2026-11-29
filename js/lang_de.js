@@ -588,7 +588,7 @@ function applyLangData() {
     sorcerer: ['Zauberer', 'Gebrechlich, aber er trägt Feuer. Kleiner Feuerball nimmt einem Feind 35% seiner Lebenskraft und verbrennt ihn um weitere 10%.', 'desc'],
   });
   set(HAZARDS, { gates: ['Mauern', 'Reihen von <b class="r">Steinmauern</b> rasen durch die Arena. Schlüpf durch ihre Lücken. Solange sie vorbeiziehen, hält jeder andere Angriff still.', 'desc'], crush: ['Schließende Wände', 'Zwei Wände <b class="r">rücken</b> von den Seiten heran und ziehen sich wieder zurück.', 'desc'], sweep: ['Sense', 'Eine <b class="r">Sense</b> fegt durch die Arena. Achte auf den Warnbogen.', 'desc'] });
-  set(DEBUFFS, { haste: ['Hast', 'Geschosse fliegen 20% schneller.', 'desc'], dark: ['Finsternis', 'Nur der Bereich um dein Herz ist beleuchtet.', 'desc'], narrow: ['Enge Lücken', 'Sichere Lücken in Lasern sind 20% kleiner.', 'desc'], quick: ['Kurze Lunte', 'Laser warnen dich 20% kürzer.', 'desc'] });
+  set(DEBUFFS, { haste: ['Hast', 'Geschosse fliegen 20% schneller.', 'desc'], narrow: ['Enge Lücken', 'Sichere Lücken in Lasern sind 20% kleiner.', 'desc'], quick: ['Kurze Lunte', 'Laser warnen dich 20% kürzer.', 'desc'] });
   set(TECHS, {
     wheel: ['Todesrad', 'Ein heiliges Rad dreht sich neben deinem Daumen. Es dreht sich nach <b>30 s</b>, erneut <b>40 s</b> später und ein letztes Mal <b>50 s</b> danach. Endet die dritte Drehung, wird <b class="r">der Feind auf der Stelle vernichtet</b>.', 'desc'],
     arrow: ['Flammenpfeil', 'Jeder Treffer gegen einen Feind schürt den Pfeil neben deinem Daumen. Nach <b>10 Treffern</b> erscheint ein flammender Pfeil in der Arena. Schnapp ihn, und er trifft für <b class="r">die Hälfte der verbleibenden Lebenskraft</b> des Feindes. Die Ladung bleibt zwischen Kämpfen erhalten.', 'desc'],
