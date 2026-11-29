@@ -407,7 +407,7 @@ const PAT = {
 };
 // every foe attacks in the same order each time you face it, so a death teaches you the next try
 function choosePattern(mode, rng) {
-  let pool = R.pool.filter((k) => PAT[k] && (mode === 'shot' ? (!PAT[k].laser && k !== 'minions' && k !== 'mobs') : mode === 'laser' ? PAT[k].laser : true));
+  let pool = R.pool.filter((k) => PAT[k] && (mode === 'shot' ? (!PAT[k].laser && k !== 'minions' && k !== 'mobs') : mode === 'nolaser' ? !PAT[k].laser && !(k === 'mobs' && hazLive()) : mode === 'laser' ? PAT[k].laser : true));
   if (!pool.length) pool = ['rain'];
   if (pool.length > 1) pool = pool.filter((k) => k !== R.lastType);
   const wf = (k) => (PAT[k].sig ? (R.stand ? 4 : 1.8) : PAT[k].laser ? 1.5 : k === 'minions' ? .8 : 1);
@@ -420,7 +420,7 @@ function volleyDone() {
   if (R.stand || !R.boss) return;
   R.vol = (R.vol || 0) + 1;
   if (R.vol % 2) return;
-  R.main.gap += 1.2; R.breathT = 1.5; if (R.side) R.side.p = null; // shots already flying finish their path
+  R.main.gap += 1.2; R.breathT = 1.5; // the second attack finishes; nothing new starts during the breath
   if (W.swords.filter((s) => s.kind === 'sword').length < stats.swordMax) spawnSword(); else R.swordT = Math.min(R.swordT, .4);
   if (Math.random() < .4) bossSay('idle');
 }
@@ -429,7 +429,7 @@ function lastStand() {
   const B = R.boss; if (!B || R.standDone || !(B.def.king != null || B.def.unique)) return;
   R.standDone = true; R.stand = { t: 0, dur: 7.5 + Math.min(2.5, R.d * .3) };
   W.swords = W.swords.filter((s) => s.kind !== 'sword' && s.kind !== 'spell');
-  if (R.side) R.side.p = null; R.breathT = 0; // obstacles already on the field finish first
+  R.breathT = 0; // attacks already running finish first
   R.main.gap = Math.min(R.main.gap, .8);
   G.banner = tl('Last Stand'); G.goT = 1.4; G.flash = Math.max(G.flash, .35); G.shake = Math.max(G.shake, .9); Snd.dark(); buzz([60, 40, 120]);
   bossSay('low', true);
@@ -459,13 +459,25 @@ function rageK() { const B = R && R.boss; if (!B) return 0; return (1 - B.hp / B
 const strSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const hazLive = () => W.haz.some((z) => z.st !== 'out');
 const gargLive = () => W.garg.some((g) => !g.dead);
+// how many attacks are running right now (a pattern, an obstacle, a minion, a gargoyle wave, a goblin pack, a cage)
+function attacksLive() {
+  if (!R) return 0;
+  const mt = R.main.p && R.main.p.type;
+  let n = (R.main.p && mt !== 'mobs' ? 1 : 0) + (R.side && R.side.p ? 1 : 0);
+  for (const z of W.haz) if (z.st !== 'out') n++;
+  if (gargLive() && mt !== 'gargoyles') n++;
+  if (W.minions.length && mt !== 'minions') n++;
+  if (W.lasers.length && !(mt && PAT[mt] && PAT[mt].laser)) n++;
+  return n;
+}
 function runTrack(tr, h, side) {
   if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur) { tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : .38) * R.gapK * (1 - .6 * rageK()); if (!side) volleyDone(); } return; }
   tr.gap -= h; if (tr.gap > 0) return;
-  if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand)) { tr.gap = .5; return; }
+  if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand || R.wantGates || attacksLive() >= 2)) { tr.gap = .5; return; }
   if (!side && R.stand && R.stand.t >= R.stand.dur) return; // the last stand is over: no new attack
-  const busy = hazLive();
-  let type = side ? choosePattern('shot', R.rngS) : choosePattern(R.n === 0 || busy ? 'shot' : (!R.hadLaser && R.n >= 2) ? 'laser' : null, R.rngM);
+  if (attacksLive() >= 2 || R.p2wait != null || (R.wantGates && !side)) { tr.gap = .25; return; } // at most two attacks at once (and none while a king gathers itself)
+  const busy = attacksLive() > 0 || W.bullets.length > 0; // a laser cage needs the whole field to itself
+  let type = side ? choosePattern('shot', R.rngS) : choosePattern(R.n === 0 ? 'shot' : busy ? 'nolaser' : (!R.hadLaser && R.n >= 2) ? 'laser' : null, R.rngM);
   const p = Object.assign({ type, t: 0 }, PAT[type].make(R.d * (1 + .24 * rageK()), side ? .4 : 1));
   tr.p = p;
   if (!side) {
@@ -509,7 +521,7 @@ function bossHit(dmg, col, quiet) {
   }
   if (B.hp <= 0) { bossDefeat(); return; }
   const f = B.hp / B.max, pf = (B.hp + dmg) / B.max;
-  if (B.def.phase2 && !R.p2 && pf > .5 && f <= .5) { phaseTwo(); return; }
+  if (B.def.phase2 && !R.p2 && !R.p2wait && pf > .5 && f <= .5) { R.p2wait = R.t; return; } // it rises once the attacks on the field are over
   if (pf > .15 && f <= .15 && (B.def.king != null || B.def.unique)) { lastStand(); return; }
   if (!quiet) { if (pf > .5 && f <= .5) bossSay('half', true); else if (pf > .2 && f <= .2) bossSay('low', true); else if (Math.random() < .3) bossSay('hurt'); }
 }
@@ -775,7 +787,7 @@ function hazSpawn() {
 function hazUpdate(h, K) {
   if (R.halt && !W.haz.some((z) => z.kind === 'gates' && z.st !== 'out')) { R.halt = false; R.main.gap = Math.max(R.main.gap, .9); if (R.side) R.side.gap = Math.max(R.side.gap, 1.6); R.hazT = Math.max(R.hazT, R.hazIv); }
   if (R.haz.length && !R.laserLock && R.t > 3) { R.hazT -= h; if (R.hazT <= 0) {
-    if (hazLive() || gargLive() || (R.side && R.side.p) || W.minions.length > 2 || R.breathT > 0 || R.stand || R.stunT > 0) R.hazT = 1.2; // wait for a quieter moment
+    if (hazLive() || gargLive() || (R.side && R.side.p) || W.minions.length > 2 || R.breathT > 0 || R.stand || R.stunT > 0 || attacksLive() >= 2 || R.p2wait != null) R.hazT = 1.2; // wait for a quieter moment
     else { hazSpawn(); R.hazT = R.hazIv * rand(.8, 1.2); } } }
   const hr = HIT_R * stats.hitMul;
   for (let i = W.haz.length - 1; i >= 0; i--) {

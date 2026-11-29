@@ -504,14 +504,18 @@ const ALL = Object.assign({}, SET, MOB);
 const _hazSpawn = hazSpawn;
 hazSpawn = function () {
   const busy = (k) => W.haz.some((z) => z.kind === k && z.st !== 'out');
-  const opts = R.haz.filter((k) => HAZARDS[k] && !busy(k) && !(k === 'gates' && R.main.p)); if (!opts.length) { R.hazT = .5; return; } // the walls wait for the foe's attack to end
+  const quiet = attacksLive() === 0 && !W.bullets.length && !R.main.p;
+  if (R.wantGates) { if (quiet) { R.wantGates = false; SET.gates ? SET.gates.spawn(R.d) : (() => { const keep = R.haz; R.haz = ['gates']; try { _hazSpawn(); } finally { R.haz = keep; } })(); } else R.hazT = .3; return; }
+  const opts = R.haz.filter((k) => HAZARDS[k] && !busy(k)); if (!opts.length) { R.hazT = .5; return; }
   const kind = pick(opts);
+  if (kind === 'gates' && !quiet) { R.wantGates = true; R.hazT = .3; return; } // the walls only come to an empty field: the attacks running now finish, nothing new starts
   if (SET[kind]) SET[kind].spawn(R.d); else { const keep = R.haz; R.haz = [kind]; try { _hazSpawn(); } finally { R.haz = keep; } }
 };
 const _hazUpdate = hazUpdate;
 hazUpdate = function (h, K) {
   _hazUpdate(h, K);
   if (G.phase !== 'play') return;
+  if (R.p2wait != null && !R.p2 && ((attacksLive() === 0 && !W.bullets.length) || R.t - R.p2wait > 8)) { R.p2wait = null; R.main.p = null; phaseTwo(); return; }
   for (const z of W.haz) if (ALL[z.kind] && z.st === 'on' && ALL[z.kind].upd(z, h)) return;
 };
 const _drawHaz = drawHaz;
