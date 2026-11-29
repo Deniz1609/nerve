@@ -429,7 +429,7 @@ function volleyDone() {
   if (R.stand || !R.boss) return;
   R.vol = (R.vol || 0) + 1;
   if (R.vol % 2) return;
-  R.main.gap += 1.2; R.breathT = 1.5; // the second attack finishes; nothing new starts during the breath
+  R.main.gap += .45; R.breathT = .7; // the second attack finishes; a short breath while your weapon shows up (v33: was 1.2 s)
   if (W.swords.filter((s) => s.kind === 'sword').length < stats.swordMax) spawnSword(); else R.swordT = Math.min(R.swordT, .4);
   if (Math.random() < .4) bossSay('idle');
 }
@@ -491,8 +491,8 @@ function runTrack(tr, h, side) {
   if (tr.pre) { tr.pre.t += h; if (R.boss) R.boss.attackT = Math.max(R.boss.attackT, .3); if (tr.pre.t >= tr.pre.dur) { const ty = tr.pre.type; tr.pre = null; startPattern(tr, ty, side); } return; }
   if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur && (!R.sched.length || tr.p.t > tr.p.dur + 1.5)) { /* shots it has queued still belong to it */ tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : R.rest) * (1 - .5 * rageK()); if (!side) volleyDone(); } return; }
   if (!side) { // only one attack plays at a time: wait until the last one (and its shots) has left the field
-    const live = attacksLive(); R.tailT = !live && W.bullets.length ? (R.tailT || 0) + h : 0;
-    if (live || (W.bullets.length > 4 && R.tailT < .9)) return; // the last few stray shots do not hold up the next attack
+    const live = attacksLive(), inBox = W.bullets.filter((b) => b.x > -3 && b.x < 103 && b.y > -3 && b.y < 103).length; R.tailT = !live && inBox ? (R.tailT || 0) + h : 0;
+    if (live || (inBox > 3 && R.tailT < .6)) return; // the last few stray shots do not hold up the next attack
   }
   tr.gap -= h; if (tr.gap > 0) return;
   if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand || R.wantGates || attacksLive() >= 1)) { tr.gap = .5; return; }

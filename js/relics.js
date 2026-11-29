@@ -24,7 +24,7 @@ RELIC.threads = {
     const warn = twarn(.95), beat = clamp(1.05 - q * .35, .64, 1.05), sp = Math.min((62 + 8 * d) * relK(), 126), n = Math.round(5 + q * 4), waves = [];
     for (let i = 0; i < n; i++) waves.push({ t0: 1.1 + i * beat, side: i % 2, last: i === n - 1, ks: null, i });
     Snd.fx('bowshot', .4, .6);
-    return newHaz('threads', 1.1 + (n - 1) * beat + warn + 120 / sp + .5, { ys, gap, warnT: warn, sp, waves, q, ry: null, sy: null });
+    return newHaz('threads', 1.1 + (n - 1) * beat + warn + 112 / sp + .15, { ys, gap, warnT: warn, sp, waves, q, ry: null, sy: null });
   },
   near(z, y) { let b = z.ys[0]; for (const v of z.ys) if (Math.abs(v - y) < Math.abs(b - y)) b = v; return b; },
   aim(z, w) {
@@ -199,7 +199,7 @@ RELIC.orrery = {
     rings[1].flips.push(W0 + T1 * .45); if (q > .5) rings[2].flips.push(W0 + T1 * .7); if (q > .9) rings[0].flips.push(W0 + T1 * .85);
     const tA = W0 + T1, bw = twarn(1.05), cross = q > .55;
     Snd.fx('levelup', .25, .5);
-    return newHaz('orrery', tA + .4 + bw + .5 + .6, { rings, W0, tA, bw, cross, th: 0, fired: false });
+    return newHaz('orrery', tA + .4 + bw + .5 + .15, { rings, W0, tA, bw, cross, th: 0, fired: false });
   },
   plan(z, g, j) { const an = g.a + j * TAU / g.n; return { x: 50 + Math.cos(an) * g.r, y: 50 + Math.sin(an) * g.r }; },
   upd(z, h) {
@@ -286,7 +286,7 @@ RELIC.vigil = {
       tEnd = Math.max(tEnd, t1 + .8 + 75 / msp);
     }
     Snd.fx('dark-cast', .3, .8);
-    return newHaz('vigil', tEnd + .4, { ws, sp, msp, dripIv, warnT: warn, drips: [], q });
+    return newHaz('vigil', tEnd + .1, { ws, sp, msp, dripIv, warnT: warn, drips: [], q });
   },
   at(w, s) { const k = clamp(s, 0, w.len); const [E, P, Q] = w.pts; if (k <= w.segL[0]) { const f = k / w.segL[0]; return { x: lerp(E.x, P.x, f), y: lerp(E.y, P.y, f) }; } const f = (k - w.segL[0]) / (w.segL[1] || 1); return { x: lerp(P.x, Q.x, f), y: lerp(P.y, Q.y, f) }; },
   upd(z, h) {
@@ -379,7 +379,7 @@ RELIC.scales = {
       }
     }
     Snd.fx('chest', .3, .7);
-    return newHaz('scales', t + .3, { rounds, hl, pans: [0, 0], q });
+    return newHaz('scales', t + .05, { rounds, hl, pans: [0, 0], q });
   },
   // where each pan hangs (0 = resting), from what has landed and what has crashed
   state(z) {
@@ -456,7 +456,7 @@ RELIC.lamp = {
     let g = 0; while (stones.length < nSt && g++ < 400) { const p = { x: rand(18, 82), y: rand(26, 74), r: 5.4 }; if (stones.every((s) => Math.hypot(s.x - p.x, s.y - p.y) > 25) && Math.hypot(p.x - H.x, p.y - H.y) > 9) stones.push(p); }
     const segs = sides.map((s, i) => ({ side: s, t0: warn + i * (seg + .8), t1: warn + i * (seg + .8) + seg, ph: Math.random() < .5 ? -1 : 1 }));
     Snd.fx('kindle', .3, 1.2);
-    return newHaz('lamp', segs[segs.length - 1].t1 + .5, { warnT: warn, segs, stones, half, om, tLit, m: 0 });
+    return newHaz('lamp', segs[segs.length - 1].t1 + .15, { warnT: warn, segs, stones, half, om, tLit, m: 0 });
   },
   src(side) { return side === 't' ? { x: 50, y: -3, b: Math.PI / 2 } : side === 'b' ? { x: 50, y: 103, b: -Math.PI / 2 } : side === 'l' ? { x: -3, y: 50, b: 0 } : { x: 103, y: 50, b: Math.PI }; },
   seg(z) { return z.segs.find((s) => z.t >= s.t0 - .8 && z.t < s.t1); },
@@ -533,7 +533,7 @@ RELIC.blacksun = {
     const g0 = Math.floor(rand(0, nR)); for (let i = 0; i < 3; i++) gs.push((g0 + Math.round(i * nR / 3)) % nR);
     for (let i = 0; i < nR; i++) if (!gs.some((g) => i === g || (wide && i === (g + 1) % nR))) ring.push(i * TAU / nR);
     Snd.fx('dark-cast', .4, .5);
-    return newHaz('blacksun', tF + 1 + 80 / csp + .4, { warnT: warn, arms, csp, rate, bd, om, bursts, tF, ring, P0: 2.5 + q * 1.5, P1: 10 + q * 4, P2: 15 + q * 4, cin: [], flared: false });
+    return newHaz('blacksun', tF + 1 + 75 / csp + .1, { warnT: warn, arms, csp, rate, bd, om, bursts, tF, ring, P0: 2.5 + q * 1.5, P1: 10 + q * 4, P2: 15 + q * 4, cin: [], flared: false });
   },
   pull(z) {
     if (z.t < .5 || z.t >= z.tF + 1) return 0;
@@ -604,7 +604,7 @@ RELIC.masque = {
     const ds = spots.map(([cx, cy], i) => ({ cx, cy, r: 13, a0: Math.floor(rand(0, 8)) * Math.PI / 4, d0: i % 2 ? 1 : -1, tn: 3 + (i % 2), p: 0, pp: 0, s: -1, col: ['#9e1a24', '#7a1430', '#b0302a', '#8a1a40', '#6a1020'][i] }));
     const tF = warn + nb * beat;
     Snd.fx('open', .3, .7);
-    return newHaz('masque', tF + .4 + m * .55 + fw + 150 / mfs + .3, { ds, beat, warnT: warn, nb, tF, mfs, fw, ls: -1 });
+    return newHaz('masque', tF + .4 + m * .55 + fw + 130 / mfs + .05, { ds, beat, warnT: warn, nb, tF, mfs, fw, ls: -1 });
   },
   dirOf(d, s) { return d.d0 * (Math.floor(s / d.tn) % 2 ? -1 : 1); }, // each dancer turns every 3 or 4 beats
   pos(z, d) {
@@ -685,7 +685,7 @@ RELIC.loom = {
     const off = ((H.x + S / 2) % S + S) % S, rows = [];
     for (let s = 1; s < nb; s++) if (s % 3 === 1 || s >= nb - 2) rows.push({ s, t0: T0 + (s + .5) * beat - rw, two: s >= nb - 2, side: s % 2, ys: null });
     Snd.fx('door', .3, .5);
-    return newHaz('loom', T0 + nb * beat + .3 + 120 / sh, { S, beat, nb, sh, T0, rw, off, rows, tw: Math.min(.42, beat * .55) });
+    return newHaz('loom', T0 + nb * beat + .1 + 116 / sh, { S, beat, nb, sh, T0, rw, off, rows, tw: Math.min(.42, beat * .55) });
   },
   xs(z, set) { const out = []; for (let x = (z.off + (set ? z.S / 2 : 0)) % z.S; x < 100; x += z.S) out.push(x); return out; },
   up(z) { if (z.t < z.T0) return -1; const s = Math.floor((z.t - z.T0) / z.beat); return s >= z.nb ? -1 : s % 2; }, // which set is taut now
@@ -753,7 +753,7 @@ RELIC.redact = {
     const rr = mulberry((Math.random() * 1e9) | 0), text = [];
     for (let r = 0; r < L; r++) { const ws = []; let x = 5 + rr() * 4; while (x < 92) { const w = 4 + rr() * 9; if (x + w > 95) break; ws.push([x, w, rr() * 100]); x += w + 2 + rr() * 2; } text.push(ws); }
     Snd.fx('open', .35, 1.2);
-    return newHaz('redact', .9 + (n - 1) * beat + warn + 100 / sp + .35 + .5, { L, rh: 100 / L, warnT: warn, sp, ss, text, q });
+    return newHaz('redact', .9 + (n - 1) * beat + warn + 100 / sp + .35 + .1, { L, rh: 100 / L, warnT: warn, sp, ss, text, q });
   },
   aim(z, s) {
     const r0 = clamp(Math.floor(H.y / z.rh), 0, z.L - 1), c0 = clamp(Math.floor(H.x / z.rh), 0, z.L - 1), all = [0, 1, 2, 3, 4, 5], ln = [];

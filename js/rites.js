@@ -144,7 +144,7 @@ RITE.skulls = {
   spawn(d) {
     const warn = twarn(.95), beat = warn + clamp(.44 - (d - 2) * .05, .18, .44), w = 16, seq = d < 2.8 ? ['one', 'one', 'cross', 'one', 'one'] : d < 3.8 ? ['one', 'one', 'cross', 'pair', 'one', 'cross'] : d < 4.8 ? ['one', 'cross', 'pair', 'one', 'trio', 'cross', 'pair'] : ['one', 'cross', 'pair', 'trio', 'one', 'trio', 'cross', 'pair'];
     const vol = seq.map((type, i) => ({ type, t0: .35 + i * beat, beams: null }));
-    return newHaz('skulls', vol[vol.length - 1].t0 + warn + .9, { vol, warnT: warn, w, axis: Math.random() < .5 ? 'h' : 'v' });
+    return newHaz('skulls', vol[vol.length - 1].t0 + warn + .5, { vol, warnT: warn, w, axis: Math.random() < .5 ? 'h' : 'v' });
   },
   aim(z, v) { // lanes chosen when the warning begins: one always through you; the second axis alternates
     const P = { h: clamp(H.y, z.w / 2, 100 - z.w / 2), v: clamp(H.x, z.w / 2, 100 - z.w / 2) }, other = (a) => a === 'h' ? 'v' : 'h', bs = [];
@@ -374,7 +374,7 @@ Object.assign(ALL, RITE);
 for (const id in RITE) {
   PAT[id] = { rite: true, make(d) {
     let z = null;
-    return { dur: 1, start() { z = RITE[id].spawn(d); this.dur = z.life + .3; }, upd() {} };
+    return { dur: 1, start() { z = RITE[id].spawn(d); this.dur = z.life + .02; }, upd() {} };
   } };
   PAT_NAME[id] = RITE_NAME[id]; PAT_DESC[id] = RITE_DESC[id];
 }

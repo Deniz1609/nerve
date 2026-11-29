@@ -181,7 +181,7 @@ function showTitle() {
   show(`<div class="screen title-scr ds">
     <video class="title-vid" src="art/hall.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
     <div class="title-shade"></div>
-    <div class="ds-logo"><h1 aria-label="Heart Souls"><img class="ds-logo-img" src="art/ui/logo.webp" alt="Heart Souls" draggable="false"></h1></div>
+    <div class="ds-logo"><h1 aria-label="Silent Prayer"><span>Silent Prayer</span></h1></div>
     <nav class="ds-menu">
       ${sv ? `<button class="plate big" data-a="continue" style="--i:0"><span class="pl-ptr"></span><span class="pl-ico fire"><video src="art/bonfire.mp4" autoplay muted loop playsinline preload="auto"></video></span><span class="pl-sep"></span><span class="pl-txt"><b>${tl('Continue')}</b><small>${sub}</small></span><i class="pl-flag">${TITLE_EMBER}</i></button>` : ''}
       <div class="ds-grid ${grid.length % 2 ? 'odd' : ''}">${grid.map(([a, ico, l], i) => plate(a, ico, l, i + 1)).join('')}</div>
