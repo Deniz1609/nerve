@@ -309,43 +309,72 @@ fightIntro = function () {
   el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!sayAt || !G.say) return; if (G.say.t < G.say.txt.length / 30) G.say.t = G.say.txt.length / 30 + .01; else if (performance.now() - sayAt > 400) begin(); });
 };
 
-// v20: falling asleep into a fight. The map sinks towards the foe and dissolves into a bright haze;
-// the fight wakes from that haze, close on the foe, and slowly draws back into focus.
+// v21: entering a fight like a dream (after the user's Devil May Cry clip). The map ripples like water and sinks into
+// black around the foe; the fight then rises out of the black, rippling and doubled, and slowly settles still.
 let dreamCarry = false;
-const DREAM_EASE = 'cubic-bezier(.55,0,.25,1)';
-function dreamVeil() { let v = document.querySelector('.dveil'); if (!v) { v = document.createElement('div'); v.className = 'dveil'; v.innerHTML = '<i></i><i></i><i></i>'; document.body.appendChild(v); } return v; }
+const dw = { mode: '', t0: 0, T: 1, o1: null, o2: null };
+function dwK() { const x = clamp((performance.now() - dw.t0) / (dw.T * 1000), 0, 1); return x; }
+// a liquid warp of a whole canvas: rows drift sideways, then columns drift up and down, with a faint ghost on top
+function liquid(cvs, k, t) {
+  if (k < .004 || !cvs.width) return;
+  const w = cvs.width, h = cvs.height, c = cvs.getContext('2d');
+  for (const n of ['o1', 'o2']) { if (!dw[n]) dw[n] = document.createElement('canvas'); if (dw[n].width !== w || dw[n].height !== h) { dw[n].width = w; dw[n].height = h; } }
+  const a = dw.o1.getContext('2d'), b = dw.o2.getContext('2d');
+  a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w, h); a.drawImage(cvs, 0, 0);
+  b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, w, h);
+  const A = k * Math.min(w, h) * .05, sh = Math.max(2, Math.round(h / 180)), sw = Math.max(2, Math.round(w / 110));
+  for (let y = 0; y < h; y += sh) {
+    const v = y / h, dx = A * (Math.sin(v * 21 + t * 2.1) * .5 + Math.sin(v * 53 - t * 3.3) * .32 + Math.sin(v * 8 + t * .9) * .18);
+    b.drawImage(dw.o1, 0, y, w, sh, dx, y, w, sh);
+  }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+  for (let x = 0; x < w; x += sw) {
+    const u = x / w, dy = A * .85 * (Math.sin(u * 17 - t * 2.6) * .5 + Math.sin(u * 44 + t * 3.8) * .32 + Math.sin(u * 6 - t * 1.2) * .18);
+    c.drawImage(dw.o2, x, 0, sw, h, x, dy, sw, h);
+  }
+  c.globalAlpha = .38 * k; c.globalCompositeOperation = 'lighter';
+  c.drawImage(dw.o2, A * 1.1 * Math.sin(t * 1.6), A * .7 * Math.cos(t * 1.25)); // the ghost
+  c.restore();
+}
+function dreamVeil() { let v = document.querySelector('.dveil'); if (!v) { v = document.createElement('div'); v.className = 'dveil'; document.body.appendChild(v); } return v; }
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function dreamSink(n, go) {
   const wrap = document.querySelector('.map-wrap'), V = mapView;
-  if (!wrap || !n || n.px == null || matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
-  const sx = V.ox + n.px * V.z, sy = V.oy + n.py * V.z, T = 1.7;
-  Snd.fx('fog', .45, .85); buzz(8);
-  wrap.style.transformOrigin = `${sx}px ${sy}px`; wrap.style.willChange = 'transform, filter';
-  wrap.style.transition = `transform ${T}s ${DREAM_EASE}, filter ${T}s ${DREAM_EASE}`;
-  void wrap.offsetWidth;
-  const tx = V.w / 2 - sx, ty = V.h * .3 - sy; // the foe drifts to where it will stand in the fight
-  wrap.style.transform = `translate(${tx}px, ${ty}px) scale(3.2)`; wrap.style.filter = 'blur(16px) brightness(1.35) saturate(.55)';
-  const v = dreamVeil(); v.style.setProperty('--vx', '50%'); v.style.setProperty('--vy', '30%'); v.style.setProperty('--vt', T + 's'); v.className = 'dveil';
+  if (!wrap || !n || n.px == null || reduceMotion()) { go(); return; }
+  const sx = V.ox + n.px * V.z, sy = V.oy + n.py * V.z, T = 2.1;
+  Snd.fx('fog', .5, .7); buzz(8);
+  dw.mode = 'sink'; dw.t0 = performance.now(); dw.T = T;
+  wrap.style.transformOrigin = `${sx}px ${sy}px`; wrap.style.willChange = 'transform';
+  wrap.style.transition = `transform ${T}s cubic-bezier(.5,0,.6,1), filter ${T}s ease-in`;
+  void wrap.offsetWidth; wrap.style.transform = 'scale(1.35)'; wrap.style.filter = 'blur(2px) saturate(.6)';
+  const v = dreamVeil(); v.style.setProperty('--vt', T * .75 + 's'); v.style.transitionDelay = T * .25 + 's'; v.className = 'dveil';
   void v.offsetWidth; v.classList.add('on');
   dreamCarry = true;
-  setTimeout(() => { go(); setTimeout(() => { const v = document.querySelector('.dveil.on'); if (v && G.phase !== 'intro') { dreamCarry = false; v.classList.remove('on'); v.classList.add('off'); setTimeout(() => v.remove(), 1800); } }, 400); }, T * 1000 - 60);
+  setTimeout(() => { dw.mode = ''; go(); setTimeout(() => { if (G.phase !== 'intro' && v.isConnected) { dreamCarry = false; v.remove(); } }, 400); }, T * 1000 + 250); // a breath of black between
 }
 function dreamWake(T) {
-  const els = ['#bg', '#game', '#arenabg'].map((q) => document.querySelector(q)).filter(Boolean);
-  const ox = view.w ? bossA.cx / view.w * 100 : 50, oy = view.h ? bossA.cy / view.h * 100 : 18;
-  for (const e of els) {
-    e.style.transition = 'none'; e.style.transformOrigin = `${ox}% ${oy}%`;
-    e.style.transform = 'scale(2.1)'; e.style.filter = e.id === 'arenabg' ? 'brightness(.75) saturate(.45) blur(20px)' : 'blur(18px) brightness(1.3) saturate(.5)';
-  }
-  hud.style.transition = 'none'; hud.style.opacity = '0'; hud.style.filter = 'blur(8px)';
+  if (reduceMotion()) { dreamCarry = false; document.querySelectorAll('.dveil').forEach((v) => v.remove()); return; }
+  dw.mode = 'wake'; dw.t0 = performance.now(); dw.T = T;
+  const bgs = ['#bg', '#arenabg'].map((q) => document.querySelector(q)).filter(Boolean);
+  for (const e of bgs) { e.style.transition = 'none'; e.style.filter = e.id === 'arenabg' ? 'brightness(.4) saturate(.72) blur(12px)' : 'blur(12px)'; }
+  hud.style.transition = 'none'; hud.style.opacity = '0';
+  const v = dreamVeil(); v.style.transition = 'none'; v.className = 'dveil on';
   void app.offsetWidth;
   setTimeout(() => {
-    hud.style.transition = `opacity ${T * .4}s ease ${T * .55}s, filter ${T * .4}s ease ${T * .55}s`; hud.style.opacity = ''; hud.style.filter = '';
-    for (const e of els) { e.style.transition = `transform ${T}s ${DREAM_EASE}, filter ${T * .9}s cubic-bezier(.4,0,.3,1)`; e.style.transform = ''; e.style.filter = ''; }
-    const v = document.querySelector('.dveil'); if (v) { v.style.setProperty('--vx', '50%'); v.style.setProperty('--vy', oy + '%'); v.style.setProperty('--vt', T * .85 + 's'); v.classList.remove('on'); v.classList.add('off'); setTimeout(() => { if (v.classList.contains('off')) v.remove(); }, T * 1000); }
+    for (const e of bgs) { e.style.transition = `filter ${T}s cubic-bezier(.3,0,.2,1)`; e.style.filter = ''; }
+    hud.style.transition = `opacity ${T * .35}s ease ${T * .7}s`; hud.style.opacity = '';
+    v.style.transition = `opacity ${T * .7}s cubic-bezier(.35,0,.3,1)`; v.classList.remove('on');
+    setTimeout(() => { if (!v.classList.contains('on')) v.remove(); }, T * 1000);
   }, 40);
   dreamCarry = false;
 }
-function dreamWakeEnd() { hud.style.transition = ''; hud.style.opacity = ''; hud.style.filter = ''; for (const q of ['#bg', '#game', '#arenabg']) { const e = document.querySelector(q); if (e) { e.style.transition = ''; e.style.transform = ''; e.style.filter = ''; e.style.transformOrigin = ''; } } }
+function dreamWakeEnd() {
+  if (dw.mode === 'wake') dw.mode = '';
+  hud.style.transition = ''; hud.style.opacity = ''; hud.style.filter = '';
+  for (const q of ['#bg', '#game', '#arenabg']) { const e = document.querySelector(q); if (e) { e.style.transition = ''; e.style.transform = ''; e.style.filter = ''; e.style.transformOrigin = ''; } }
+}
+{ const _draw = draw; draw = function () { _draw(); if (dw.mode === 'wake' && G.showArena) { const x = dwK(), k = Math.pow(1 - x, 1.6); liquid(cv, k, performance.now() / 1000); if (x >= 1) dw.mode = ''; } }; }
+{ const _dmf = drawMapFrame; drawMapFrame = function () { _dmf(); if (dw.mode === 'sink' && mapView.cv) liquid(mapView.cv, Math.pow(dwK(), 1.3), performance.now() / 1000); }; }
 const _prepgo = A.prepgo;
 A.prepgo = () => {
   const cfg = prepCfg, n = cfg && cfg.node != null && run && run.map ? run.map.nodes[cfg.node] : null;

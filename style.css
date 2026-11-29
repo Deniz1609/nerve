@@ -877,12 +877,6 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 .soultut .st-card b{font:600 17px var(--serif);color:var(--text)}
 .soultut .st-card p{font:500 15px/1.45 var(--body);color:var(--dim);margin:0} .soultut .st-card p b{font:inherit;color:#e06a50}
 
-/* v20: the dream veil - a bright haze that swells over the foe as you fall asleep into the fight, and thins as you wake */
-.dveil{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;--vx:50%;--vy:40%;--vt:1.7s;transition:opacity var(--vt) cubic-bezier(.55,0,.25,1)}
-.dveil.on{opacity:1;transition-timing-function:cubic-bezier(.75,0,.6,1)}
-.dveil.off{opacity:0;transition-timing-function:cubic-bezier(.3,0,.2,1)}
-.dveil i{position:absolute;inset:-20%;border-radius:50%}
-.dveil i:nth-child(1){background:radial-gradient(circle at var(--vx) var(--vy),rgba(255,250,236,.95),rgba(236,226,206,.6) 18%,rgba(150,140,128,.35) 42%,rgba(12,10,8,.85) 85%);inset:0;border-radius:0;transition:background-position var(--vt)}
-.dveil i:nth-child(2),.dveil i:nth-child(3){inset:0;border-radius:0;mix-blend-mode:screen;background:radial-gradient(circle at calc(var(--vx) - 18%) calc(var(--vy) + 12%),rgba(255,236,200,.35),transparent 30%),radial-gradient(circle at calc(var(--vx) + 22%) calc(var(--vy) - 8%),rgba(220,230,255,.3),transparent 26%);animation:dvDrift 5s ease-in-out infinite alternate}
-.dveil i:nth-child(3){background:radial-gradient(circle at calc(var(--vx) + 6%) calc(var(--vy) + 26%),rgba(255,214,230,.28),transparent 28%),radial-gradient(circle at calc(var(--vx) - 26%) calc(var(--vy) - 20%),rgba(255,246,220,.25),transparent 24%);animation-duration:6.5s;animation-direction:alternate-reverse}
-@keyframes dvDrift{0%{transform:scale(1) rotate(0)}100%{transform:scale(1.25) rotate(8deg)}}
+/* v21: the dream veil - black that the map sinks into and the fight rises out of */
+.dveil{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;--vt:1.6s;background:#000;transition:opacity var(--vt) cubic-bezier(.55,0,.6,1)}
+.dveil.on{opacity:1}
