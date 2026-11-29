@@ -480,7 +480,7 @@ function attacksLive() {
   return n;
 }
 // the name of an attack, shown at the top of the box as it begins
-function announce(txt) { if (!txt || !R) return; G.atk = { txt, until: R.t + 1.7, n: ((G.atk && G.atk.n) || 0) + 1 }; }
+function announce(txt) { if (!txt || !R) return; G.atk = { txt, until: R.t + .95, n: ((G.atk && G.atk.n) || 0) + 1 }; }
 function startPattern(tr, type, side) {
   const p = Object.assign({ type, t: 0 }, PAT[type].make(R.d * (1 + .24 * rageK()), side ? .4 : 1));
   tr.p = p;
@@ -785,7 +785,7 @@ function hazSpawn() {
   const kind = pick(opts), d = R.d;
   hintOnce('haz_' + kind, tl('<b>New obstacle: {0}.</b> {1}', HAZARDS[kind].name, HAZARDS[kind].desc), 4.2);
   if (kind === 'gates') { // fast rows of walls, each with one gap; the next gap is always reachable in time
-    const sp = Math.min(40 + d * 4, 70), th = 8, spacing = Math.max(30, sp * .68), gh = clamp(34 - d * 1.2, 25, 32), n = Math.min(5 + Math.floor(d * .8), 10);
+    const sp = Math.min(40 + d * 4, 70), th = 8, spacing = Math.max(30, sp * .68), gh = clamp(34 - d * 1.2, 25, 32), n = Math.min(9 + Math.floor(d * 1.2), 17); // a long run of walls to thread
     const lo = gh / 2 + 5, hi = 100 - gh / 2 - 5, cols = [];
     let g = rand(lo, hi), s = Math.random() < .5 ? 1 : -1;
     for (let i = 0; i < n; i++) {
@@ -1575,7 +1575,7 @@ function die() {
   for (const b of W.bullets) { b.fade = true; b.t = 0; }
   for (const k of ['lasers', 'marks', 'swords', 'flying', 'minions', 'haz', 'garg', 'threads', 'bolts']) W[k].length = 0;
   R.sched.length = 0;
-  setTimeout(() => { if (G.phase !== 'dead' || document.querySelector('.diedband')) return; const el = document.createElement('div'); el.className = 'diedband'; el.innerHTML = `<span>${tl('YOU DIED')}</span>`; app.appendChild(el); }, 900);
+  setTimeout(() => { if (G.phase !== 'dead' || document.querySelector('.diedband')) return; const el = document.createElement('div'); el.className = 'diedband'; el.innerHTML = `<span>${tl('YOU DIED')}</span>`; app.appendChild(el); Snd.youDied(); }, 900);
 }
 // best = the furthest point reached: journey first, then chapter (boss rush runs are not counted)
 function recordBest(won) {

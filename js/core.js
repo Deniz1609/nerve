@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 29;
+const GAME_V = 30;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -218,7 +218,7 @@ const Snd = (() => {
     go() { bell(392, 1.2, .08); bell(587, 1.2, .06, .02); thud(80, .4, .25); },
     clear() { [523, 659, 784, 1047].forEach((f, i) => bell(f, .8, .05, i * .09)); },
     pack() { whoosh(600, 4000, .35, .14); [392, 523, 659].forEach((f, i) => bell(f, .7, .05, .1 + i * .06)); },
-    die() { if (sample('pdie', .9)) { sample('died', .85, 1, 0, .55); return; } thud(110, 1.4, .5); noise({ f: 900, f2: 60, dur: 1.4, vol: .3, ft: 'lowpass' }); [392, 330, 262].forEach((f, i) => tone({ f, type: 'sine', dur: .9, vol: .07, delay: .3 + i * .3 })); },
+    die() { if (sample('pdie', .9)) return; thud(110, 1.4, .5); noise({ f: 900, f2: 60, dur: 1.4, vol: .3, ft: 'lowpass' }); [392, 330, 262].forEach((f, i) => tone({ f, type: 'sine', dur: .9, vol: .07, delay: .3 + i * .3 })); },
     revive() { [392, 523, 659, 784, 1047].forEach((f, i) => bell(f, 1, .06, i * .08)); },
     heal() { bell(523, .9, .07); bell(784, .9, .05, .1); },
     deny() { if (sample('error', .5, 1, .1)) return; thud(140, .18, .15); },
@@ -259,6 +259,19 @@ const Snd = (() => {
     fireball() { noise({ f: 700, f2: 250, dur: .35, vol: .16, ft: 'lowpass' }); whoosh(500, 1800, .25, .08); },
     gargoyle() { thud(70, .5, .25); noise({ f: 300, f2: 120, dur: .5, vol: .15, ft: 'lowpass' }); },
     arrows() { for (let i = 0; i < 4; i++) whoosh(3000, 900, .12, .05, i * .03); },
+    // a bonfire is lit: the flame catches with a whoosh, a deep warm swell, and a long ringing chord over it
+    bonfireLit() {
+      sample('fire-boom', .7, .82); sample('kindle', 1, 1, 0, .12); thud(55, 1.8, .45);
+      noise({ f: 180, f2: 1600, dur: 1.4, vol: .14, q: .7, delay: .05 });
+      [131, 196, 262, 330].forEach((f, i) => bell(f, 4.2, .055, .35 + i * .09));
+      [65.4, 98].forEach((f) => tone({ f, type: 'sine', dur: 3.6, vol: .09, delay: .3, a: .5 }));
+    },
+    // YOU DIED: a deep blow, a low rumble and a dark choir chord that hangs while the words are on screen
+    youDied() {
+      thud(38, 3, .7); noise({ f: 260, f2: 40, dur: 2.8, vol: .22, ft: 'lowpass' });
+      sample('died', 1, .92, 0, .08);
+      [[73.4, 0], [87.3, .05], [110, .1], [146.8, .15]].forEach(([f, dl]) => { tone({ f, type: 'sawtooth', dur: 3.6, vol: .055, delay: .15 + dl, a: .7 }); tone({ f: f * 1.006, type: 'sawtooth', dur: 3.6, vol: .04, delay: .15 + dl, a: .7 }); });
+    },
     kindle() { if (sample('kindle', .9)) return; noise({ f: 300, f2: 2400, dur: 1.2, vol: .2, q: .8 }); thud(60, 1, .3); [262, 330, 392].forEach((f, i) => bell(f, 1.8, .04, .3 + i * .12)); },
     rest() { noise({ f: 600, f2: 200, dur: 1.4, vol: .14, ft: 'lowpass' }); [392, 494, 587, 784].forEach((f, i) => bell(f, 1.4, .045, .2 + i * .18)); },
     levelup() { if (sample('levelup', .8)) return; [262, 392, 523, 659, 784].forEach((f, i) => bell(f, 1.2, .05, i * .07)); thud(70, .6, .25); },

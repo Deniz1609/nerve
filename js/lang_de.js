@@ -349,7 +349,7 @@ Object.assign(DE, {
   'Changes how your heart looks. Kept forever.': 'Verändert das Aussehen deines Herzens. Bleibt für immer.',
   'What bursts out of the foe when your weapon lands. Kept forever.': 'Was aus dem Feind bricht, wenn deine Waffe trifft. Bleibt für immer.',
   'NEW {0}': 'NEU: {0}',
-  'Bonfire Kindled': 'Leuchtfeuer entzündet',
+  'Bonfire Kindled': 'Leuchtfeuer entzündet', 'Bonfire Lit': 'Leuchtfeuer entzündet',
   'Rest': 'Rasten',
   'Level Up': 'Aufsteigen',
   'Inventory': 'Inventar',

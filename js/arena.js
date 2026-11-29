@@ -152,7 +152,7 @@ SET.weights = {
 // ---- Iris Seals: one after another, each opens where you stand and shuts after a breath
 SET.shutter = {
   spawn(d) {
-    const n = d < 3 ? 3 : d < 4.6 ? 4 : 5, gapT = clamp(.66 - (d - 2) * .04, .46, .66), warn = twarn(1.05);
+    const n = d < 3.4 ? 3 : 4, gapT = clamp(.86 - (d - 2) * .04, .64, .86), warn = twarn(1.05); // one seal after another, never piled up
     newHaz('shutter', (n - 1) * gapT + warn + .9, { n, k: 0, gapT, warnT: warn, r: 12, seals: [] });
   },
   upd(z) {
@@ -173,7 +173,7 @@ SET.shutter = {
       if (k < 1) { teleFill(c, k); c.beginPath(); c.arc(s.x, s.y, z.r, 0, TAU); c.fill(); teleLine(c, k); c.stroke(); }
       else if (after < .22) { teleFill(c, 1, true); c.beginPath(); c.arc(s.x, s.y, z.r, 0, TAU); c.fill(); }
       const f = k < .55 ? 0 : k < 1 ? 1 : after < .3 ? 2 : 3;
-      sheet(c, 'hz/iris', 4, f, s.x, s.y, z.r / .195 * 300 / 288, { w: z.r / .195, a: .92 });
+      const W2 = z.r * 2.35; sheet(c, 'hz/iris', 4, f, s.x, s.y, W2 * 300 / 288, { w: W2, a: .92 }); // the iris is exactly as big as the circle that hurts
       c.restore();
     }
   },
@@ -184,15 +184,15 @@ SET.shutter = {
 SET.spikes = {
   LANES: 5, SH: .13, HOLD: .26, BACK: .32,
   spawn(d) {
-    const vert = d >= 2.6 && Math.random() < .5, warn = twarn(.92), beat = clamp(.82 - (d - 2) * .07, .46, .82);
-    const cascade = d >= 3 && Math.random() < .35, rams = [];
+    const vert = d >= 2.6 && Math.random() < .5, warn = twarn(1), beat = clamp(.98 - (d - 2) * .06, .66, .98);
+    const cascade = d >= 3.6 && Math.random() < .25, rams = [];
     if (cascade) { // a wave rolling from the far side of the field towards you: step back through it once it has passed
       const q = vert ? H.x : H.y, down = q > 50, side = Math.random() < .5 ? 0 : 1;
-      for (let i = 0; i < 5; i++) rams.push({ t0: .5 + i * beat * .5, lane: down ? i : 4 - i, side: (side + (d >= 4.2 ? i : 0)) % 2 });
-      for (let i = 0; i < 2; i++) rams.push({ t0: .5 + 5 * beat * .5 + beat * (1 + i), lane: null, side: i % 2 }); // then two aimed ones
+      for (let i = 0; i < 5; i++) rams.push({ t0: .5 + i * beat * .6, lane: down ? i : 4 - i, side });
+      for (let i = 0; i < 1; i++) rams.push({ t0: .5 + 5 * beat * .5 + beat * (1 + i), lane: null, side: i % 2 }); // then two aimed ones
     } else {
-      const n = d < 3 ? 5 : d < 4.6 ? 7 : 9;
-      for (let i = 0; i < n; i++) rams.push({ t0: .5 + i * beat, lane: null, side: i % 2, dbl: d >= 3.6 && i % 3 === 2 });
+      const n = d < 3 ? 4 : d < 4.6 ? 5 : 6;
+      for (let i = 0; i < n; i++) rams.push({ t0: .5 + i * beat, lane: null, side: i % 2, dbl: d >= 4.6 && i % 4 === 3 });
     }
     const last = Math.max(...rams.map((r) => r.t0));
     newHaz('spikes', last + warn + this.SH + this.HOLD + this.BACK + .2, { rams, warnT: warn, vert });
