@@ -860,12 +860,12 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 @keyframes drIn{0%{opacity:1;background:#000}14%{opacity:1;background:transparent}45%{opacity:1}100%{opacity:0}}
 @keyframes drHaze{0%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:.6}}
 /* v18: the death is shown once, in the fight */
-.diedband{position:absolute;left:0;right:0;top:50%;z-index:45;height:118px;margin-top:-59px;display:grid;place-items:center;pointer-events:none;
-  background:linear-gradient(90deg,transparent,rgba(0,0,0,.86) 14%,rgba(0,0,0,.86) 86%,transparent);animation:dbIn 1.4s ease-out both}
-.diedband span{font:500 clamp(34px,11vw,52px)/1 var(--serif);letter-spacing:.16em;text-transform:uppercase;color:#a01a16;text-shadow:0 0 30px rgba(140,10,5,.85),0 2px 4px #000;animation:dbTxt 2.6s ease-out both}
-.diedband.out{animation:dbOut .9s ease-in both}
-@keyframes dbIn{0%{opacity:0;transform:scaleY(.4)}100%{opacity:1;transform:none}}
-@keyframes dbTxt{0%{opacity:0;transform:scale(1.12);filter:blur(6px)}60%{opacity:1;filter:none}100%{transform:scale(1)}}
+.diedband{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,rgba(60,6,4,.55),rgba(0,0,0,.97) 70%),#000;animation:dbIn 1.6s ease-out both}
+.diedband span{font:500 clamp(34px,11vw,52px)/1 var(--serif);letter-spacing:.14em;text-transform:uppercase;color:#9a1c18;text-shadow:0 0 30px rgba(120,10,5,.85),0 2px 4px #000;animation:dbTxt 2.8s ease-out both}
+.diedband.out{animation:dbOut 1s ease-in both}
+@keyframes dbIn{0%{opacity:0}100%{opacity:1}}
+@keyframes dbTxt{0%{opacity:0;letter-spacing:.5em;filter:blur(4px)}100%{opacity:1}}
 @keyframes dbOut{to{opacity:0}}
 /* v18: the first death points at your lost souls */
 .soultut{position:absolute;inset:0;z-index:50;background:radial-gradient(circle at var(--x) var(--y),transparent 34px,rgba(0,0,0,.25) 46px,rgba(0,0,0,.78) 90px);animation:fade .4s}

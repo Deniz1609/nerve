@@ -1540,7 +1540,7 @@ function die() {
   for (const b of W.bullets) { b.fade = true; b.t = 0; }
   for (const k of ['lasers', 'marks', 'swords', 'flying', 'minions', 'haz', 'garg', 'threads', 'bolts']) W[k].length = 0;
   R.sched.length = 0;
-  setTimeout(() => { if (G.phase !== 'dead' || document.querySelector('.diedband')) return; const el = document.createElement('div'); el.className = 'diedband'; el.innerHTML = `<span>${tl('YOU DIED')}</span>`; app.appendChild(el); }, 650);
+  setTimeout(() => { if (G.phase !== 'dead' || document.querySelector('.diedband')) return; const el = document.createElement('div'); el.className = 'diedband'; el.innerHTML = `<span>${tl('YOU DIED')}</span>`; app.appendChild(el); }, 900);
 }
 // best = the furthest point reached: journey first, then chapter (boss rush runs are not counted)
 function recordBest(won) {
@@ -1604,7 +1604,7 @@ function update(rdt) {
   } else if (G.phase === 'caught' || G.phase === 'fled') {
     G.endT += rdt; if (G.endT > (G.phase === 'caught' ? 2 : 2.2) && !G.done) { G.done = true; onCatchEnd(G.phase === 'caught'); }
   } else if (G.phase === 'dead') {
-    G.endT += rdt; if (G.endT > 4.2 && !G.done) { G.done = true; onDeath(); }
+    G.endT += rdt; if (G.endT > 5 && !G.done) { G.done = true; onDeath(); }
   }
   const pdt = G.phase === 'paused' ? 0 : rdt * (G.hitstop > 0 ? .3 : 1);
   for (const arr of [W.parts, W.trail]) for (let i = arr.length - 1; i >= 0; i--) { const p = arr[i]; p.t += pdt; p.x += p.vx * pdt; p.y += p.vy * pdt; p.vx *= 1 - 2.5 * pdt; p.vy *= 1 - 2.5 * pdt; if (p.t >= p.life) arr.splice(i, 1); }
