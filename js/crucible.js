@@ -562,3 +562,11 @@ ALL_PATTERNS.splice(0, ALL_PATTERNS.length, ...ALL_PATTERNS.filter((k) => !REMOV
     const keep = R.pool, ok = keep.filter((k) => !REMOVED_PAT.includes(k)); R.pool = ok.length ? ok : ['arrows'];
     try { return _cpX.apply(this, a); } finally { R.pool = keep; } }; }
 { const _piX = practiceItems; practiceItems = function () { return _piX().map(([n, l]) => [n, l.filter((it) => !(it[0] === 'pat' && REMOVED_PAT.includes(it[1])))]); }; }
+
+// ---------------------------------------------------------------- v46: the Tithe Loom is gone (the Grey Tithe's king opens without a relic)
+const REMOVED_HAZ = ['loom'];
+for (const k of REMOVED_HAZ) delete HAZARDS[k];
+{ const okHaz = (cfg) => { if (cfg && cfg.haz) cfg.haz = cfg.haz.filter((k) => HAZARDS[k]); return cfg; };
+  const _levelCfgX = levelCfg; levelCfg = function (...a) { return okHaz(_levelCfgX.apply(this, a)); };
+  if (typeof rushCfg === 'function') { const _rushCfgX = rushCfg; rushCfg = function (...a) { return okHaz(_rushCfgX.apply(this, a)); }; }
+  const _startLevelX = startLevel; startLevel = function (cfg) { return _startLevelX(okHaz(cfg)); }; }
