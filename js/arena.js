@@ -56,7 +56,7 @@ const SET = {};
 // ---- Barrage: waves of the chapter's missiles in lanes; one lane (two early on) stays open, never far from the last one
 SET.barrage = {
   spawn(d) {
-    const n = d < 3 ? 4 : d < 5 ? 5 : 6, warn = twarn(.95), sp = Math.min((80 + d * 6) * (R.speedK || 1), 190), step = Math.max(warn * .85, 126 / sp), L = 7, waves = []; // v47: quicker missiles, waves .85 s apart // v42: a wave is gone before the next fires (two waves in the air could close every way out)
+    const n = d < 3 ? 5 : d < 5 ? 6 : 7, warn = twarn(.95), sp = Math.min((100 + d * 8) * (R.speedK || 1), 240), step = Math.max(warn * .7, 110 / sp), L = 7, waves = []; // v48: quicker still, waves .7 s apart (one wave in the air at a time) // v42: a wave is gone before the next fires (two waves in the air could close every way out)
     let gap = clamp(Math.round(H.y / (100 / L) - .5), 0, L - 1), dir = Math.random() < .5 ? 0 : 1;
     for (let i = 0; i < n; i++) {
       if (i) gap = clamp(gap + pick([-2, -1, 1, 2]), 0, L - 1);

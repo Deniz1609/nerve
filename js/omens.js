@@ -330,12 +330,13 @@ OMEN.faults = {
 OMEN.hymn = {
   L: 7,
   spawn(d) {
-    const warn = twarn(1), sp = Math.min((62 + 7 * d) * (R.speedK || 1), 150), n = d < 3.4 ? 6 : d < 5 ? 7 : 9, beat = clamp(1 - (d - 2) * .06, .62, 1), ch = []; // v47: quicker chords, closer together
+    const warn = twarn(1), sp = Math.min((80 + 9 * d) * (R.speedK || 1), 200), n = d < 3.4 ? 7 : d < 5 ? 8 : 10, beat = clamp(.85 - (d - 2) * .06, .5, .85), ch = []; // v48: quicker still
     const G2 = 100 / (this.L + 1), slots = []; for (let i = 0; i < this.L; i++) { slots.push((i + 1) * G2); if (d >= 3.6 && i < this.L - 1) slots.push((i + 1.5) * G2); }
+    if (d >= 3.6) { slots.unshift(G2 * .5); slots.push(100 - G2 * .5); } // v48: the spaces above and below the staff too (the walls were always safe)
     let free = Math.floor(slots.length / 2);
     for (let i = 0; i < n; i++) {
       free = clamp(free + randi(-2, 2), 0, slots.length - 2); // the free places wander, but never far from the last ones
-      const notes = []; slots.forEach((y, si) => { if (si < free || si > free + 1) if (Math.random() < (d < 3 ? .7 : .85)) notes.push({ y, sp: si % 2 === 1 && d >= 3.6 }); });
+      const notes = []; slots.forEach((y, si) => { if (si < free || si > free + 1) if (Math.random() < (d < 3 ? .7 : .85)) notes.push({ y, sp: Math.abs((y / G2) % 1 - .5) < .01, edge: si === 0 || si === slots.length - 1 }); });
       if (!notes.length) notes.push({ y: slots[(free + 3) % slots.length] });
       ch.push({ t0: .4 + i * beat, dir: d >= 4.4 && i % 2 ? -1 : 1, notes, x: null });
     }
@@ -349,7 +350,7 @@ OMEN.hymn = {
       const k = z.t - q.t0 - z.warnT; if (k < 0) continue;
       if (!q.go) { q.go = true; q.notes.forEach((n, i) => setTimeout(() => Snd.note(Math.round(n.y / 7) + i), i * 18)); }
       q.x -= q.dir * z.sp * h;
-      if (Math.abs(q.x - H.x) < 4) for (const n of q.notes) if (Math.hypot(q.x - H.x, n.y - H.y) < 2.5 + hr * .5 && omHit(true)) return true;
+      if (Math.abs(q.x - H.x) < 4) for (const n of q.notes) { const dy = n.edge ? (n.y < 50 ? Math.max(0, H.y - n.y) : Math.max(0, n.y - H.y)) : n.y - H.y; if (Math.hypot(q.x - H.x, dy) < 2.5 + hr * .5 && omHit(true)) return true; }
     }
     return false;
   },
