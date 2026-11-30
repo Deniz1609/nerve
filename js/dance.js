@@ -672,7 +672,7 @@ const dnCellAt = (x, y) => DN_HEX.cells.reduce((b, c0) => ((c0.x - x) ** 2 + (c0
 function dnHexPath(c, x, y, s) { c.beginPath(); for (let i = 0; i < 6; i++) { const an = -Math.PI / 2 + i * Math.PI / 3; c.lineTo(x + Math.cos(an) * s, y + Math.sin(an) * s); } c.closePath(); }
 DN.web = {
   spawn(d) {
-    const q = dnQ(d), beat = clamp(1.3 - q * .1, 1.2, 1.3), plan = []; // v50: slower still (v49 .85 .. .95 s, before .48 .. .62)
+    const q = dnQ(d), beat = clamp(1.1 - q * .1, 1, 1.1), plan = []; // v52: a bit faster (v50-51 1.2 .. 1.3 s, v49 .85 .. .95, before .48 .. .62)
     const add = (type, n) => { for (let i = 0; i < n; i++) plan.push({ type, i }); };
     add('color', 15); // v51: only the colours, one of three in turn, as long as the whole attack was (no band, rings or spider)
     let t = .75; for (const b of plan) { b.t = t; t += beat; }
