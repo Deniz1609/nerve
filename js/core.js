@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 35;
+const GAME_V = 36;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -55,6 +55,8 @@ const saveSettings = () => store.set('settings', settings);
 // language (tl = translate): English text is the key; js/lang_de.js fills DE and translates the data at boot. Changing it reloads.
 const LANG = settings.lang === 'de' ? 'de' : 'en';
 const DE = {};
+// v36: a PC (a mouse that can hover): no thumb pad, mouse and keyboard controls (see desk.js)
+const IS_PC = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
 function tl(s, ...a) { let r = LANG === 'de' && DE[s] != null ? DE[s] : s; if (a.length) r = r.replace(/\{(\d)\}/g, (m, i) => (a[+i] == null ? '' : a[+i])); return r; }
 // permanent progress: journey = prestige level, chapter = highest open chapter in that journey,
 // rush = boss rush open, weapons/weapon = mythic blades (the Abyss Sword)
@@ -272,6 +274,15 @@ const Snd = (() => {
       sample('died', 1, .92, 0, .08);
       [[73.4, 0], [87.3, .05], [110, .1], [146.8, .15]].forEach(([f, dl]) => { tone({ f, type: 'sawtooth', dur: 3.6, vol: .055, delay: .15 + dl, a: .7 }); tone({ f: f * 1.006, type: 'sawtooth', dur: 3.6, vol: .04, delay: .15 + dl, a: .7 }); });
     },
+    // v36: a foe is vanquished: a deep blow, the toll of 'felled', and a warm chord that swells and rings while the words are up
+    victory(big) {
+      thud(40, 2.8, .7); sample('felled', .95, .92, 0, .03); noise({ f: 140, f2: 2600, dur: 1.4, vol: .1, q: .7, delay: .05 });
+      [[98, 0], [147, .05], [196, .1], [247, .15], [294, .2]].forEach(([f, dl]) => { tone({ f, type: 'sawtooth', dur: 4.2, vol: .028, delay: .2 + dl, a: 1 }); tone({ f: f * 1.004, type: 'triangle', dur: 4.2, vol: .05, delay: .2 + dl, a: 1 }); });
+      [523, 659, 784, 1047, 1319].forEach((f, i) => bell(f, 3.4, .04, .5 + i * .1));
+      if (big) { sample('fire-boom', .55, .6, 0, .1); [65.4, 98].forEach((f) => tone({ f, type: 'sine', dur: 4.6, vol: .11, delay: .15, a: .6 })); }
+    },
+    // v36: the body of a blow: a low thump under the weapon's own sound, heavier with k
+    impact(k = 1) { thud(Math.max(38, 72 - 14 * k), .3 + .18 * k, .2 + .14 * k); noise({ f: 900, f2: 110, dur: .14 + .08 * k, vol: .08 * k, ft: 'lowpass' }); },
     kindle() { if (sample('kindle', .9)) return; noise({ f: 300, f2: 2400, dur: 1.2, vol: .2, q: .8 }); thud(60, 1, .3); [262, 330, 392].forEach((f, i) => bell(f, 1.8, .04, .3 + i * .12)); },
     rest() { noise({ f: 600, f2: 200, dur: 1.4, vol: .14, ft: 'lowpass' }); [392, 494, 587, 784].forEach((f, i) => bell(f, 1.4, .045, .2 + i * .18)); },
     levelup() { if (sample('levelup', .8)) return; [262, 392, 523, 659, 784].forEach((f, i) => bell(f, 1.2, .05, i * .07)); thud(70, .6, .25); },
@@ -476,16 +487,22 @@ const levelIndex = (w, k) => (w - 1) * 4 + Math.min(k, 4) - 1;
 function levelD(w, k, j = 1) {
   let d = 2.55 + levelIndex(w, k) * .075;          // 2.55 (chapter 1, foe 1: already a real fight) .. 5.48 (chapter 10, foe 4)
   if (k >= 5) d += .6 + w * .03;                    // kings: +0.63 .. +0.9
-  d += (j - 1) * 1.1;                               // every new journey is a lot harder
-  return Math.min(d, 8.5);
+  return Math.min(d, 8.5);                          // v36: a new journey keeps every attack as it was (see ngW)
 }
+// New Game+ (a new journey), the Dark Souls way: the same foes with the same attacks, but they last longer, hit harder
+// and leave more souls. Early chapters are raised the most (towards the end of the first journey), and every further
+// cycle adds a little more, up to the seventh (Journey 8); after that it stays.
+const NG_CYCLES = 7;
+const ngC = (j) => clamp((j || 1) - 1, 0, NG_CYCLES);
+const ngW = (w, j) => (ngC(j) ? w + (FINAL_WORLD - Math.min(w, FINAL_WORLD)) * .75 : w); // the chapter a foe's numbers come from
+const ngK = (j, per) => (ngC(j) ? 1 + per * (ngC(j) - 1) : 1);
 // how many normal-speed hits of the expected weapon a foe takes; turned into HP with expAR (souls.js)
 function levelHP(w, k, j = 1) {
-  const n = Math.round(6 + levelIndex(w, k) * .25); // 6 .. 20 hits
-  const hp = k >= 5 ? n + 5 + Math.floor(w / 3) : n;
-  return Math.round(hp * (1 + (j - 1) * .3));
+  const we = ngW(w, j), n = Math.round(6 + levelIndex(we, k) * .25); // 6 .. 20 hits
+  const hp = k >= 5 ? n + 5 + Math.floor(we / 3) : n;
+  return hp * ngK(j, .08);
 }
-const bossHP = (w, k, j = 1) => Math.round(levelHP(w, k, j) * expAR(Math.min(w, 14)) / 5) * 5;
+const bossHP = (w, k, j = 1) => Math.round(levelHP(w, k, j) * expAR(Math.min(ngW(w, j), 14)) / 5) * 5;
 // obstacles join the fights as you go (level index from which they appear)
 const HAZARDS = {
   gates: { name: 'Walls', from: 5, desc: 'Close rows of <b class="r">ancient walls</b> rush through the arena. Slip through their gaps. While they pass, every other attack holds still.' },
@@ -495,7 +512,7 @@ const HAZARDS = {
   hands: { name: 'Grasping hands', from: 18, desc: 'Dark circles open <b class="r">where you stand</b>, three times in a row. Keep moving.' },
   pendulum: { name: 'Pendulum blade', from: 30, desc: 'A <b class="r">blade on a chain</b> swings through the middle. Its path glows first; the chain is harmless.' },
 };
-const hazardsFor = (w, k, j = 1) => Object.keys(HAZARDS).filter((id) => j > 1 || levelIndex(w, k) >= HAZARDS[id].from);
+const hazardsFor = (w, k, j = 1) => Object.keys(HAZARDS).filter((id) => levelIndex(w, k) >= HAZARDS[id].from);
 const DEBUFFS = {
   haste: { name: 'Haste', desc: 'Bullets move 20% faster.' },
   narrow: { name: 'Narrow Gaps', desc: 'Laser safe spots are 20% smaller.' },

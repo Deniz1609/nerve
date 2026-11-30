@@ -18,25 +18,27 @@ Object.assign(MATS, {
   twinkle: { name: 'Glimmering Hushstone', r: 4, desc: 'Hushstone with a light inside. Unique arms, the epic and legendary ones and their catalysts, are reinforced with it up to +4.' },
   ash: { name: 'Pilgrim’s Bone Ash', r: 4, desc: 'The ash of a pilgrim who reached the Sacred Water too late. Offered to the Firekeeper, it makes every Heart Vial heal more.' },
 });
-// infusions: what a gem does to a weapon at the Smith
+// infusions (v36): the affinities of Elden Ring that fit the five attributes. Heavy, Keen and Quality are known from
+// the start; a king's coal teaches the Smith the others (Raw, Abyssal, Flame Art and Occult are gone).
+// el: the element its hits carry (for weaknesses), fx: the effect it puts on every hit.
 const FG_INF = {
-  leaden: { name: 'Leaden', col: '#a89a86', base: 1.02, desc: 'All its weight goes into Strength: STR scaling rises two steps, DEX no longer counts.' },
-  keen: { name: 'Keen', col: '#cfe0ea', base: 1.02, desc: 'Honed for quick hands: DEX scaling rises two steps, STR no longer counts.' },
-  even: { name: 'Even', col: '#b2c08c', base: 1, desc: 'Balanced: STR and DEX scaling both rise one step.' },
-  bare: { name: 'Bare', col: '#9a6a48', base: 1.3, desc: 'Stripped to the steel: 30% more base damage, but every stat counts only a little (E).' },
-  rime: { name: 'Rime', col: '#9fd2f0', base: 1, fx: 'frost', fxN: 5, coal: 'verdigris', desc: 'Every 5 hits the foe freezes. STR and DEX count a step less; INT adds a little.' },
-  lucid: { name: 'Lucid', col: '#7fa8ff', base: .95, coal: 'verdigris', desc: 'Its edge answers the mind: scales with INT (A). STR and DEX no longer count.' },
-  ember: { name: 'Ember', col: '#ff7a2a', base: 1.04, fx: 'fire', coal: 'tallow', desc: 'Every hit burns the foe. STR and DEX count a step less.' },
-  crimson: { name: 'Crimson', col: '#d0203a', base: .95, fx: 'bleed', fxN: 5, fxPct: .07, coal: 'tallow', desc: 'Every 5 hits the foe bleeds 7% of its health. DEX counts a step more, STR a step less.' },
-  storm: { name: 'Storm', col: '#ffe27a', base: .95, fx: 'bolt', coal: 'beacon', desc: 'Every hit calls lightning (20% more damage). STR and DEX count two steps less; FAI adds a little.' },
-  hallowed: { name: 'Hallowed', col: '#ffd98a', base: .92, fx: 'holy', coal: 'beacon', desc: 'Every hit heals you 2% of your HP. Scales with FAI (A); STR and DEX no longer count.' },
-  rot: { name: 'Rot', col: '#9aaa44', base: .95, fx: 'poison', fxN: 3, coal: 'lacquer', desc: 'Every 3 hits the foe rots. STR and DEX count a step less.' },
-  abyssal: { name: 'Abyssal', col: '#ff2e63', base: .97, fx: 'dark', coal: 'lacquer', desc: 'Scales with INT and FAI as well. STR and DEX count a step less.' },
+  heavy: { name: 'Heavy', col: '#a89a86', base: 1.02, desc: 'All weight: Strength scaling rises two steps, Dexterity no longer counts.' },
+  keen: { name: 'Keen', col: '#cfe0ea', base: 1.02, desc: 'Honed for quick hands: Dexterity scaling rises two steps, Strength no longer counts.' },
+  quality: { name: 'Quality', col: '#b2c08c', base: 1, desc: 'Balanced: Strength and Dexterity scaling both rise one step.' },
+  magic: { name: 'Magic', col: '#7fa8ff', base: .95, el: 'magic', coal: 'verdigris', desc: 'Its hits are magic, and it scales with Intelligence (A). Strength and Dexterity no longer count.' },
+  cold: { name: 'Cold', col: '#9fd2f0', base: 1, fx: 'frost', fxN: 5, coal: 'verdigris', desc: 'Every 5 hits the foe freezes. Strength and Dexterity count a step less; Intelligence adds a little.' },
+  fire: { name: 'Fire', col: '#ff7a2a', base: 1.04, fx: 'fire', coal: 'tallow', desc: 'Every hit burns the foe. Strength counts a step more; Dexterity no longer counts.' },
+  lightning: { name: 'Lightning', col: '#ffe27a', base: .97, fx: 'bolt', coal: 'beacon', desc: 'Every hit calls lightning (20% more damage). Dexterity counts a step more; Strength no longer counts.' },
+  sacred: { name: 'Sacred', col: '#ffd98a', base: .94, fx: 'holy', coal: 'beacon', desc: 'Its hits are holy and heal you 2% of your HP. Scales with Intelligence (B); Strength and Dexterity count a step less.' },
+  blood: { name: 'Blood', col: '#d0203a', base: .95, fx: 'bleed', fxN: 5, fxPct: .07, coal: 'lacquer', desc: 'Every 5 hits the foe bleeds 7% of its health. Dexterity counts a step more, Strength a step less.' },
+  poison: { name: 'Poison', col: '#9aaa44', base: .95, fx: 'poison', fxN: 3, coal: 'lacquer', desc: 'Every 3 hits the foe is poisoned and loses health for 20 s. Strength and Dexterity count a step less.' },
 };
-// a king's coal teaches the Smith two infusions (from: the chapter whose king carries it)
+// the infusions of older saves, and what each became
+const FG_INF_OLD = { leaden: 'heavy', even: 'quality', bare: 'quality', rime: 'cold', lucid: 'magic', ember: 'fire', crimson: 'blood', storm: 'lightning', hallowed: 'sacred', rot: 'poison', abyssal: 'magic' };
+// a king's coal teaches the Smith new infusions (from: the chapter, counted from 0, whose king carries it)
 const FG_COAL = {
-  verdigris: { name: 'Verdigris Coal', col: '#5ac8a0', from: 1, inf: ['rime', 'lucid'] }, tallow: { name: 'Tallow Coal', col: '#e0a060', from: 3, inf: ['ember', 'crimson'] },
-  beacon: { name: 'Beacon Coal', col: '#ffe27a', from: 5, inf: ['storm', 'hallowed'] }, lacquer: { name: 'Lacquer Coal', col: '#e0406a', from: 7, inf: ['rot', 'abyssal'] },
+  verdigris: { name: 'Glintstone Coal', col: '#7fa8ff', from: 1, inf: ['magic', 'cold'] }, tallow: { name: 'Red-Hot Coal', col: '#ff7a2a', from: 3, inf: ['fire'] },
+  beacon: { name: 'Sanctified Coal', col: '#ffe27a', from: 5, inf: ['lightning', 'sacred'] }, lacquer: { name: 'Black Coal', col: '#d0203a', from: 7, inf: ['blood', 'poison'] },
 };
 // resins coat the weapon for one whole fight
 const FG_RESIN = {
@@ -48,7 +50,7 @@ const FG_RESIN = {
   pitch: { name: 'Abyss Pitch', fx: 'dark', mul: 1.2, col: '#ff2e63', from: 7, eff: 'every hit deals 20% more' },
 };
 for (const id in FG_INF) MATS['g_' + id] = { name: FG_INF[id].name + ' Gem', r: FG_INF[id].coal ? 3 : 2, gem: id, desc: 'The Smith sets it into a weapon: ' + FG_INF[id].desc };
-for (const id in FG_COAL) MATS['c_' + id] = { name: FG_COAL[id].name, r: 4, coal: id, desc: 'A king’s embers, still alive. The Smith takes it and learns two infusions: ' + FG_COAL[id].inf.map((i) => FG_INF[i].name).join(' and ') + '.' };
+for (const id in FG_COAL) MATS['c_' + id] = { name: FG_COAL[id].name, r: 4, coal: id, desc: 'A king’s embers, still alive. The Smith takes it and learns ' + (FG_COAL[id].inf.length > 1 ? 'two infusions: ' : 'an infusion: ') + FG_COAL[id].inf.map((i) => FG_INF[i].name).join(' and ') + '.' };
 for (const id in FG_RESIN) MATS['r_' + id] = { name: FG_RESIN[id].name, r: 2, resin: id, desc: 'Coat your weapon with it before a fight (on the fight card). For that whole fight, ' + FG_RESIN[id].eff + '.' };
 mats = function () { run.mats = run.mats || {}; for (const k in MATS) if (run.mats[k] == null) run.mats[k] = 0; return run.mats; };
 const fgHas = (k) => (run && run.mats && run.mats[k]) || 0;
@@ -56,15 +58,15 @@ const fgHas = (k) => (run && run.mats && run.mats[k]) || 0;
 // ---------------------------------------------------------------- catalysts: spells are cast through them
 const CATS = {
   rod: { name: 'Apprentice’s Rod', school: 'sorc', r: 1, sc: { int: 'C' }, req: { int: 10 }, lore: 'Grey ash wood with a pale stone wired to the tip. Every sorcerer of Kenem began with one.' },
-  charm: { name: 'Pilgrim’s Charm', school: 'mir', r: 1, sc: { fai: 'C' }, req: { fai: 10 }, lore: 'A tin charm on a cord, worn smooth by praying thumbs. The prayers were silent. The charm heard them anyway.' },
-  flame: { name: 'Pyre Flame', school: 'pyro', r: 1, sc: { int: 'D', fai: 'D' }, req: {}, lore: 'A little fire kept alive in a bare palm. It does not burn the hand that keeps it.' },
-  gravebell: { name: 'Gravebell', school: 'hex', r: 2, sc: { int: 'D', fai: 'D' }, req: { int: 12, fai: 12 }, lore: 'Rung at burials, so the dead would know to stay down. Hexes answer it.' },
+  charm: { name: 'Pilgrim’s Charm', school: 'mir', r: 1, sc: { int: 'C' }, req: { int: 10 }, lore: 'A tin charm on a cord, worn smooth by praying thumbs. The prayers were silent. The charm heard them anyway.' },
+  flame: { name: 'Pyre Flame', school: 'pyro', r: 1, sc: { int: 'C' }, req: {}, lore: 'A little fire kept alive in a bare palm. It does not burn the hand that keeps it.' },
+  gravebell: { name: 'Gravebell', school: 'hex', r: 2, sc: { int: 'C' }, req: { int: 15 }, lore: 'Rung at burials, so the dead would know to stay down. Hexes answer it.' },
   glassstaff: { name: 'Hollowglass Staff', school: 'sorc', r: 3, sc: { int: 'B' }, req: { int: 16 }, bonus: 1.08, lore: 'Blown from the glass of the Weir. The sorcery inside it echoes before it leaves.' },
-  reliquary: { name: 'Sunken Reliquary', school: 'mir', r: 3, sc: { fai: 'B' }, req: { fai: 16 }, bonus: 1.08, lore: 'Pulled from the drowned chapel. A saint’s knucklebone rattles inside.' },
-  emberheart: { name: 'Emberheart Flame', school: 'pyro', r: 4, sc: { int: 'C', fai: 'C' }, req: { int: 13, fai: 13 }, bonus: 1.12, lore: 'A coal from the Ash Meridian, cupped in the hand. It beats like a heart.' },
+  reliquary: { name: 'Sunken Reliquary', school: 'mir', r: 3, sc: { int: 'B' }, req: { int: 16 }, bonus: 1.08, lore: 'Pulled from the drowned chapel. A saint’s knucklebone rattles inside.' },
+  emberheart: { name: 'Emberheart Flame', school: 'pyro', r: 4, sc: { int: 'B' }, req: { int: 16 }, bonus: 1.12, lore: 'A coal from the Ash Meridian, cupped in the hand. It beats like a heart.' },
   starless: { name: 'Starless Staff', school: 'sorc', r: 5, sc: { int: 'A' }, req: { int: 26 }, bonus: 1.15, lore: 'The watcher king’s staff. Its stone is the hole where a star used to be.' },
-  sunspire: { name: 'Sunspire Talisman', school: 'mir', r: 5, sc: { fai: 'A' }, req: { fai: 26 }, bonus: 1.15, lore: 'Cut from the top of the abbey’s spire, where the last true prayer was spoken aloud.' },
-  requiemchime: { name: 'Requiem Chime', school: 'hex', r: 5, sc: { int: 'B', fai: 'B' }, req: { int: 20, fai: 20 }, bonus: 1.15, lore: 'It rang once for every king of Kenem. It is waiting to ring again.' },
+  sunspire: { name: 'Sunspire Talisman', school: 'mir', r: 5, sc: { int: 'A' }, req: { int: 26 }, bonus: 1.15, lore: 'Cut from the top of the abbey’s spire, where the last true prayer was spoken aloud.' },
+  requiemchime: { name: 'Requiem Chime', school: 'hex', r: 5, sc: { int: 'A' }, req: { int: 25 }, bonus: 1.15, lore: 'It rang once for every king of Kenem. It is waiting to ring again.' },
 };
 for (const id in CATS) CATS[id].id = id;
 const FG_FIRST_CAT = { sorc: 'rod', mir: 'charm', pyro: 'flame', hex: 'gravebell' };
@@ -86,20 +88,21 @@ const FG_L = ['E', 'D', 'C', 'B', 'A', 'S'];
 const fgUp = (L, n) => FG_L[clamp(FG_L.indexOf(L || 'E') + n, 0, 5)];
 const fgDown = (sc, n) => { const o = {}; for (const k in sc) { const i = FG_L.indexOf(sc[k]) - n; if (i >= 0) o[k] = FG_L[i]; } return o; };
 function fgScale(inf, sc) {
+  const up = (k, n) => fgUp(sc[k] || 'D', n);
   switch (inf) {
-    case 'leaden': return { str: fgUp(sc.str || 'D', 2) };
-    case 'keen': return { dex: fgUp(sc.dex || 'D', 2) };
-    case 'even': return { str: fgUp(sc.str || 'D', 1), dex: fgUp(sc.dex || 'D', 1) };
-    case 'bare': { const o = {}; for (const k in sc) o[k] = 'E'; return o; }
-    case 'rime': return Object.assign(fgDown(sc, 1), { int: 'D' });
-    case 'lucid': return { int: 'A' };
-    case 'crimson': { const o = fgDown(sc, 1); if (sc.dex) o.dex = fgUp(sc.dex, 1); return o; }
-    case 'storm': return Object.assign(fgDown(sc, 2), { fai: 'D' });
-    case 'hallowed': return { fai: 'A' };
+    case 'heavy': return { str: up('str', 2) };
+    case 'keen': return { dex: up('dex', 2) };
+    case 'quality': return { str: up('str', 1), dex: up('dex', 1) };
+    case 'magic': return { int: 'A' };
+    case 'cold': return Object.assign(fgDown(sc, 1), { int: 'D' });
+    case 'fire': return { str: up('str', 1) };
+    case 'lightning': return { dex: up('dex', 1) };
+    case 'sacred': return Object.assign(fgDown(sc, 1), { int: 'B' });
+    case 'blood': { const o = fgDown(sc, 1); if (sc.dex) o.dex = fgUp(sc.dex, 1); return o; }
     default: return fgDown(sc, 1);
   }
 }
-const fgInfOf = (id, c = run) => (c && c.up && c.up[id] && c.up[id].inf) || null;
+const fgInfOf = (id, c = run) => { const v = c && c.up && c.up[id] && c.up[id].inf; return v ? (FG_INF[v] ? v : FG_INF_OLD[v] || null) : null; };
 const fgCanInfuse = (id) => { const W = FG_RAW[id]; return !!W && !W.boss && !W.mythic && W.r <= 3; };
 const fgInfOpen = (inf) => !FG_INF[inf].coal || fgHas('c_' + FG_INF[inf].coal) > 0;
 const fgInfName = (id, inf) => { const W = FG_RAW[id]; if (!inf || !W) return W ? W.name : id; return LANG === 'de' ? `${W.name} (${tl(FG_INF[inf].name)})` : `${FG_INF[inf].name} ${W.name}`; };
@@ -107,13 +110,13 @@ function wEff(id, c = run) {
   const W = FG_RAW[id]; if (!W) return WEAPONS[id];
   const inf = fgInfOf(id, c); if (!inf || !FG_INF[inf] || !fgCanInfuse(id)) return W;
   const I = FG_INF[inf];
-  return Object.assign({}, W, { sc: fgScale(inf, W.sc), base: W.base * I.base, fx: I.fx || W.fx, fxN: I.fx ? I.fxN : W.fxN, fxPct: I.fx ? I.fxPct : W.fxPct, inf, name: fgInfName(id, inf) });
+  return Object.assign({}, W, { sc: fgScale(inf, W.sc), base: W.base * I.base, fx: I.fx || (I.el ? null : W.fx), fxN: I.fx ? I.fxN : W.fxN, fxPct: I.fx ? I.fxPct : W.fxPct, el: I.el || null, inf, name: fgInfName(id, inf) });
 }
 weaponAR = function (id, s, lv = 0) {
   const W = wEff(id) || FG_RAW[START_WEAPON];
   let k = 1;
   for (const st in W.sc) k += LETTER[W.sc[st]] * scaleF(s[st]);
-  if (W.fx === 'dark') k += .5 * scaleF((s.int + s.fai) / 2);
+  if (W.fx === 'dark') k += .5 * scaleF(s.int);
   const lacking = Object.keys(W.req || {}).filter((st) => s[st] < W.req[st]);
   let ar = W.base * k * (W.fx === 'bolt' ? 1.2 : 1);
   if (lacking.length) ar *= .55;
@@ -125,11 +128,11 @@ charStats = function (c) { const o = _charStatsF(c); if (c && c.eq && FG_RAW[c.e
 // ---------------------------------------------------------------- new spells: weapon buffs, slow mending, the last tear
 Object.assign(SPELLS, {
   lucentedge: { name: 'Lucent Edge', school: 'sorc', r: 2, fp: 22, cd: 14, req: { int: 13 }, kind: 'buff', fx: 'lucid', pow: .3, dur: 25, desc: 'Pale light runs along your weapon: for 25 s its hits deal 30% more damage, more with Intelligence.' },
-  pyreedge: { name: 'Pyre Edge', school: 'pyro', r: 2, fp: 22, cd: 14, req: { int: 11, fai: 11 }, kind: 'buff', fx: 'fire', pow: .2, dur: 25, desc: 'Fire runs along your weapon: for 25 s every hit burns the foe and deals 20% more.' },
-  slowmend: { name: 'Slow Mending', school: 'mir', r: 2, fp: 24, cd: 18, req: { fai: 13 }, kind: 'regen', pow: .3, dur: 12, desc: 'Restores 30% of your HP over 12 s, more with Faith.' },
-  stormedge: { name: 'Storm Edge', school: 'mir', r: 3, fp: 26, cd: 15, req: { fai: 16 }, kind: 'buff', fx: 'bolt', pow: .28, dur: 25, desc: 'Lightning clings to your weapon: for 25 s every hit deals 28% more and crackles.' },
-  gloomedge: { name: 'Gloom Edge', school: 'hex', r: 4, fp: 30, cd: 18, req: { int: 20, fai: 20 }, kind: 'buff', fx: 'dark', pow: .55, dur: 18, cost: .05, desc: 'The dark bites through your weapon: for 18 s every hit deals 55% more. Costs 5% of your HP.' },
-  lasttear: { name: 'Last Tear', school: 'mir', r: 4, fp: 40, cd: 30, req: { fai: 24 }, kind: 'tear', dur: 25, desc: 'For 25 s, a blow that would kill you leaves you alive with 1 HP instead. Once.' },
+  pyreedge: { name: 'Pyre Edge', school: 'pyro', r: 2, fp: 22, cd: 14, req: { int: 14 }, kind: 'buff', fx: 'fire', pow: .2, dur: 25, desc: 'Fire runs along your weapon: for 25 s every hit burns the foe and deals 20% more.' },
+  slowmend: { name: 'Slow Mending', school: 'mir', r: 2, fp: 24, cd: 18, req: { int: 13 }, kind: 'regen', pow: .3, dur: 12, desc: 'Restores 30% of your HP over 12 s, more with Intelligence.' },
+  stormedge: { name: 'Storm Edge', school: 'mir', r: 3, fp: 26, cd: 15, req: { int: 16 }, kind: 'buff', fx: 'bolt', pow: .28, dur: 25, desc: 'Lightning clings to your weapon: for 25 s every hit deals 28% more and crackles.' },
+  gloomedge: { name: 'Gloom Edge', school: 'hex', r: 4, fp: 30, cd: 18, req: { int: 25 }, kind: 'buff', fx: 'dark', pow: .55, dur: 18, cost: .05, desc: 'The dark bites through your weapon: for 18 s every hit deals 55% more. Costs 5% of your HP.' },
+  lasttear: { name: 'Last Tear', school: 'mir', r: 4, fp: 40, cd: 30, req: { int: 24 }, kind: 'tear', dur: 25, desc: 'For 25 s, a blow that would kill you leaves you alive with 1 HP instead. Once.' },
 });
 const FG_SPELLS = ['lucentedge', 'pyreedge', 'slowmend', 'stormedge', 'gloomedge', 'lasttear'];
 for (const id of FG_SPELLS) SPELLS[id].id = id;
@@ -158,14 +161,32 @@ castSpell = function (sw) {
 }; }
 
 // ---------------------------------------------------------------- elements: what each foe fears and shrugs off
-const FG_EL = { fire: 'Fire', bolt: 'Lightning', frost: 'Frost', holy: 'Radiance', dark: 'Abyss', bleed: 'Bleed', poison: 'Rot' };
-const FG_EL_COL = { fire: '#ff7a2a', bolt: '#ffe27a', frost: '#9fd2f0', holy: '#ffd98a', dark: '#ff2e63', bleed: '#d0203a', poison: '#9aaa44' };
-const FG_AREA_EL = [['fire', 'frost'], ['bolt', 'fire'], ['dark', 'bolt'], ['fire', 'poison'], ['bolt', 'bleed'], ['dark', 'holy'], ['frost', 'fire'], ['fire', 'dark'], ['fire', 'frost'], ['holy', 'dark']];
-const FG_SCHOOL_EL = { pyro: 'fire', mir: 'holy', hex: 'dark', sorc: null };
-function fgElOf(def) { const a = def && def.area != null ? def.area : run ? run.world - 1 : 0, p = FG_AREA_EL[((a % 10) + 10) % 10]; return { weak: p[0], res: p[1] }; }
+// v36: every foe has its own (from what it is: straw burns, a candle queen fears the cold, the sea fears lightning).
+// Many have a weakness, some none; a weakness hits 35% harder, a resisted element 30% softer. Status effects count:
+// a foe weak to bleeding bleeds harder, one that resists it bleeds less.
+const FG_EL = { fire: 'Fire', bolt: 'Lightning', frost: 'Frost', magic: 'Magic', holy: 'Holy', dark: 'Abyss', bleed: 'Bleed', poison: 'Poison' };
+const FG_EL_COL = { fire: '#ff7a2a', bolt: '#ffe27a', frost: '#9fd2f0', magic: '#7fa8ff', holy: '#ffd98a', dark: '#ff2e63', bleed: '#d0203a', poison: '#9aaa44' };
+const FG_WEAK = 1.35, FG_RES = .7;
+const FG_BOSS_EL = { // id: [weak, resists] (null: nothing)
+  a1_1: ['fire', null], a1_2: ['fire', 'poison'], a1_3: ['frost', 'fire'], a1_4: ['dark', 'holy'], a1_5: ['fire', 'bleed'], a1_m: ['bleed', 'poison'], straw: ['fire', 'bleed'],
+  a2_1: ['fire', 'frost'], a2_2: ['bolt', 'bleed'], a2_3: ['bolt', 'poison'], a2_4: ['magic', 'bleed'], a2_5: ['bolt', 'frost'], a2_m: ['bolt', null], kite: ['bolt', 'poison'],
+  a3_1: ['bolt', 'bleed'], a3_2: ['frost', null], a3_3: ['frost', 'bolt'], a3_4: ['dark', 'magic'], a3_5: ['dark', 'magic'], a3_m: ['holy', 'dark'], gecko: ['frost', 'poison'],
+  a4_1: ['frost', 'fire'], a4_2: ['bleed', null], a4_3: ['fire', null], a4_4: ['bolt', 'bleed'], a4_5: ['frost', 'fire'], a4_m: ['frost', 'fire'], hushback: ['holy', 'dark'],
+  a5_1: ['fire', null], a5_2: ['frost', 'poison'], a5_3: ['bleed', 'bolt'], a5_4: ['holy', 'magic'], a5_5: ['bolt', 'bleed'], a5_m: ['magic', 'bleed'], purse: ['bleed', 'poison'],
+  a6_1: ['fire', 'frost'], a6_2: ['bolt', null], a6_3: ['bolt', 'fire'], a6_4: ['dark', 'holy'], a6_5: ['dark', 'bolt'], a6_m: ['bolt', 'fire'], clam: ['bolt', 'bleed'],
+  a7_1: ['frost', 'fire'], a7_2: ['holy', 'dark'], a7_3: ['frost', 'fire'], a7_4: ['holy', 'dark'], a7_5: ['frost', 'fire'], a7_m: ['frost', 'fire'], hare: ['holy', 'dark'],
+  a8_1: ['fire', 'frost'], a8_2: ['fire', 'poison'], a8_3: ['bleed', null], a8_4: [null, null], a8_5: ['fire', 'bleed'], a8_m: ['bleed', 'holy'], matron: ['fire', 'magic'],
+  a9_1: ['fire', null], a9_2: ['bolt', null], a9_3: ['fire', 'bleed'], a9_4: ['bleed', 'poison'], a9_5: ['holy', 'dark'], a9_m: ['holy', 'magic'], stitch: ['fire', 'bleed'],
+  a10_1: ['fire', null], a10_2: ['holy', 'poison'], a10_3: ['bolt', 'bleed'], a10_4: ['fire', null], a10_5: ['fire', 'magic'], a10_m: ['fire', 'magic'], noodle: ['holy', 'dark'],
+  chorus: ['fire', 'holy'], cushion: ['fire', 'bleed'], bishop: ['dark', 'holy'], curtain: ['fire', 'dark'],
+};
+const FG_SCHOOL_EL = { pyro: 'fire', mir: 'holy', hex: 'dark', sorc: 'magic' };
+const fgBossId = (def) => (def ? Object.keys(BOSSES).find((k) => BOSSES[k] === def) : null);
+function fgElOf(def) { const id = def && (def.id || fgBossId(def)), p = (id && FG_BOSS_EL[id]) || [null, null]; return { weak: p[0], res: p[1] }; }
+for (const id in BOSSES) BOSSES[id].id = id;
 function fgElMul(els) {
   const B = R && R.boss; if (!B) return 1; const E = fgElOf(B.def); let m = 1;
-  for (const e of new Set(els.filter(Boolean))) { if (e === E.weak) m *= 1.25; else if (e === E.res) m *= .75; }
+  for (const e of new Set(els.filter(Boolean))) { if (e === E.weak) m *= FG_WEAK; else if (e === E.res) m *= FG_RES; }
   return m;
 }
 const fgBuffOn = () => (R ? (R.sbuff && R.sbuff.t > 0 ? R.sbuff : R.coat || null) : null);
@@ -177,8 +198,8 @@ function fgBuffHit(dmg) {
   else if (bf.fx === 'holy') { const v = Math.round(stats.maxHP * .02); heal(v); pop(H.x, H.y - 7, '+' + v, '#ffd98a'); }
   else if (bf.fx === 'frost' || bf.fx === 'bleed') {
     bf.n = (bf.n || 0) + 1; if (bf.n < (bf.fxN || 5)) return; bf.n = 0;
-    if (bf.fx === 'frost') { B.freezeT = 6; pop(ba.x, ba.y - 10, tl('FROSTBITE'), WFX.frost.col, true); Snd.freeze(); bossHit(B.max * .04, WFX.frost.col, true); }
-    else { pop(ba.x, ba.y - 10, tl('BLOODLETTING'), WFX.bleed.col, true); Snd.crack(); bossHit(B.max * (bf.fxPct || .06), WFX.bleed.col, true); }
+    if (bf.fx === 'frost') { B.freezeT = 6; pop(ba.x, ba.y - 10, tl('FROSTBITE'), WFX.frost.col, true); Snd.freeze(); bossHit(B.max * .04 * fgElMul(['frost']), WFX.frost.col, true); }
+    else { pop(ba.x, ba.y - 10, tl('BLOODLETTING'), WFX.bleed.col, true); Snd.crack(); bossHit(B.max * (bf.fxPct || .06) * fgElMul(['bleed']), WFX.bleed.col, true); }
   }
 }
 const _landHitF = landHit;
@@ -186,9 +207,10 @@ landHit = function (f) {
   if (!R || !R.boss || G.phase !== 'play') return _landHitF(f);
   let els, mul = 1; const bf = f.kind === 'spell' ? null : fgBuffOn();
   if (f.kind === 'spell') { const S = SPELLS[f.spell]; els = [S && (S.bolt ? 'bolt' : FG_SCHOOL_EL[S.school])]; }
-  else { els = [stats.weapon.fx, bf && bf.fx]; if (bf) mul *= bf.mul; }
+  else { els = [stats.weapon.fx, stats.weapon.el, bf && (bf.fx === 'lucid' ? 'magic' : bf.fx)]; if (bf) mul *= bf.mul; }
   const em = fgElMul(els); mul *= em;
-  if (em !== 1 && G.time - (R.elPop || -9) > 2.2) { R.elPop = G.time; const ba = bossArena(); pop(ba.x + 12, ba.y - 18, em > 1 ? tl('WEAK') : tl('RESISTED'), em > 1 ? '#ffd25a' : '#8a8a8a', true); }
+  if (em !== 1) { R.elHit = { t: G.time, weak: em > 1, col: em > 1 ? FG_EL_COL[els.find((e) => e && e === fgElOf(R.boss.def).weak)] || '#ffd25a' : '#8a8a8a' };
+    if (G.time - (R.elPop || -9) > 1.6) { R.elPop = G.time; const ba = bossArena(); pop(ba.x + 12, ba.y - 18, em > 1 ? tl('WEAK') : tl('RESISTED'), em > 1 ? '#ffd25a' : '#8a8a8a', true); } }
   _landHitF(Object.assign({}, f, { dmg: f.dmg * mul }));
   if (bf) fgBuffHit(f.dmg * mul);
 };
@@ -238,7 +260,16 @@ draw = function () {
 };
 
 // ---------------------------------------------------------------- the old curve: souls for levels, prices, and saves
+function fgInfMigrate(r) {
+  if (!r || r.fgv >= 2) return r;
+  r.fgv = 2;
+  for (const k in r.up || {}) { const v = r.up[k] && r.up[k].inf; if (v && !FG_INF[v]) r.up[k].inf = FG_INF_OLD[v] || null; }
+  const M = r.mats || {}; for (const old in FG_INF_OLD) { const n = M['g_' + old]; if (n) { M['g_' + FG_INF_OLD[old]] = (M['g_' + FG_INF_OLD[old]] || 0) + n; } delete M['g_' + old]; }
+  if (r.coat && !FG_RESIN[r.coat]) r.coat = null;
+  return r;
+}
 function fgMigrate(r) {
+  if (r && r.fgv >= 1) return fgInfMigrate(r);
   if (!r || r.fgv >= 1 || !r.stats) return r;
   r.fgv = 1;
   if (!(typeof settings !== 'undefined' && settings.dev)) { // souls carried over keep their worth in levels
@@ -247,35 +278,61 @@ function fgMigrate(r) {
   }
   r.merch = null; r.inv.cats = r.inv.cats || [];
   if (!r.eq.cat && r.inv.spells && r.inv.spells.length) { const S = SPELLS[r.inv.spells[0]], cid = S && FG_FIRST_CAT[S.school]; if (cid) { if (!r.inv.cats.includes(cid)) r.inv.cats.push(cid); r.eq.cat = cid; } }
+  return fgInfMigrate(r);
+}
+// v36: five attributes. Faith's points join Intelligence and Endurance's go into Vigor, so every character keeps its level.
+// A mighty one (level 1 by rule) simply takes the new level-1 body of its class.
+function statMigrate(r) {
+  if (!r || !r.stats || (r.stats.fai == null && r.stats.end == null)) return r;
+  const s = r.stats, f = s.fai == null ? 10 : s.fai, e = s.end == null ? 10 : s.end;
+  delete s.fai; delete s.end;
+  if (r.mighty && typeof MIGHTY_STATS !== 'undefined') { r.stats = Object.assign({}, MIGHTY_STATS[r.cls] || MIGHTY_STATS.knight); return r; }
+  s.int = (s.int == null ? 10 : s.int) + f - 10; s.vig = (s.vig == null ? 10 : s.vig) + e - 10;
+  let extra = 0; for (const k of STAT_KEYS) { if (s[k] == null) s[k] = 10; if (s[k] > STAT_CAP) { extra += s[k] - STAT_CAP; s[k] = STAT_CAP; } }
+  for (const k of STAT_KEYS) while (extra > 0 && s[k] < STAT_CAP) { s[k]++; extra--; }
+  if (s.vig < 6) s.vig = 6;
+  r.statNote = true; // told once on the map
   return r;
 }
-{ const _loadSlotF = loadSlot; loadSlot = function (i) { return fgMigrate(_loadSlotF(i)); }; }
-{ const _newCharF = newCharacter; newCharacter = function (cls) { const o = _newCharF(cls); o.fgv = 1; o.inv.cats = []; if (cls === 'sorcerer') { o.inv.cats.push('flame'); o.eq.cat = 'flame'; } return o; }; }
+{ const _loadSlotF = loadSlot; loadSlot = function (i) { return statMigrate(fgMigrate(_loadSlotF(i))); }; }
+{ const _newCharF = newCharacter; newCharacter = function (cls) { const o = _newCharF(cls); o.fgv = 2; o.inv.cats = []; if (cls === 'sorcerer') { o.inv.cats.push('flame'); o.eq.cat = 'flame'; } return o; }; }
 const vialHealFg = () => VIAL_HEAL + .05 * Math.min(5, (run && run.vialLv) || 0);
 
 // ---------------------------------------------------------------- what a won fight leaves
+// v36: fixed, like a boss in the old games: no rolls. Each chapter's stones (shards in 1-3, large shards in 4-6, chunks
+// in 7-10), a gem at the third foe, the champion and the commander, the chapter's resin at the second foe and the
+// champion. A king leaves a slab, glimmering hushstone, the next chapter's stones, its coal (chapters 2, 4, 6, 8) with a
+// gem for every infusion it teaches, Bone Ash in every second chapter, and its soul. One +10 weapon needs 6 + 6 + 6
+// stones and a slab; a chapter gives 10-12 of its kind, so a main weapon keeps pace and a second one can follow.
 const fgGemsOpen = (w) => Object.keys(FG_INF).filter((g) => !FG_INF[g].coal || FG_COAL[FG_INF[g].coal].from < w);
 const fgResinsOpen = (w) => Object.keys(FG_RESIN).filter((r) => FG_RESIN[r].from <= w);
 const fgTier = (w) => (w <= 3 ? 'shard' : w <= 6 ? 'lshard' : 'chunk');
+const fgResinOf = (w) => { const o = fgResinsOpen(w); return o[(w - 1) % o.length]; };
+const FG_BASE_GEMS = ['heavy', 'keen', 'quality'];
+function fgSlot(cfg) { const n = cfg.node != null && run.map && run.map.nodes[cfg.node]; return n && n.type === 'level' ? (n.num || n.k) : cfg.k; }
 shrineSpoils = function (cfg) {
   if (run.rush) return [];
-  const M = mats(), j = run.journey || 1, w = run.world, a = w - 1, out = [];
-  const give = (k, n = 1, tag) => { M[k] = (M[k] || 0) + n; out.push({ html: `${fgIcon(k, 34)}<span><small>${tag || tl('MATERIAL')}</small><b>${tl(MATS[k].name)}${n > 1 ? ' ×' + n : ''}</b></span>` }); };
-  const tier = fgTier(w);
-  let n = cfg.secret ? 3 : cfg.k === 5 ? 3 : cfg.k === 4 ? 2 : cfg.champ ? 2 : 1; if (j > 1) n++;
-  give(tier, n);
-  if (tier !== 'shard' && Math.random() < .5) give(tier === 'chunk' ? 'lshard' : 'shard', 1 + (Math.random() < .5 ? 1 : 0));
-  if (Math.random() < (cfg.k >= 4 || cfg.champ || cfg.secret ? .6 : .3)) give('g_' + pick(fgGemsOpen(w)), 1, tl('GEM'));
-  if (Math.random() < .35) give('r_' + pick(fgResinsOpen(w)), 1 + (Math.random() < .3 ? 1 : 0), tl('RESIN'));
-  if (cfg.k === 5 && !cfg.secret) {
-    give('slab', 1, tl('FROM THE KING')); give('twinkle', a >= 4 ? 2 : 1, tl('FROM THE KING'));
+  const M = mats(), w = run.world, a = w - 1, out = [];
+  const give = (k, n = 1, tag) => { if (!MATS[k] || n <= 0) return; M[k] = (M[k] || 0) + n; out.push({ html: `${fgIcon(k, 34)}<span><small>${tag || tl('MATERIAL')}</small><b>${tl(MATS[k].name)}${n > 1 ? ' ×' + n : ''}</b></span>` }); };
+  const tier = fgTier(w), elem = fgGemsOpen(w).filter((g) => FG_INF[g].coal), gemA = FG_BASE_GEMS[(w + fgSlot(cfg)) % 3];
+  const gemB = elem.length ? elem[(w * 3 + fgSlot(cfg)) % elem.length] : FG_BASE_GEMS[(w + 1) % 3];
+  if (cfg.secret) { give(tier, 3); give('twinkle', 2); give('g_' + gemB, 1, tl('GEM')); give('ash', 1, tl('FOR THE FIREKEEPER')); return out; }
+  if (cfg.k === 5) {
+    give('slab', 1, tl('FROM THE KING')); give('twinkle', a >= 4 ? 2 : 1, tl('FROM THE KING')); give(fgTier(w + 1), 3);
     const coal = Object.keys(FG_COAL).find((k) => FG_COAL[k].from === a);
-    if (coal && !M['c_' + coal]) give('c_' + coal, 1, tl('THE SMITH LEARNS {0}', FG_COAL[coal].inf.map((i) => tl(FG_INF[i].name)).join(' · ')));
+    if (coal && !M['c_' + coal]) { give('c_' + coal, 1, tl('THE SMITH LEARNS {0}', FG_COAL[coal].inf.map((i) => tl(FG_INF[i].name)).join(' · '))); for (const i of FG_COAL[coal].inf) give('g_' + i, 1, tl('GEM')); }
+    else give('g_' + gemB, 1, tl('GEM'));
     if (a % 2 === 1) give('ash', 1, tl('FOR THE FIREKEEPER'));
     run.bsouls = run.bsouls || []; run.bsouls.push(a);
     out.push({ html: `${bsoulIcon(34)}<span><small>${tl('BOSS SOUL')}</small><b>${bsoulName(a)}</b><i>${tl('Trade it with the Old Mother, or sell it for {0} souls.', fmt(bsoulValue(a)))}</i></span>` });
+    return out;
   }
-  if (cfg.secret) { give('twinkle', 1); give('ash', 1, tl('FOR THE FIREKEEPER')); }
+  if (cfg.k === 4) { give(tier, 3); give('g_' + gemB, 1, tl('GEM')); return out; }
+  if (cfg.champ) { give(tier, 2); give('g_' + gemA, 1, tl('GEM')); give('r_' + fgResinOf(w), 1, tl('RESIN')); return out; }
+  const slot = fgSlot(cfg);
+  if (slot === 1) give(tier, 2);
+  else if (slot === 2) { give(tier, 1); give('r_' + fgResinOf(w), 2, tl('RESIN')); }
+  else { give(tier, 2); give('g_' + gemA, 1, tl('GEM')); }
   return out;
 };
 
@@ -287,7 +344,7 @@ makeStock = function (w, j = 1) {
   const pool = (L, k) => Object.values(L).filter((x) => !x.mythic && !x.start && !x.boss && rw(x.r) > 0 && !owned[k].includes(x.id));
   const take = (list, n, k) => { const out = []; let src = list.slice(); for (let i = 0; i < n && src.length; i++) { const it = weighted(src, (x) => rw(x.r)); out.push({ kind: k, id: it.id, price: k === 'cat' ? fgCatPrice(it.id) : itemPrice(k, it.id), sold: false }); src = src.filter((x) => x !== it); } return out; };
   const items = take(pool(WEAPONS, 'weapon'), 2 + (w >= 4 ? 1 : 0), 'weapon').concat(take(pool(SHIELDS, 'shield'), 1, 'shield'), take(pool(CATS, 'cat'), 1, 'cat'), take(pool(SPELLS, 'spell'), 3, 'spell'));
-  const jm = 1 + .5 * (j - 1), mat = (id, price, left) => items.push({ kind: 'mat', id, price: Math.round(price * jm / 10) * 10, left, sold: false });
+  const mat = (id, price, left) => items.push({ kind: 'mat', id, price: Math.round(price / 10) * 10, left, sold: false });
   mat('shard', 900, 4 + Math.floor(w / 3));
   if (w >= 4) mat('lshard', 3200, 2 + Math.floor((w - 4) / 3));
   if (w >= 7) mat('chunk', 8500, 2);
@@ -318,11 +375,11 @@ shopItem = function (i) {
 // ---------------------------------------------------------------- the Smith: reinforce weapons and catalysts, infuse weapons
 let fgSmTab = 'up', fgInfSel = null;
 function fgUpCost(key, lv) {
-  const max = fgUpMax(key), j = (run && run.journey) || 1, jm = 1 + .3 * (j - 1);
-  if (max === 5) return { mat: lv >= 4 ? 'slab' : 'twinkle', n: lv >= 4 ? 1 : [1, 1, 2, 2][lv], souls: Math.round((1500 + 1500 * lv) * jm / 10) * 10 };
-  return { mat: lv >= 9 ? 'slab' : lv >= 6 ? 'chunk' : lv >= 3 ? 'lshard' : 'shard', n: lv >= 9 ? 1 : (lv % 3) + 1, souls: Math.round((400 + 420 * lv) * jm / 10) * 10 };
+  const max = fgUpMax(key);
+  if (max === 5) return { mat: lv >= 4 ? 'slab' : 'twinkle', n: lv >= 4 ? 1 : [1, 1, 2, 2][lv], souls: Math.round((1500 + 1500 * lv) / 10) * 10 };
+  return { mat: lv >= 9 ? 'slab' : lv >= 6 ? 'chunk' : lv >= 3 ? 'lshard' : 'shard', n: lv >= 9 ? 1 : (lv % 3) + 1, souls: Math.round((400 + 420 * lv) / 10) * 10 };
 }
-const fgInfFee = (id) => Math.round((1200 + 400 * upLv(run, id)) * (1 + .3 * (((run && run.journey) || 1) - 1)) / 10) * 10;
+const fgInfFee = (id) => Math.round((1200 + 400 * upLv(run, id)) / 10) * 10;
 const fgSmName = (key) => (key.startsWith('cat:') ? CATS[key.slice(4)].name : itemName('weapon', key));
 const fgSmArt = (key, size) => (key.startsWith('cat:') ? itemArt('cat', key.slice(4), size) : itemArt('weapon', key, size));
 const fgSmRar = (key) => (key.startsWith('cat:') ? CATS[key.slice(4)].r : WEAPONS[key].r);
@@ -351,7 +408,7 @@ smithHTML = function () {
     const can = fgCanInfuse(key), cur = fgInfOf(key);
     if (!can) card = `<p class="st-note">${tl('Unique weapons cannot be infused. Only common, uncommon and rare ones take a gem.')}</p><div class="row"><button class="btn ghost" data-a="fireback">${tl('Back')}</button></div>`;
     else {
-      if (fgInfSel == null || (fgInfSel !== 'none' && !FG_INF[fgInfSel])) fgInfSel = cur || 'leaden';
+      if (fgInfSel == null || (fgInfSel !== 'none' && !FG_INF[fgInfSel])) fgInfSel = cur || 'heavy';
       const opts = ['none'].concat(Object.keys(FG_INF)).map((inf) => { const I = FG_INF[inf], open = inf === 'none' || fgInfOpen(inf), n = inf === 'none' ? 0 : fgHas('g_' + inf);
         return `<button class="fg-inf-b ${inf === fgInfSel ? 'on' : ''} ${open ? '' : 'lock'} ${inf === cur || (inf === 'none' && !cur) ? 'cur' : ''}" data-a="fginf" data-k="${inf}" style="--ic:${I ? I.col : '#8a8174'}">${inf === 'none' ? '<i class="fg-dot"></i>' : fgIcon('g_' + inf, 22)}<b>${inf === 'none' ? tl('Plain') : tl(I.name)}</b><small>${open ? (inf === 'none' ? '' : '×' + n) : '🔒'}</small></button>`; }).join('');
       const sel = fgInfSel, I = FG_INF[sel], raw = run.up && run.up[key] ? Object.assign({}, run.up[key]) : null;
@@ -625,7 +682,7 @@ canvas.fgc{display:block;flex-shrink:0;background:transparent!important;border:0
 .sm-row .it-art.fgc,.sm-row canvas.fgc{display:inline-block;vertical-align:middle;margin:-4px 2px 0 0}
 .fg-smtabs{margin:2px 0 0}.fg-smtabs button.off{opacity:.35}
 .fg-stones{display:flex;justify-content:space-around;gap:4px}.fg-stones span{display:flex;align-items:center;gap:3px}.fg-stones b{font:600 13px var(--serif);color:var(--text)}
-.fg-inf{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:2px 0 6px}
+.fg-inf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:2px 0 6px}
 .fg-inf-b{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 1px 3px;border:1px solid var(--line);border-radius:6px;background:rgba(0,0,0,.25);min-width:0}
 .fg-inf-b b{font:600 9px var(--serif);letter-spacing:.04em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .fg-inf-b small{font-size:9px;color:var(--dim);line-height:1}
@@ -657,15 +714,14 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     twinkle: ['Schimmernder Schweigestein', 'Schweigestein mit einem Licht darin. Einzigartige Waffen, die epischen und legendären und ihre Katalysatoren, werden damit bis +4 verstärkt.'],
     ash: ['Pilgerknochenasche', 'Die Asche eines Pilgers, der das Heilige Wasser zu spät erreichte. Der Feuerhüterin geopfert, heilt jede Herzphiole mehr.'] };
   for (const k in nm) Object.assign(MATS[k], { name: nm[k][0], desc: nm[k][1] });
-  const inf = { leaden: ['Bleiern', 'Alles Gewicht geht in die Stärke: STÄ-Skalierung steigt um zwei Stufen, GES zählt nicht mehr.'], keen: ['Scharf', 'Geschliffen für flinke Hände: GES-Skalierung steigt um zwei Stufen, STÄ zählt nicht mehr.'],
-    even: ['Ausgewogen', 'Ausgeglichen: STÄ- und GES-Skalierung steigen je um eine Stufe.'], bare: ['Roh', 'Bis auf den Stahl entblößt: 30% mehr Grundschaden, aber jeder Wert zählt nur wenig (E).'],
-    rime: ['Raureif', 'Alle 5 Treffer erstarrt der Feind. STÄ und GES zählen eine Stufe weniger; INT zählt ein wenig.'], lucid: ['Klar', 'Ihre Schneide gehorcht dem Geist: skaliert mit INT (A). STÄ und GES zählen nicht mehr.'],
-    ember: ['Glut', 'Jeder Treffer verbrennt den Feind. STÄ und GES zählen eine Stufe weniger.'], crimson: ['Karmesin', 'Alle 5 Treffer blutet der Feind 7% seiner Lebenskraft. GES zählt eine Stufe mehr, STÄ eine weniger.'],
-    storm: ['Sturm', 'Jeder Treffer ruft einen Blitz (20% mehr Schaden). STÄ und GES zählen zwei Stufen weniger; GLA zählt ein wenig.'], hallowed: ['Geweiht', 'Jeder Treffer heilt dich um 2% deiner LP. Skaliert mit GLA (A); STÄ und GES zählen nicht mehr.'],
-    rot: ['Fäulnis', 'Alle 3 Treffer verfault der Feind. STÄ und GES zählen eine Stufe weniger.'], abyssal: ['Abgrund', 'Skaliert zusätzlich mit INT und GLA. STÄ und GES zählen eine Stufe weniger.'] };
+  const inf = { heavy: ['Schwer', 'Alles Gewicht: STÄ-Skalierung steigt um zwei Stufen, GES zählt nicht mehr.'], keen: ['Scharf', 'Geschliffen für flinke Hände: GES-Skalierung steigt um zwei Stufen, STÄ zählt nicht mehr.'],
+    quality: ['Qualität', 'Ausgewogen: STÄ- und GES-Skalierung steigen je um eine Stufe.'], magic: ['Magie', 'Ihre Treffer sind magisch, und sie skaliert mit INT (A). STÄ und GES zählen nicht mehr.'],
+    cold: ['Kälte', 'Alle 5 Treffer erstarrt der Feind. STÄ und GES zählen eine Stufe weniger; INT zählt ein wenig.'], fire: ['Feuer', 'Jeder Treffer verbrennt den Feind. STÄ zählt eine Stufe mehr; GES zählt nicht mehr.'],
+    lightning: ['Blitz', 'Jeder Treffer ruft einen Blitz (20% mehr Schaden). GES zählt eine Stufe mehr; STÄ zählt nicht mehr.'], sacred: ['Heilig', 'Ihre Treffer sind heilig und heilen dich um 2% deiner LP. Skaliert mit INT (B); STÄ und GES zählen eine Stufe weniger.'],
+    blood: ['Blut', 'Alle 5 Treffer blutet der Feind 7% seiner Lebenskraft. GES zählt eine Stufe mehr, STÄ eine weniger.'], poison: ['Gift', 'Alle 3 Treffer wird der Feind vergiftet und verliert 20 s lang Lebenskraft. STÄ und GES zählen eine Stufe weniger.'] };
   for (const k in inf) { FG_INF[k].name = inf[k][0]; FG_INF[k].desc = inf[k][1]; Object.assign(MATS['g_' + k], { name: 'Edelstein: ' + inf[k][0], desc: 'Der Schmied setzt ihn in eine Waffe: ' + inf[k][1] }); }
-  const coal = { verdigris: 'Grünspankohle', tallow: 'Talgkohle', beacon: 'Leuchtfeuerkohle', lacquer: 'Lackkohle' };
-  for (const k in coal) { FG_COAL[k].name = coal[k]; Object.assign(MATS['c_' + k], { name: coal[k], desc: 'Die Glut eines Königs, noch lebendig. Der Schmied nimmt sie und lernt zwei Veredelungen: ' + FG_COAL[k].inf.map((i) => FG_INF[i].name).join(' und ') + '.' }); }
+  const coal = { verdigris: 'Glanzsteinkohle', tallow: 'Rotglutkohle', beacon: 'Geweihte Kohle', lacquer: 'Schwarze Kohle' };
+  for (const k in coal) { FG_COAL[k].name = coal[k]; Object.assign(MATS['c_' + k], { name: coal[k], desc: 'Die Glut eines Königs, noch lebendig. Der Schmied nimmt sie und lernt ' + (FG_COAL[k].inf.length > 1 ? 'zwei Veredelungen: ' : 'eine Veredelung: ') + FG_COAL[k].inf.map((i) => FG_INF[i].name).join(' und ') + '.' }); }
   const res = { pyre: ['Scheiterharz', 'verbrennt jeder Treffer den Feind und macht 12% mehr Schaden'], storm: ['Sturmharz', 'ruft jeder Treffer einen Blitz und macht 15% mehr Schaden'], rime: ['Raureiföl', 'erstarrt der Feind alle 5 Treffer'],
     blood: ['Blutwurzpaste', 'blutet der Feind alle 6 Treffer 6% seiner Lebenskraft'], wax: ['Weihwachs', 'heilt dich jeder Treffer um 2% deiner LP'], pitch: ['Abgrundpech', 'macht jeder Treffer 20% mehr Schaden'] };
   for (const k in res) { FG_RESIN[k].name = res[k][0]; Object.assign(MATS['r_' + k], { name: res[k][0], desc: 'Bestreiche deine Waffe damit vor einem Kampf (auf der Kampfkarte). Den ganzen Kampf über ' + res[k][1] + '.' }); }
@@ -676,10 +732,10 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     sunspire: ['Sonnenturm-Talisman', 'Von der Spitze des Abteiturms geschnitten, wo das letzte wahre Gebet laut gesprochen wurde.'], requiemchime: ['Requiemglocke', 'Sie läutete einmal für jeden König von Kenem. Sie wartet darauf, wieder zu läuten.'] };
   for (const k in cat) Object.assign(CATS[k], { name: cat[k][0], lore: cat[k][1] });
   const sp = { lucentedge: ['Leuchtende Klinge', 'Bleiches Licht läuft über deine Waffe: 25 s lang machen ihre Treffer 30% mehr Schaden, mehr mit Intelligenz.'], pyreedge: ['Flammenklinge', 'Feuer läuft über deine Waffe: 25 s lang verbrennt jeder Treffer den Feind und macht 20% mehr Schaden.'],
-    slowmend: ['Langsame Heilung', 'Stellt über 12 s 30% deiner LP wieder her, mehr mit Glauben.'], stormedge: ['Sturmklinge', 'Blitze haften an deiner Waffe: 25 s lang macht jeder Treffer 28% mehr Schaden und knistert.'],
+    slowmend: ['Langsame Heilung', 'Stellt über 12 s 30% deiner LP wieder her, mehr mit Intelligenz.'], stormedge: ['Sturmklinge', 'Blitze haften an deiner Waffe: 25 s lang macht jeder Treffer 28% mehr Schaden und knistert.'],
     gloomedge: ['Düsterklinge', 'Das Dunkel beißt durch deine Waffe: 18 s lang macht jeder Treffer 55% mehr Schaden. Kostet 5% deiner LP.'], lasttear: ['Letzte Träne', '25 s lang lässt dich ein tödlicher Schlag stattdessen mit 1 LP am Leben. Einmal.'] };
   for (const k in sp) Object.assign(SPELLS[k], { name: sp[k][0], desc: sp[k][1] });
-  Object.assign(FG_EL, { fire: 'Feuer', bolt: 'Blitz', frost: 'Frost', holy: 'Strahlen', dark: 'Abgrund', bleed: 'Blutung', poison: 'Fäulnis' });
+  Object.assign(FG_EL, { fire: 'Feuer', bolt: 'Blitz', frost: 'Frost', magic: 'Magie', holy: 'Heilig', dark: 'Abgrund', bleed: 'Blutung', poison: 'Gift' });
   Object.assign(DE, {
     'weapon +{0}% for {1} s': 'Waffe +{0}% für {1} s', 'heals {0}% over {1} s': 'heilt {0}% über {1} s', 'survive one deadly blow ({0} s)': 'überlebt einen tödlichen Schlag ({0} s)',
     'EDGE': 'KLINGE', 'MENDING': 'HEILUNG', 'LAST TEAR': 'LETZTE TRÄNE', 'The edge fades': 'Die Klinge verblasst', 'WEAK': 'SCHWACH', 'RESISTED': 'WIDERSTEHT',
@@ -700,6 +756,6 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     'Weak to': 'Schwach gegen', 'Resists': 'Widersteht', 'You will learn what it fears once you have faced it.': 'Was es fürchtet, erfährst du, sobald du ihm begegnet bist.',
     'Coat your weapon': 'Waffe bestreichen', 'No resin': 'Kein Harz', 'You carry no resin. Merchants sell it, and foes leave it behind.': 'Du trägst kein Harz. Händler verkaufen es, und Feinde lassen es zurück.',
     'One resin is used up as the fight begins. It stays on the blade for the whole fight.': 'Ein Harz wird zu Beginn des Kampfes verbraucht. Es bleibt den ganzen Kampf über auf der Klinge.',
-    'Fire': 'Feuer', 'Lightning': 'Blitz', 'Frost': 'Frost', 'Radiance': 'Strahlen', 'Abyss': 'Abgrund', 'Bleed': 'Blutung', 'Rot': 'Fäulnis',
+    'Fire': 'Feuer', 'Lightning': 'Blitz', 'Frost': 'Frost', 'Radiance': 'Strahlen', 'Holy': 'Heilig', 'Magic': 'Magie', 'Poison': 'Gift', 'Abyss': 'Abgrund', 'Bleed': 'Blutung', 'Rot': 'Fäulnis',
   });
 }

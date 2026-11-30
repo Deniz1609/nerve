@@ -342,12 +342,11 @@ for (const id in KB) {
   PAT[id] = { rite: true, king: true, make(d) { let z = null; return { dur: 1, start() { z = KB[id].spawn(d); this.dur = z.life + .02; }, upd() {} }; } };
   PAT_NAME[id] = KB_NAME[id]; PAT_DESC[id] = KB_DESC[id];
 }
-// the obstacle and rite tails: draws keep their clock through the fade-out, so nothing replays while it fades
-for (const id in ALL) {
-  if (!(RELIC[id] || RITE[id] || KB[id]) || KB[id]) continue;
-  const dr = ALL[id].draw;
-  ALL[id].draw = function (c, z, a) { if (z.st !== 'out') return dr.call(this, c, z, a); const t = z.t, s = z.st; z.t = z.life + t; z.st = 'on'; try { dr.call(this, c, z, a); } finally { z.t = t; z.st = s; } };
-}
+// every obstacle, minion and rite keeps its clock through the fade-out, so nothing replays while it fades
+// (v36: the minions and the first obstacles were missing: the Knot Hangman's nooses all came back as warnings)
+// z.outK runs 0..1 over the fade for the draws that slide something away.
+const keepClock = (o, fn) => { const dr = o[fn]; if (!dr || dr.kept) return; o[fn] = function (c, z, a) { if (z.st !== 'out') return dr.call(this, c, z, a); const t = z.t, s = z.st; z.outK = clamp(t / .4, 0, 1); z.t = z.life + t; z.st = 'on'; try { dr.call(this, c, z, a); } finally { z.t = t; z.st = s; } }; o[fn].kept = true; };
+for (const id in ALL) { if (KB[id]) continue; keepClock(ALL[id], 'draw'); keepClock(ALL[id], 'side'); }
 
 // ---------------------------------------------------------------- who knows which attack
 // the stone slabs and the vise are gone; each king's attack joins the foes of every later chapter; the last king knows all
@@ -495,38 +494,45 @@ const PROLOGUE = ['The people of Kenem have been silently praying for the one wh
   'Mighty Soul, strike down the old lords and drink out of the ancient water to end the tyranny of the lost Kenem and create a Paradise.'];
 const TAGLINE = 'Kenem prays in silence, so that its kings will not hear.';
 LORE_INTRO.splice(2, 0, { h: 'Silent Prayer', p: 'The people learned to pray <b>without a sound</b>, so that their kings would not hear them. For four hundred years they have prayed in silence for someone to rise and end their <b class="r">endless suffering</b>.' });
-// v34: slower, like a prayer: the words surface one by one out of the dark, the line rests, then fades.
-// A tap shows the whole line at once; a second tap moves on.
+// v34: like a prayer, the words surface one by one out of the dark, the line rests, then fades.
+// v36: without the long black waits (the user: "very long black screens"). The first words come almost at once, the
+// next line follows its fade straight away, and the dark lifts quickly onto the map. ~18 s instead of ~32 s.
+// A tap shows the whole line at once; a second tap moves on. A faint hint says so.
 function playPrologue(done) {
   const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;padding:0 30px;opacity:1;transition:opacity 3s ease;cursor:pointer';
+  el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;padding:0 30px;opacity:1;transition:opacity 1.4s ease;cursor:pointer';
   const p = document.createElement('p');
   p.style.cssText = 'max-width:520px;margin:0;text-align:center;font:italic 400 clamp(19px,5.4vw,26px)/1.55 "Cormorant Garamond","Palatino Linotype","Book Antiqua",Georgia,serif;color:#e8dcc4;text-shadow:0 0 18px rgba(255,200,140,.18)';
-  el.appendChild(p); document.body.appendChild(el);
-  const WORD = 300, HOLD = 3300;
+  const hint = document.createElement('small');
+  hint.textContent = tl('Touch to continue');
+  hint.style.cssText = 'position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom, 0px) + 28px);text-align:center;font:500 12px/1 Georgia,serif;letter-spacing:.24em;text-transform:uppercase;color:rgba(232,220,196,.32);opacity:0;transition:opacity 1.2s ease 1.6s';
+  el.appendChild(p); el.appendChild(hint); document.body.appendChild(el);
+  requestAnimationFrame(() => { hint.style.opacity = 1; });
+  const WORD = 200, HOLD = 2200;
   let i = -1, timers = [], ended = false, shown = false;
   const after = (ms, f) => timers.push(setTimeout(f, ms)), clear = () => { timers.forEach(clearTimeout); timers = []; };
-  const finish = () => { if (ended) return; ended = true; clear(); p.style.transition = 'opacity 2s ease'; p.style.opacity = 0; el.style.opacity = 0; setTimeout(() => { el.remove(); if (done) done(); }, 3100); };
-  const fadeOut = () => { clear(); p.style.transition = 'opacity 2s ease'; p.style.opacity = 0; after(2300, next); };
-  const reveal = (s, fast) => { s.style.transition = fast ? 'opacity .5s ease,filter .5s ease' : 'opacity 1.2s ease,filter 1.5s ease'; s.style.opacity = 1; s.style.filter = 'blur(0)'; };
+  const finish = () => { if (ended) return; ended = true; clear(); p.style.transition = 'opacity .8s ease'; p.style.opacity = 0; hint.style.transition = 'opacity .4s ease'; hint.style.opacity = 0; el.style.opacity = 0; setTimeout(() => { el.remove(); if (done) done(); }, 1450); };
+  const fadeOut = () => { clear(); p.style.transition = 'opacity .8s ease'; p.style.opacity = 0; after(850, next); };
+  const reveal = (sp, fast) => { sp.style.transition = fast ? 'opacity .35s ease,filter .35s ease' : 'opacity .8s ease,filter 1s ease'; sp.style.opacity = 1; sp.style.filter = 'blur(0)'; };
   const next = () => {
     clear(); i++; shown = false;
     if (i >= PROLOGUE.length) { finish(); return; }
     p.style.transition = 'none'; p.style.opacity = 1;
     p.innerHTML = tl(PROLOGUE[i]).split(' ').map((w) => `<span style="opacity:0;filter:blur(3px)">${w}</span>`).join(' ');
     const spans = [...p.querySelectorAll('span')];
-    after(i ? 400 : 1300, () => {
+    after(i ? 200 : 350, () => {
       Snd.fx('kindle', .25, .6 + i * .15);
-      spans.forEach((s, k) => after(k * WORD, () => reveal(s)));
-      after(spans.length * WORD + 900, () => { shown = true; after(HOLD + i * 600, fadeOut); });
+      spans.forEach((sp, k) => after(k * WORD, () => reveal(sp)));
+      after(spans.length * WORD + 700, () => { shown = true; after(HOLD + i * 300, fadeOut); });
     });
   };
   el.addEventListener('click', () => {
     if (ended) return;
-    if (!shown) { clear(); p.querySelectorAll('span').forEach((s) => reveal(s, true)); shown = true; after(HOLD, fadeOut); } else fadeOut();
+    if (!shown) { clear(); p.querySelectorAll('span').forEach((sp) => reveal(sp, true)); shown = true; after(HOLD, fadeOut); } else fadeOut();
   });
   next();
 }
+if (typeof LANG !== 'undefined' && LANG === 'de') DE['Touch to continue'] = 'Berühren, um fortzufahren';
 const _newRunK = newRun;
 newRun = function (slot, cls) { _newRunK(slot, cls); playPrologue(); }; // the first look at the map comes out of the dark
 const _showTitleK = showTitle;

@@ -5,17 +5,16 @@
 // =====================================================================
 
 // ---------------------------------------------------------------- stats and levelling
-const STAT_KEYS = ['vig', 'mnd', 'end', 'str', 'dex', 'int', 'fai'];
+// v36: five attributes. Faith is part of Intelligence now, Endurance is gone (old saves: see fgMigrate in forge.js)
+const STAT_KEYS = ['vig', 'mnd', 'str', 'dex', 'int'];
 const STAT_INFO = {
   vig: { name: 'Vigor', short: 'VIG', desc: 'Raises your maximum HP.' },
   mnd: { name: 'Mind', short: 'MND', desc: 'Raises FP for spells, and opens more spell slots at 14, 22 and 32.' },
-  end: { name: 'Endurance', short: 'END', desc: 'Your weapon returns to the arena sooner, and you stay safe longer after a hit.' },
   str: { name: 'Strength', short: 'STR', desc: 'Damage of heavy weapons. Axes, hammers and greatswords need it.' },
   dex: { name: 'Dexterity', short: 'DEX', desc: 'Damage of nimble weapons. Daggers, katanas and estocs need it.' },
-  int: { name: 'Intelligence', short: 'INT', desc: 'Power of sorceries, and half the power of pyromancies and hexes.' },
-  fai: { name: 'Faith', short: 'FAI', desc: 'Power of miracles, and half the power of pyromancies and hexes.' },
+  int: { name: 'Intelligence', short: 'INT', desc: 'Power of every spell: sorceries, miracles, pyromancies and hexes. Some weapons scale with it.' },
 };
-const BASE_STATS = { vig: 10, mnd: 10, end: 10, str: 10, dex: 10, int: 10, fai: 10 };
+const BASE_STATS = { vig: 10, mnd: 10, str: 10, dex: 10, int: 10 };
 const STAT_CAP = 70;
 // every stat at 10 is level 10; each point above that is one level
 const charLevel = (s) => 10 + STAT_KEYS.reduce((a, k) => a + s[k] - 10, 0);
@@ -40,8 +39,7 @@ function scaleF(s) {
   return 1.05 + (s - 60) * .002;
 }
 const LETTER = { S: 1.8, A: 1.4, B: 1.1, C: .8, D: .5, E: .25 };
-const endInterval = (e) => 1 / (1 + .012 * (e - 9));           // weapon spawn interval multiplier
-const endIframes = (e) => Math.min(1.8, 1.1 + (e - 9) * .015);  // seconds of safety after a hit
+const W_INTERVAL = .965, IFRAMES = 1.15; // how soon the weapon returns, and the seconds of safety after a hit (fixed since v36)
 const VIAL_HEAL = .45, VIAL_START = 3, VIAL_MAX = 7;
 
 // ---------------------------------------------------------------- weapons
@@ -58,9 +56,9 @@ const WFX = {
   frost: { name: 'Frost', col: '#9fd2f0', desc: (n) => `Every <b>${n}</b> hits the foe <b class="c">freezes</b> for 6 s: it attacks at half speed and loses 4% of its health.` },
   fire: { name: 'Fire', col: '#ff7a2a', desc: () => 'Every hit sets the foe <b class="o">burning</b> for 3 s, a quarter of the hit again.' },
   bolt: { name: 'Lightning', col: '#ffe27a', desc: () => 'Every hit calls <b class="g">lightning</b>: 20% extra damage.' },
-  holy: { name: 'Radiance', col: '#ffd98a', desc: () => 'Every hit <b class="g">heals you</b> for 2% of your HP.' },
-  poison: { name: 'Rot', col: '#8a9a3a', desc: (n) => `Every <b>${n}</b> hits the foe <b>rots</b> for 20 s, losing 0.5% of its health each second.` },
-  dark: { name: 'Abyss', col: '#ff2e63', desc: () => 'Every hit also scales with <b>Intelligence and Faith</b>.' },
+  holy: { name: 'Holy', col: '#ffd98a', desc: () => 'Every hit is <b class="g">holy</b> and heals you for 2% of your HP.' },
+  poison: { name: 'Poison', col: '#8a9a3a', desc: (n) => `Every <b>${n}</b> hits the foe is <b>poisoned</b> for 20 s, losing 0.5% of its health each second.` },
+  dark: { name: 'Abyss', col: '#ff2e63', desc: () => 'Every hit also scales with <b>Intelligence</b>.' },
 };
 const ITEM_LOOK = {
   steel: { blade: '#9a9ea3', edge: '#e4e7ea', metal: '#6a5e50', grip: '#3a2a1e' },
@@ -93,15 +91,15 @@ const WEAPONS = {
   halberd: { name: 'Ashwood Halberd', cls: 'spear', r: 3, sc: { str: 'C', dex: 'C' }, req: { str: 16, dex: 13 }, look: 'steel', lore: 'Its shaft was cut from the last ash tree of the pass.' },
   frostestoc: { name: 'Rimebound Estoc', cls: 'thrust', r: 3, sc: { dex: 'B' }, req: { str: 10, dex: 18 }, fx: 'frost', fxN: 5, look: 'frost', lore: 'Found in the ice of the vigil, still pointing at something.' },
   penitent: { name: 'Penitent\'s Greatsword', cls: 'great', r: 3, sc: { str: 'B' }, req: { str: 20 }, look: 'dark', lore: 'Carried up the chapel stairs on bleeding knees.' },
-  censer: { name: 'Censer Mace', cls: 'hammer', r: 3, sc: { str: 'D', fai: 'C' }, req: { str: 14, fai: 14 }, fx: 'holy', look: 'gold', lore: 'It swings incense and judgement in equal measure.' },
+  censer: { name: 'Censer Mace', cls: 'hammer', r: 3, sc: { str: 'D', int: 'C' }, req: { str: 14, int: 14 }, fx: 'holy', look: 'gold', lore: 'It swings incense and judgement in equal measure.' },
   // epic
   wolfglass: { name: 'Wolfglass Blade', cls: 'straight', r: 4, sc: { str: 'C', dex: 'B' }, req: { str: 14, dex: 20 }, fx: 'frost', fxN: 5, look: 'glass', lore: 'Cut from the windows of the vigil, where the wolf king kept watch.' },
-  stormspear: { name: 'Stormcaller Spear', cls: 'spear', r: 4, sc: { dex: 'C', fai: 'C' }, req: { dex: 16, fai: 18 }, fx: 'bolt', look: 'gold', lore: 'Thunder nests in its tip and hatches on every thrust.' },
+  stormspear: { name: 'Stormcaller Spear', cls: 'spear', r: 4, sc: { dex: 'C', int: 'C' }, req: { dex: 16, int: 18 }, fx: 'bolt', look: 'gold', lore: 'Thunder nests in its tip and hatches on every thrust.' },
   crimson: { name: 'Crimson Reaver', cls: 'curved', r: 4, sc: { dex: 'A' }, req: { dex: 24 }, fx: 'bleed', fxN: 4, look: 'blood', lore: 'It is never clean, no matter how often it is wiped.' },
   greataxe: { name: 'Drowned King\'s Greataxe', cls: 'axe', r: 4, sc: { str: 'A' }, req: { str: 26 }, look: 'dark', lore: 'Pulled from the reef below the beacon. Barnacles still cling to it.' },
   lanternscythe: { name: 'Lantern Reaper', cls: 'curved', r: 4, sc: { dex: 'C', int: 'C' }, req: { dex: 15, int: 18 }, fx: 'fire', look: 'ember', lore: 'A gatekeeper\'s blade with a lamp burning inside the steel.' },
   // legendary
-  oathsworn: { name: 'Oathsworn Greatsword', cls: 'great', r: 5, sc: { str: 'A', fai: 'D' }, req: { str: 30, fai: 16 }, fx: 'holy', look: 'gold', lore: 'The shepherd king\'s blade, from before he broke his first oath.' },
+  oathsworn: { name: 'Oathsworn Greatsword', cls: 'great', r: 5, sc: { str: 'A', int: 'D' }, req: { str: 30, int: 16 }, fx: 'holy', look: 'gold', lore: 'The shepherd king\'s blade, from before he broke his first oath.' },
   duskwater: { name: 'Duskwater Katana', cls: 'katana', r: 5, sc: { dex: 'A', int: 'C' }, req: { dex: 28, int: 18 }, fx: 'bleed', fxN: 4, look: 'dark', lore: 'Tempered in soured water. The blade weeps a little when drawn.' },
   starfall: { name: 'Starfall Estoc', cls: 'thrust', r: 5, sc: { dex: 'S' }, req: { str: 12, dex: 34 }, fx: 'bolt', look: 'frost', lore: 'The watcher king counted every star. One of them he kept.' },
   hollowhammer: { name: 'Hollow King\'s Hammer', cls: 'ghammer', r: 5, sc: { str: 'S' }, req: { str: 38 }, fx: 'frost', fxN: 4, look: 'dark', lore: 'It cracked a throne in two. The king was still sitting on it.' },
@@ -114,11 +112,11 @@ const WEAPONS = {
   kw3: { name: 'Last Orbit Estoc', cls: 'thrust', r: 5, a: 2, sc: { dex: 'A' }, req: { str: 10, dex: 20 }, ab: 'echo', look: 'frost', boss: true, lore: 'It strikes once in this minute and once in the borrowed one.' },
   kw4: { name: 'Wick Queen\'s Reaper', cls: 'curved', r: 5, a: 3, sc: { dex: 'B', int: 'C' }, req: { dex: 15, int: 15 }, fx: 'fire', ab: 'kindle', look: 'ember', boss: true, lore: 'The queen behind the wick trimmed lives with it.' },
   kw5: { name: 'Paid-in-Full Greataxe', cls: 'axe', r: 5, a: 4, sc: { str: 'A' }, req: { str: 24 }, ab: 'sunder', look: 'gold', boss: true, lore: 'It collects what is owed, and a little more from the weak.' },
-  kw6: { name: 'Wreckcaller Spear', cls: 'spear', r: 5, a: 5, sc: { dex: 'C', fai: 'B' }, req: { dex: 14, fai: 18 }, fx: 'bolt', ab: 'storm', look: 'glass', boss: true, lore: 'The king who called the wrecks called the storm with it first.' },
-  kw7: { name: 'Noon-Eater Greatsword', cls: 'great', r: 5, a: 6, sc: { str: 'B', fai: 'C' }, req: { str: 24, fai: 14 }, ab: 'tide', look: 'ember', boss: true, lore: 'It swallowed the noon. It grows hungrier with every blow.' },
+  kw6: { name: 'Wreckcaller Spear', cls: 'spear', r: 5, a: 5, sc: { dex: 'C', int: 'B' }, req: { dex: 14, int: 18 }, fx: 'bolt', ab: 'storm', look: 'glass', boss: true, lore: 'The king who called the wrecks called the storm with it first.' },
+  kw7: { name: 'Noon-Eater Greatsword', cls: 'great', r: 5, a: 6, sc: { str: 'B', int: 'C' }, req: { str: 24, int: 14 }, ab: 'tide', look: 'ember', boss: true, lore: 'It swallowed the noon. It grows hungrier with every blow.' },
   kw8: { name: 'Applause Katana', cls: 'katana', r: 5, a: 7, sc: { dex: 'A' }, req: { dex: 24 }, fx: 'bleed', fxN: 4, ab: 'grief', look: 'blood', boss: true, lore: 'The crowd is silent now. The blade still waits for its cue.' },
   kw9: { name: 'Arrears Hammer', cls: 'ghammer', r: 5, a: 8, sc: { str: 'S' }, req: { str: 32 }, ab: 'drink', look: 'dark', boss: true, lore: 'Every debt of the Tithe was struck off with it, and the debtor too.' },
-  kw10: { name: 'Errata Greatblade', cls: 'great', r: 5, a: 9, sc: { int: 'B', fai: 'B' }, req: { int: 20, fai: 20 }, fx: 'dark', ab: 'mirror', look: 'glass', boss: true, lore: 'What the abbey wrote out, it cuts out.' },
+  kw10: { name: 'Errata Greatblade', cls: 'great', r: 5, a: 9, sc: { int: 'A' }, req: { int: 25 }, fx: 'dark', ab: 'mirror', look: 'glass', boss: true, lore: 'What the abbey wrote out, it cuts out.' },
 };
 // what each boss weapon does on a hit (see game.js landHit)
 const WAB = {
@@ -148,7 +146,7 @@ function weaponAR(id, s, lv = 0) {
   const W = WEAPONS[id] || WEAPONS[START_WEAPON];
   let k = 1;
   for (const st in W.sc) k += LETTER[W.sc[st]] * scaleF(s[st]);
-  if (W.fx === 'dark') k += .5 * scaleF((s.int + s.fai) / 2);
+  if (W.fx === 'dark') k += .5 * scaleF(s.int);
   const lacking = Object.keys(W.req || {}).filter((st) => s[st] < W.req[st]);
   let ar = W.base * k * (W.fx === 'bolt' ? 1.2 : 1);
   if (lacking.length) ar *= .55;
@@ -161,29 +159,29 @@ const reqTxt = (req, s) => Object.keys(req || {}).map((k) => `<span class="${s &
 // They appear in the arena as a sigil when ready; touch it to cast. FP is full at the start of every fight.
 const SCHOOL = {
   sorc: { name: 'Sorcery', col: '#7fa8ff', stat: (s) => s.int },
-  mir: { name: 'Miracle', col: '#ffd98a', stat: (s) => s.fai },
-  pyro: { name: 'Pyromancy', col: '#ff7a2a', stat: (s) => (s.int + s.fai) / 2 },
-  hex: { name: 'Hex', col: '#c04a7a', stat: (s) => (s.int + s.fai) / 2 },
+  mir: { name: 'Miracle', col: '#ffd98a', stat: (s) => s.int },
+  pyro: { name: 'Pyromancy', col: '#ff7a2a', stat: (s) => s.int },
+  hex: { name: 'Hex', col: '#c04a7a', stat: (s) => s.int },
 };
 const SPELLS = {
-  smallfire: { name: 'Small Fireball', school: 'pyro', r: 1, fp: 80, cd: 10, req: { int: 12, fai: 12 }, kind: 'pct', pct: .35, burnPct: .1, burn: 5, desc: 'Hurls a ball of fire that takes 35% of the foe\'s health, then burns it for another 10% over 5 s.' },
+  smallfire: { name: 'Small Fireball', school: 'pyro', r: 1, fp: 80, cd: 10, req: { int: 15 }, kind: 'pct', pct: .35, burnPct: .1, burn: 5, desc: 'Hurls a ball of fire that takes 35% of the foe\'s health, then burns it for another 10% over 5 s.' },
   paleshard: { name: 'Pale Shard', school: 'sorc', r: 1, fp: 12, cd: 7, req: { int: 10 }, kind: 'dmg', pow: 60, desc: 'Hurls a shard of pale light at the foe.' },
-  embertoss: { name: 'Ember Toss', school: 'pyro', r: 1, fp: 12, cd: 8, req: { int: 9, fai: 9 }, kind: 'dmg', pow: 42, burn: 4, desc: 'Throws a handful of embers. The foe burns for 4 s after.' },
-  mending: { name: 'Mending Prayer', school: 'mir', r: 1, fp: 20, cd: 12, req: { fai: 10 }, kind: 'heal', pow: .3, desc: 'Restores 30% of your HP, more with Faith.' },
+  embertoss: { name: 'Ember Toss', school: 'pyro', r: 1, fp: 12, cd: 8, req: { int: 11 }, kind: 'dmg', pow: 42, burn: 4, desc: 'Throws a handful of embers. The foe burns for 4 s after.' },
+  mending: { name: 'Mending Prayer', school: 'mir', r: 1, fp: 20, cd: 12, req: { int: 10 }, kind: 'heal', pow: .3, desc: 'Restores 30% of your HP, more with Intelligence.' },
   heavyshard: { name: 'Heavy Pale Shard', school: 'sorc', r: 2, fp: 18, cd: 8, req: { int: 14 }, kind: 'dmg', pow: 95, desc: 'A thicker shard that hits much harder.' },
-  ward: { name: 'Warding Sigil', school: 'mir', r: 2, fp: 18, cd: 14, req: { fai: 12 }, kind: 'shield', pow: 1, desc: 'A sigil around your heart blocks the next hit.' },
-  wrathspear: { name: 'Wrath Spear', school: 'mir', r: 2, fp: 18, cd: 8, req: { fai: 14 }, kind: 'dmg', pow: 88, bolt: true, desc: 'A spear of lightning from above.' },
-  ashveil: { name: 'Ash Veil', school: 'pyro', r: 2, fp: 16, cd: 12, req: { int: 11, fai: 11 }, kind: 'clear', pow: 22, desc: 'A burst of ash around your heart burns away every nearby shot.' },
+  ward: { name: 'Warding Sigil', school: 'mir', r: 2, fp: 18, cd: 14, req: { int: 12 }, kind: 'shield', pow: 1, desc: 'A sigil around your heart blocks the next hit.' },
+  wrathspear: { name: 'Wrath Spear', school: 'mir', r: 2, fp: 18, cd: 8, req: { int: 14 }, kind: 'dmg', pow: 88, bolt: true, desc: 'A spear of lightning from above.' },
+  ashveil: { name: 'Ash Veil', school: 'pyro', r: 2, fp: 16, cd: 12, req: { int: 14 }, kind: 'clear', pow: 22, desc: 'A burst of ash around your heart burns away every nearby shot.' },
   crystallance: { name: 'Crystal Lance', school: 'sorc', r: 3, fp: 26, cd: 9, req: { int: 20 }, kind: 'dmg', pow: 150, desc: 'A long lance of crystal, slow to form and hard to stop.' },
-  stillness: { name: 'Stillness', school: 'mir', r: 3, fp: 25, cd: 16, req: { fai: 18 }, kind: 'slow', pow: 5, desc: 'Everything in the arena moves at half speed for 5 s.' },
-  cinderstorm: { name: 'Cinder Storm', school: 'pyro', r: 3, fp: 28, cd: 12, req: { int: 15, fai: 15 }, kind: 'dmg', pow: 70, burn: 10, desc: 'A storm of cinders. The foe burns hard for 10 s.' },
-  gravecall: { name: 'Gravecall', school: 'hex', r: 3, fp: 20, cd: 10, req: { int: 16, fai: 16 }, kind: 'dmg', pow: 220, cost: .1, desc: 'The dead answer, and they hit hard. Costs 10% of your HP.' },
+  stillness: { name: 'Stillness', school: 'mir', r: 3, fp: 25, cd: 16, req: { int: 18 }, kind: 'slow', pow: 5, desc: 'Everything in the arena moves at half speed for 5 s.' },
+  cinderstorm: { name: 'Cinder Storm', school: 'pyro', r: 3, fp: 28, cd: 12, req: { int: 19 }, kind: 'dmg', pow: 70, burn: 10, desc: 'A storm of cinders. The foe burns hard for 10 s.' },
+  gravecall: { name: 'Gravecall', school: 'hex', r: 3, fp: 20, cd: 10, req: { int: 20 }, kind: 'dmg', pow: 220, cost: .1, desc: 'The dead answer, and they hit hard. Costs 10% of your HP.' },
   starvolley: { name: 'Starfall Volley', school: 'sorc', r: 4, fp: 34, cd: 10, req: { int: 26 }, kind: 'dmg', pow: 48, n: 5, desc: 'Five falling stars, one after another.' },
-  purge: { name: 'Purging Light', school: 'mir', r: 4, fp: 35, cd: 18, req: { fai: 25 }, kind: 'purge', pow: 120, desc: 'Burns away every shot in the arena and scorches the foe.' },
-  pyrebloom: { name: 'Pyre Bloom', school: 'pyro', r: 4, fp: 30, cd: 16, req: { int: 20, fai: 20 }, kind: 'bloom', pow: 6, desc: 'A ring of fire circles your heart for 6 s, burning every shot that comes close.' },
+  purge: { name: 'Purging Light', school: 'mir', r: 4, fp: 35, cd: 18, req: { int: 25 }, kind: 'purge', pow: 120, desc: 'Burns away every shot in the arena and scorches the foe.' },
+  pyrebloom: { name: 'Pyre Bloom', school: 'pyro', r: 4, fp: 30, cd: 16, req: { int: 25 }, kind: 'bloom', pow: 6, desc: 'A ring of fire circles your heart for 6 s, burning every shot that comes close.' },
   comet: { name: 'Abyssal Comet', school: 'sorc', r: 5, fp: 45, cd: 12, req: { int: 34 }, kind: 'dmg', pow: 380, desc: 'Calls down a comet from the dark between the stars.' },
-  sunsplitter: { name: 'Sunsplitter', school: 'mir', r: 5, fp: 45, cd: 18, req: { fai: 32 }, kind: 'dmg', pow: 280, bolt: true, stun: 3, desc: 'A pillar of lightning. The foe is stunned and cannot attack for 3 s.' },
-  requiem: { name: 'Hollow Requiem', school: 'hex', r: 5, fp: 40, cd: 20, req: { int: 26, fai: 26 }, kind: 'empower', pow: 5, desc: 'Your next 5 weapon hits deal double damage.' },
+  sunsplitter: { name: 'Sunsplitter', school: 'mir', r: 5, fp: 45, cd: 18, req: { int: 32 }, kind: 'dmg', pow: 280, bolt: true, stun: 3, desc: 'A pillar of lightning. The foe is stunned and cannot attack for 3 s.' },
+  requiem: { name: 'Hollow Requiem', school: 'hex', r: 5, fp: 40, cd: 20, req: { int: 32 }, kind: 'empower', pow: 5, desc: 'Your next 5 weapon hits deal double damage.' },
 };
 for (const id in SPELLS) SPELLS[id].id = id;
 function spellPower(id, s) { const S = SPELLS[id]; return 1 + 1.4 * scaleF(SCHOOL[S.school].stat(s)); }
@@ -210,7 +208,7 @@ function makeStock(w, j = 1) {
   const pool = (L, k) => Object.values(L).filter((x) => !x.mythic && !x.start && !x.boss && rw(x.r) > 0 && !have(k, x.id));
   const take = (list, n, k) => { const out = []; let src = list.slice(); for (let i = 0; i < n && src.length; i++) { const it = weighted(src, (x) => rw(x.r)); out.push({ kind: k, id: it.id, price: itemPrice(k, it.id), sold: false }); src = src.filter((x) => x !== it); } return out; };
   const items = take(pool(WEAPONS, 'weapon'), 2 + (w >= 4), 'weapon').concat(take(pool(SHIELDS, 'shield'), 1, 'shield'), take(pool(SPELLS, 'spell'), 3, 'spell'));
-  items.push({ kind: 'mat', id: 'shard', price: Math.round((500 + 220 * w) * (1 + .5 * (j - 1)) / 10) * 10, left: 2 + Math.floor(w / 3), sold: false });
+  items.push({ kind: 'mat', id: 'shard', price: Math.round((500 + 220 * w) / 10) * 10, left: 2 + Math.floor(w / 3), sold: false });
   if (run.vialMax < VIAL_MAX) items.push({ kind: 'vial', id: 'vial', price: vialPrice(w), sold: false });
   return items;
 }
@@ -225,12 +223,12 @@ const expHP = (w) => hpFor(10 + 1.9 * (w - 1));
 function chapterBudget(w) { let s = 0; for (let L = Math.floor(expLevel(w)); L < Math.floor(expLevel(w + 1)); L++) s += levelCostRaw(L); return s * 1.45; }
 const K_SOULS = [1, 1.1, 1.25, 1.45, 2.3];
 function soulsFor(w, k, j = 1, secret = false) {
-  const b = chapterBudget(Math.min(w, 14)) / 7.1 * (1 + .6 * (j - 1));
+  const b = chapterBudget(Math.min(ngW(w, j), 14)) / 7.1 * (ngC(j) ? 1.2 + .1 * (ngC(j) - 1) : 1);
   return Math.round(b * (secret ? 3 : K_SOULS[Math.min(k, 5) - 1]) / 10) * 10;
 }
 function bossDamage(w, k, j = 1, secret = false) {
   const f = secret ? .42 : k >= 5 ? .37 : k === 4 ? .32 : .29; // three to four hits kill you, kings in three
-  return Math.round(expHP(Math.min(w, 14)) * f * (1 + .25 * (j - 1)));
+  return Math.round(expHP(Math.min(ngW(w, j), 14)) * f * ngK(j, .05));
 }
 
 // ---------------------------------------------------------------- the character's derived numbers
@@ -238,15 +236,15 @@ function charStats(c) {
   const s = c.stats, W = WEAPONS[c.eq.weapon] || WEAPONS[START_WEAPON], A = weaponAR(W.id, s, upLv(c, W.id));
   const sh = c.eq.shield && SHIELDS[c.eq.shield];
   return { level: charLevel(s), maxHP: hpFor(s.vig), maxFP: fpFor(s.mnd), slots: slotsFor(s.mnd), ar: A.ar, lacking: A.lacking,
-    wInt: WCLASS[W.cls].speed * endInterval(s.end) * (sh && sh.slow ? 1 + sh.slow : 1), iframes: endIframes(s.end), weapon: W, shield: sh || null, blocks: sh ? sh.blocks : 0 };
+    wInt: WCLASS[W.cls].speed * W_INTERVAL * (sh && sh.slow ? 1 + sh.slow : 1), iframes: IFRAMES, weapon: W, shield: sh || null, blocks: sh ? sh.blocks : 0 };
 }
 // the three classes a new character can begin as
 const CLASSES = {
-  knight: { name: 'Knight', stats: { vig: 15, end: 12, str: 13, dex: 12 }, weapon: 'knightsword', shield: 'knightshield', spells: [],
+  knight: { name: 'Knight', stats: { vig: 16, str: 14, dex: 12 }, weapon: 'knightsword', shield: 'knightshield', spells: [],
     desc: 'Sturdy and steady. Starts with a sword and a shield that blocks one hit in every fight.' },
-  thief: { name: 'Thief', stats: { dex: 16, end: 13, str: 12, fai: 13 }, weapon: 'banditknife', shield: null, spells: [],
+  thief: { name: 'Thief', stats: { vig: 11, dex: 17, str: 12, int: 12 }, weapon: 'banditknife', shield: null, spells: [],
     desc: 'Quick hands, cruel blade. The knife is weak, but every sixth hit makes the foe bleed for 15% of its health.' },
-  sorcerer: { name: 'Sorcerer', stats: { fai: 15, int: 15, mnd: 13 }, weapon: 'gravedagger', shield: null, spells: ['smallfire'],
+  sorcerer: { name: 'Sorcerer', stats: { int: 18, mnd: 14 }, weapon: 'gravedagger', shield: null, spells: ['smallfire'],
     desc: 'Frail, but carries fire. Small Fireball takes 35% of a foe\'s health and burns it for 10% more.' },
 };
 function newCharacter(cls = 'knight') {

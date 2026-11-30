@@ -87,7 +87,9 @@ Object.assign(DE, {
   "Old Mother": "Alte Mutter",
   "PATH OF THE MIGHTY": "PFAD DER MÄCHTIGEN",
   "Path of the Mighty": "Pfad der Mächtigen",
-  "Welcome home, Unkindled. Rest, and let me make thee stronger.": "Willkommen daheim, Unentfachter. Raste, und lass mich dich stärken.",
+  "Welcome back to the fire, Soul. Rest, and I shall make thee stronger.": "Willkommen zurück am Feuer, Seele. Raste, und ich mache dich stärker.",
+  "The fire is quiet tonight. Thy souls will not be wasted here.": "Das Feuer ist ruhig heute Nacht. Deine Seelen werden hier nicht verschwendet.",
+  "Sit a while. Let the fire mend what the road has broken.": "Setz dich eine Weile. Lass das Feuer heilen, was der Weg zerbrochen hat.",
   "The fire is quiet tonight. Thy souls will not go to waste with me.": "Das Feuer ist still heute Nacht. Bei mir gehen deine Seelen nicht verloren.",
   "Bring me souls, and I shall turn them into strength.": "Bring mir Seelen, und ich mache Stärke daraus.",
   "Steel remembers the hand that tempers it. Show me what you carry.": "Stahl erinnert sich an die Hand, die ihn härtet. Zeig mir, was du trägst.",
@@ -317,8 +319,8 @@ Object.assign(DE, {
   'Burns the foe': 'Verbrennt den Feind',
   'Lightning +20%': 'Blitz +20%',
   'Heals you 2% per hit': 'Heilt dich um 2% pro Treffer',
-  'Rot every {0} hits': 'Fäulnis alle {0} Treffer',
-  'Scales with INT and FAI': 'Skaliert mit INT und GLA',
+  'Rot every {0} hits': 'Fäulnis alle {0} Treffer', 'Poison every {0} hits': 'Gift alle {0} Treffer',
+  'Scales with INT and FAI': 'Skaliert mit INT und GLA', 'Scales with INT': 'Skaliert mit INT',
   'WEAPON': 'WAFFE',
   'Damage': 'Schaden',
   'Speed': 'Tempo',
@@ -523,13 +525,12 @@ function applyLangData() {
   const set = (obj, map, field = 'name') => { for (const k in map) if (obj[k]) { if (Array.isArray(map[k])) { obj[k][field] = map[k][0]; if (map[k][1] != null) obj[k][map[k][2] || 'lore'] = map[k][1]; } else obj[k][field] = map[k]; } };
   // attributes
   const ST = { vig: ['Vitalität', 'VIT', 'Erhöht deine maximalen HP.'], mnd: ['Konzentration', 'KON', 'Erhöht die FP für Zauber und öffnet bei 14, 22 und 32 weitere Zauberplätze.'],
-    end: ['Ausdauer', 'AUS', 'Deine Waffe kehrt schneller in die Arena zurück, und nach einem Treffer bist du länger geschützt.'], str: ['Stärke', 'STÄ', 'Schaden schwerer Waffen. Äxte, Hämmer und Großschwerter brauchen sie.'],
-    dex: ['Geschicklichkeit', 'GES', 'Schaden flinker Waffen. Dolche, Katanas und Estocs brauchen sie.'], int: ['Intelligenz', 'INT', 'Macht der Zauberei und die halbe Macht von Pyromantie und Flüchen.'],
-    fai: ['Glaube', 'GLA', 'Macht der Wunder und die halbe Macht von Pyromantie und Flüchen.'] };
-  for (const k in ST) Object.assign(STAT_INFO[k], { name: ST[k][0], short: ST[k][1], desc: ST[k][2] });
+    str: ['Stärke', 'STÄ', 'Schaden schwerer Waffen. Äxte, Hämmer und Großschwerter brauchen sie.'],
+    dex: ['Geschicklichkeit', 'GES', 'Schaden flinker Waffen. Dolche, Katanas und Estocs brauchen sie.'], int: ['Intelligenz', 'INT', 'Macht jedes Zaubers: Zauberei, Wunder, Pyromantie und Flüche. Manche Waffen skalieren damit.'] };
+  for (const k in ST) if (STAT_INFO[k]) Object.assign(STAT_INFO[k], { name: ST[k][0], short: ST[k][1], desc: ST[k][2] });
   set(WCLASS, { dagger: 'Dolch', straight: 'Gerades Schwert', curved: 'Krummschwert', katana: 'Katana', thrust: 'Stichschwert', spear: 'Speer', axe: 'Axt', hammer: 'Hammer', great: 'Großschwert', ghammer: 'Großhammer' });
   set(SCHOOL, { sorc: 'Zauberei', mir: 'Wunder', pyro: 'Pyromantie', hex: 'Fluch' });
-  set(WFX, { bleed: 'Blutung', frost: 'Frost', fire: 'Feuer', bolt: 'Blitz', holy: 'Strahlen', poison: 'Fäulnis', dark: 'Abgrund' });
+  set(WFX, { bleed: 'Blutung', frost: 'Frost', fire: 'Feuer', bolt: 'Blitz', holy: 'Heilig', poison: 'Gift', dark: 'Abgrund' });
   RAR.splice(0, RAR.length, '', 'Gewöhnlich', 'Ungewöhnlich', 'Selten', 'Episch', 'Legendär', 'Mythisch');
   set(WEAPONS, {
     knightsword: ['Ritterschwert', 'Ein schlichtes Schwert der alten Königsgarde. Ehrlicher Stahl, nicht mehr.'],
@@ -566,7 +567,7 @@ function applyLangData() {
     smallfire: ['Kleiner Feuerball', 'Schleudert einen Feuerball, der 35% der Lebenskraft des Feindes nimmt und ihn dann 5 s lang um weitere 10% verbrennt.', 'desc'],
     paleshard: ['Bleicher Splitter', 'Schleudert einen Splitter bleichen Lichts auf den Feind.', 'desc'],
     embertoss: ['Glutwurf', 'Wirft eine Handvoll Glut. Der Feind brennt danach 4 s lang.', 'desc'],
-    mending: ['Heilgebet', 'Stellt 30% deiner HP wieder her, mehr mit Glaube.', 'desc'],
+    mending: ['Heilgebet', 'Stellt 30% deiner HP wieder her, mehr mit Intelligenz.', 'desc'],
     heavyshard: ['Schwerer Bleicher Splitter', 'Ein dickerer Splitter, der viel härter trifft.', 'desc'],
     ward: ['Schutzsiegel', 'Ein Siegel um dein Herz blockt den nächsten Treffer.', 'desc'],
     wrathspear: ['Zornspeer', 'Ein Blitzspeer von oben.', 'desc'],
@@ -594,7 +595,7 @@ function applyLangData() {
     arrow: ['Flammenpfeil', 'Jeder Treffer gegen einen Feind schürt den Pfeil neben deinem Daumen. Nach <b>10 Treffern</b> erscheint ein flammender Pfeil in der Arena. Schnapp ihn, und er trifft für <b class="r">die Hälfte der verbleibenden Lebenskraft</b> des Feindes. Die Ladung bleibt zwischen Kämpfen erhalten.', 'desc'],
     jackpot: ['Jackpot!', 'Ein Spielautomat neben deinem Daumen dreht sich alle <b>5 Treffer</b>. <b>Jede vierte</b> Drehung ist ein Jackpot: <b>30 s</b> lang wird jedes Geschoss zu Gold, nichts kann dir schaden, und Gold berühren bringt <b class="g">Seelen</b>.', 'desc'],
   });
-  set(SKINS, { classic: 'Klassisch', gold: 'Gold', ghost: 'Geist', frost: 'Frost', ember: 'Glut', mint: 'Minze', prism: 'Prisma', void: 'Leere' });
+  set(SKINS, { classic: 'Glutseele', gold: 'Vergoldete Seele', ghost: 'Bleiche Seele', frost: 'Raureifseele', ember: 'Zunderseele', mint: 'Gezeitenseele', prism: 'Dämmerseele', void: 'Leere Seele', thorn: 'Dornenseele', mighty: 'Seele der Mächtigen' });
   set(TRAILS, { none: 'Klassisch', sparkle: 'Funken', confetti: 'Konfetti', bubbles: 'Blasen', petals: 'Blütenblätter', flame: 'Feuerstoß', ink: 'Tintenspritzer', stardust: 'Sternenstaub', shards: 'Glassplitter', thunder: 'Donnerschlag', nova: 'Prismanova' });
   Object.assign(CASINO_GAMES, { slots: 'Spielautomat', roulette: 'Roulette', blackjack: 'Blackjack' });
   TIER_NAME.splice(0, TIER_NAME.length, 'Kein Glück', 'Kleiner Preis', 'Guter Preis', 'Großer Preis', 'JACKPOT');
@@ -625,79 +626,79 @@ function applyLangData() {
     stitch: 'Stichschnabel', cushion: 'Herr Kissen', gecko: 'Die Häutung', bishop: 'Der Klappbischof', curtain: 'Der Letzte Vorhang', matron: 'Die Matrone der Masken', noodle: 'Die Grinsende Null' });
   // the story
   LORE_INTRO.splice(0, LORE_INTRO.length,
-    { h: 'Kenem', p: 'Vor langer Zeit wuchs das Königreich <b>Kenem</b> um eine Quelle, die man das <b class="t">Heilige Wasser</b> nannte. Seine Straßen folgten den alten Werken, die dieses Wasser in jede Stadt trugen.' },
-    { h: 'Die Könige', p: 'Zehn Könige und Königinnen tranken davon und wollten nicht mehr loslassen. Sie verschlossen die Werke und behielten das Wasser für sich, bis es <b class="r">verdarb</b>. Was jetzt auf den Thronen sitzt, ist nur noch eine <b>hohle Kopie</b> dessen, was sie einst waren.' },
-    { h: 'Die Seele', p: 'Du bist bei der Verteidigung Kenems gestorben. Der letzte reine Tropfen des Heiligen Wassers fand dein Grab und weckte dich. Im Kampf verlässt deine Seele den Körper als <b class="r">Herz</b>. Schütze es.' },
-    { h: 'Deine Aufgabe', p: 'Geh die alten Wege. Stürze jeden gefallenen König. Dann trink vom Heiligen Wasser und lass eine <b class="g">neue, friedlichere Welt</b> entstehen.' });
+    { h: 'Kenem', p: 'Vor langer Zeit wuchs das Königreich <b>Kenem</b> um eine Quelle, die man das <b class="t">Heilige Wasser</b> nannte. Seine Straßen folgten den alten Werken, die dieses Wasser in jede Stadt trugen: Wehre und Brunnen, Tore und Rinnen aus behauenem Stein.' },
+    { h: 'Die Könige', p: 'Zehn Könige und Königinnen tranken von der Quelle und wollten nicht mehr loslassen. Sie verschlossen die Werke und behielten das Wasser für sich, bis es <b class="r">verdarb</b>. Was jetzt auf den Thronen sitzt, ist nur noch ein <b>hohles Echo</b> dessen, was sie einst waren.' },
+    { h: 'Die Seele', p: 'Du bist bei der Verteidigung Kenems gefallen. Der letzte reine Tropfen des Heiligen Wassers fand dein Grab und weckte dich, hohl bis auf eines: das <b class="r">Herz</b>, das noch in deiner Brust brennt. Schütze es. Solange es brennt, erhebst du dich wieder.' },
+    { h: 'Deine Aufgabe', p: 'Geh die alten Wege. Stürze jeden gefallenen Herrscher. Dann trink vom Heiligen Wasser und lass eine <b class="g">gütigere Welt</b> beginnen.' });
   LORE_ENDING.splice(0, LORE_ENDING.length,
     { h: 'Der letzte König fällt', p: 'Der ausgestrichene König zerfällt wie nasses Papier. Unter der Abtei, unter dem Geschlossenen Buch, leuchtet noch immer das <b class="t">Heilige Wasser</b>.' },
-    { h: 'Du trinkst', p: 'Es schmeckt nach Regen und Eisen. Einen Augenblick lang siehst du Kenem, wie es sein sollte: offene Tore, volle Brunnen, überhaupt keine Throne.' },
+    { h: 'Du trinkst', p: 'Es schmeckt nach Regen und Eisen. Einen Augenblick lang siehst du Kenem, wie es sein sollte: offene Tore, volle Brunnen und überhaupt keine Throne.' },
     { h: 'Eine neue Welt', p: 'Das Wasser fließt wieder durch die alten Werke, durch jedes Wehr und jedes Tor. Irgendwo läutet eine Glocke, die seit vierhundert Jahren geschwiegen hat. Die Welt beginnt von Neuem, <b class="g">diesmal gütiger</b>.' },
-    { h: 'Doch ...', p: 'Das Wasser erinnert sich an jeden König, der davon trank. Ihre Echos erheben sich erneut, stärker und zorniger. Die Seele zieht wieder los: <b class="r">eine neue Reise beginnt</b>.' });
+    { h: 'Doch ...', p: 'Das Wasser erinnert sich an jeden Herrscher, der je davon trank. Ihre Echos erheben sich erneut, stärker und hungriger als zuvor. Die Seele zieht weiter: <b class="r">eine neue Reise beginnt</b>.' });
   const KG = [
-    ['König Oswin der Knoten', 'Oswin knüpfte für jedes Versprechen, das Schmelzwasser durch den Eidstein fließen zu lassen, einen roten Knoten. Als das Wasser verdarb, knotete er den Pass zu und band sich selbst an den Stein, damit er niemals fallen könne.',
-      { start: ['Jeder Knoten hier ist ein Versprechen. Ich hielt keines.', 'Kehr um, Seele. Der Pass ist verknotet.'], idle: ['Ich falle nicht. Ich falle nie.', 'Das Tiefland bettelte. Die Knoten hielten.'], hurt: ['Ein Faden reißt. Es gibt Tausende mehr.', 'Du ziehst, ich halte.'], half: ['Dann knüpfe ich dich in die Brücke!'], low: ['Die Knoten ... lösen sich ...'], death: 'Endlich ... darf ich loslassen ...' }],
-    ['Königin Ysolde vom Wehr', 'Ysolde sollte das Bergwasser zwischen den unteren Städten teilen. Eines nach dem anderen schloss sie die Tore, und das Kupfer verzeichnet noch, wie hoch das Wasser dahinter stieg.',
-      { start: ['Jedes Tor ist geschlossen, Kleines. Jedes einzelne.', 'Still jetzt. Mutter hütet das Wasser.'], idle: ['Die Städte waren gierig. Ich nicht.', 'Hör, wie das Wasser steigt.'], hurt: ['Du zerkratzt mein Glas!', 'Ungezogenes Kind.'], half: ['Dann ertrink in dem, was ich behielt!'], low: ['Öffnet ... die Tore ...'], death: 'Lass es fließen ... lass alles fließen ...' }],
-    ['Regent Calder vom Planetarium', 'Kenem stellte seine Schleusen und Gezeiten nach Calders großem Planetarium. Als das Wasser verdarb, blieben die Zifferblätter stehen, doch der Regent dreht noch immer die Blende und wartet auf einen Stern, der nie kommt.',
-      { start: ['Du kommst spät, Seele. Alles kommt spät.', 'Die Bahn schließt sich. Tritt ein.'], idle: ['Tick. Tick. Nichts bewegt sich.', 'Ich zählte jede Flut. Keine kam.'], hurt: ['Du hast einen Planeten gelöst!', 'Ein Zahnrad außer Takt.'], half: ['WEITER! Die Iris öffnet sich!'], low: ['Die Sterne ... sind erloschen ...'], death: 'Die letzte Bahn ... endet ...' }],
-    ['Königin Ilse die Lampenanzünderin', 'Ilse goss das Wasser des Pilgerbrunnens in Schalen unter den Kapellenlampen. Später verlangte sie Geld für das Wasser, dann für das Licht. Die Motten halten ihre Wache bis heute, lange nachdem der letzte Docht erlosch.',
-      { start: ['Eine Kerze für deine Seele? Kostet extra.', 'Knie nieder, Seele. Die Motten sehen zu.'], idle: ['Das Licht war einst umsonst. Ein Fehler.', 'Bete lauter. Ich höre dich nicht.'], hurt: ['Du hast eine Kerze gelöscht!', 'Die Motten werden das nicht vergessen.'], half: ['Dann brenn! Brenn hell!'], low: ['Wer zündet die Lampen an ... wenn ich fort bin ...'], death: 'Lasst den Motten ... das Licht ...' }],
-    ['König Doran der Münzzähler', 'Dorans Steinbruch schnitt die Bleisiegel, mit denen das Wasser in ganz Kenem zugeteilt wurde. Er zählte weiter, was jede Stadt schuldete, bis nichts mehr zum Bezahlen übrig war, und dann versiegelte er den Berg selbst.',
-      { start: ['Alles hat seinen Preis. Auch du.', 'Deine Seele ist wert, oh ... drei Siegel.'], idle: ['Voll bezahlt, Seele. Immer voll bezahlt.', 'Ich habe diesen Berg zweimal versiegelt.'], hurt: ['Das wird dich etwas kosten!', 'Weißt du, was diese Krone gekostet hat?'], half: ['Ich gebe ALLES aus, um dich aufzuhalten!'], low: ['Nimm die Siegel! Nimm sie alle!'], death: 'Weniger ... wert ... als gedacht ...' }],
-    ['König Maelis der Gezeiten', 'Maelis entzündete das Leuchtfeuer, um die Wasserkähne heimzuführen. Als das Wasser verdarb, richtete er das grüne Licht auf die Felsen und behielt, was an Land gespült wurde.',
-      { start: ['Folge meinem Licht, kleines Schiff.', 'Am Ende holt das Meer jeden.'], idle: ['Hörst du die Glocken unter den Wellen?', 'Die Flut kehrt immer zurück. Ich auch.'], hurt: ['Salz in meinen Wunden!', 'Du ruderst gut für einen Toten.'], half: ['Dann ERTRINK mit den anderen!'], low: ['Das Licht ... erlischt ...'], death: 'Führt sie heim ... irgendwer ... führt sie heim ...' }],
-    ['König Ashur der Sonnengekrönte', 'Kenem las den Sonnenbrunnen, um das Wasser unter den Dünen zu finden. Ashur hasste die Nacht und verschlang den Mittag selbst. Seitdem wirft der Zeiger keinen Schatten mehr.',
-      { start: ['Knie in meinem Schatten, Seele.', 'Ich aß den Mittag. Dir bleibt das Dunkel.'], idle: ['Kein Mittag wird je wiederkehren.', 'Der Tag gehört mir. Ganz.'], hurt: ['Du wagst es, MIR einen Schatten zu werfen?', 'Ein Kratzer an einem Gott!'], half: ['Dann sei es ewige NACHT!'], low: ['Gib mir das Licht zurück ... bitte ...'], death: 'Die Sonne ... geht auf ... ohne mich ...' }],
-    ['König Teodor der Spieler', 'Jeden Frühling wurde das erste Wasser in einer lackierten Schale Teodors Treppen hinaufgetragen, und die Stadt applaudierte. Er liebte den Beifall bald mehr als das Wasser und trug am Ende für jedes Gesicht in der Menge eine Maske.',
-      { start: ['Ah, ein Publikum!', 'Applaudiere, Seele. Alle applaudieren.'], idle: ['Lauter! Ich höre dich nicht klatschen.', 'Jede Maske bin ich. Jedes Gesicht gehört mir.'], hurt: ['Du hast dein Stichwort verpasst!', 'Buhrufe? Für MICH?'], half: ['Zugabe! ZUGABE!'], low: ['Die Laternen ... werden dunkel ...'], death: 'Verbeug dich ... für mich ...' }],
-    ['König Hollis vom Zehnt', 'An der Flussmündung trieb Hollis den Wasserzehnt in Weidenkörben voller Silbersenker ein. Er gab ihn aus, bevor er bezahlt war, und nun ist er für immer im Rückstand und wiegt noch immer, was man ihm schuldet.',
-      { start: ['Du schuldest mir etwas, Seele. Jeder schuldet mir.', 'Zahl den Zehnt.'], idle: ['Der Fluss vergisst keine Schuld.', 'Silber sinkt. Du auch.'], hurt: ['Das ist keine Bezahlung!', 'Zinsen, Seele. Zinsen!'], half: ['Ich treibe ALLES ein!'], low: ['Die Körbe ... sind leer ...'], death: 'Alle Schulden ... erlassen ...' }],
-    ['König Aldus der Erste', 'Die Abtei verwahrte die Namen aller, die aus dem Heiligen Wasser schöpfen durften. Aldus wollte jeden Namen außer seinem eigenen streichen, bis die Mönche stattdessen ihn ausstrichen. Noch immer sickert Tinte aus den Klippen.',
-      { start: ['So. Die letzte Seite ist da.', 'Dein Name steht nicht in meinem Buch.'], idle: ['Das Wasser gehört der Krone. So steht es geschrieben.', 'Ich strich tausend Namen. Deiner ist der nächste.'], hurt: ['Du zerreißt meine Seiten!', 'Eine ungeschriebene Wunde!'], half: ['Dann STREICHE ich dich aus!'], low: ['Die Tinte ... verblasst ...'], death: 'Dann trink ... und schreib es besser ...' }],
+    ['König Oswin der Knoten', 'Oswin schwor, das Schmelzwasser hinab ins Tiefland fließen zu lassen, und knüpfte für jeden Eid einen roten Knoten auf den Pass. Als das Wasser verdarb, brach er sie einen nach dem anderen, knotete den Pass hinter ihnen zu und band sich selbst an den Eidstein, damit er niemals fallen könne.',
+      { start: ['Jeder Knoten auf diesem Pass ist ein Eid. Ich hielt keinen davon.', 'Kehr um, Seele. Dieser Weg ist verknotet.'], idle: ['Ich falle nicht. Ich bin nie gefallen.', 'Das Tiefland bettelte um Wasser. Die Knoten hielten.'], hurt: ['Ein Faden reißt. Tausend halten.', 'Zieh, so viel du willst. Ich halte.'], half: ['Dann binde ich dich mit den anderen in die Brücke!'], low: ['Die Knoten ... lösen sich ...'], death: 'Endlich ... darf ich loslassen ...' }],
+    ['Königin Ysolde vom Wehr', 'Ysolde sollte das Bergwasser gerecht unter den unteren Städten teilen. Eines nach dem anderen schloss sie die Tore und nannte es Bewahren, während die Städte unten zu Staub vertrockneten. Die Kupferwände des Wehrs zeigen noch, wie hoch das Wasser hinter ihr stieg.',
+      { start: ['Jedes Tor ist geschlossen, Kleines. Jedes einzelne.', 'Still jetzt. Mutter hütet das Wasser.'], idle: ['Sie hätten es verschwendet. Ich habe es bewahrt.', 'Hör nur. Das Wasser steigt.'], hurt: ['Du hast mein Glas zersprungen!', 'Böses, böses Kind.'], half: ['Dann ertrink in allem, was ich bewahrte!'], low: ['Öffnet ... die Tore ...'], death: 'Lass es fließen ... lass alles fließen ...' }],
+    ['Regent Calder vom Planetarium', 'Ganz Kenem stellte seine Schleusen und Gezeiten nach Calders großem Planetarium. Als das Wasser verdarb, blieben die Pegel unten stehen, doch der Regent dreht seine Messingringe bis heute und wartet auf einen Stern, der nicht aufgehen will.',
+      { start: ['Du kommst spät, Seele. Alles kommt spät.', 'Die Bahn schließt sich. Tritt ein.'], idle: ['Tick. Tick. Nichts bewegt sich.', 'Ich zählte jede Flut. Keine einzige kam.'], hurt: ['Du hast einen Planeten gelöst!', 'Ein Zahnrad nicht an seinem Platz!'], half: ['WEITER! Öffnet die Iris!'], low: ['Die Sterne ... sind alle erloschen ...'], death: 'Die letzte Bahn ... schließt sich ...' }],
+    ['Königin Ilse die Lampenanzünderin', 'Ilse goss das Wasser des Pilgerbrunnens in Schalen unter den Kapellenlampen, einen Becher für jede Seele, die kam. Dann verlangte sie Geld für das Wasser und danach für das Licht. Ihre Motten halten die Wache bis heute, lange nachdem der letzte Docht erlosch.',
+      { start: ['Eine Kerze für deine Seele? Die kostet extra.', 'Knie nieder, Seele. Die Motten sehen zu.'], idle: ['Das Licht war einst umsonst. Das war ein Fehler.', 'Bete lauter. Ich höre dich nicht.'], hurt: ['Du hast eine Kerze gelöscht!', 'Die Motten werden das nicht vergessen.'], half: ['Dann brenn! Brenn hell!'], low: ['Wer zündet die Lampen an ... wenn ich fort bin ...'], death: 'Lasst den Motten ... das Licht ...' }],
+    ['König Doran der Münzzähler', 'Dorans Steinbruch schnitt die Bleisiegel, mit denen jeder Tropfen in Kenem zugeteilt wurde. Er zählte weiter, was jede Stadt schuldete, bis nichts mehr zum Bezahlen übrig war, und dann versiegelte er den Berg selbst, mit sich darin.',
+      { start: ['Alles hat seinen Preis. Auch du.', 'Deine Seele ist wert ... oh, drei Siegel. Vielleicht zwei.'], idle: ['Voll bezahlt, Seele. Immer voll bezahlt.', 'Ich habe diesen Berg versiegelt. Zweimal.'], hurt: ['Das wird dich etwas kosten!', 'Weißt du, was mich diese Krone gekostet hat?'], half: ['Ich gebe ALLES aus, um dich aufzuhalten!'], low: ['Nimm die Siegel! Nimm sie alle!'], death: 'Weniger ... wert ... als gedacht ...' }],
+    ['König Maelis der Gezeiten', 'Hundert Jahre lang entzündete Maelis das Leuchtfeuer, das die Wasserkähne heimführte. Als das Wasser verdarb, richtete er sein grünes Licht auf die Felsen und behielt, was das Meer an Land spülte.',
+      { start: ['Folge meinem Licht, kleines Schiff.', 'Am Ende holt das Meer jeden.'], idle: ['Hörst du die Glocken unter den Wellen?', 'Die Flut kehrt immer zurück. Ich auch.'], hurt: ['Salz in meinen Wunden!', 'Du ruderst gut, für einen Toten.'], half: ['Dann ERTRINK mit all den anderen!'], low: ['Das Licht ... erlischt ...'], death: 'Führt sie heim ... irgendwer ... führt sie heim ...' }],
+    ['König Ashur der Sonnengekrönte', 'Kenem las den Schatten im Sonnenbrunnen, um das Wasser unter den Dünen zu finden. Ashur hasste die Nacht und verschlang den Mittag selbst. Seitdem wirft der Brunnen keinen Schatten mehr, und eine schwarze Sonne hängt, wo der Tag sein sollte.',
+      { start: ['Knie in meinem Schatten, Seele.', 'Ich aß den Mittag. Dir bleibt das Dunkel.'], idle: ['Kein Mittag wird je wiederkehren.', 'Der Tag gehört mir. Ganz.'], hurt: ['Du wagst es, MIR einen Schatten zu werfen?', 'Ein Kratzer an einem Gott!'], half: ['Dann sei es für immer Nacht!'], low: ['Gib mir das Licht zurück ... bitte ...'], death: 'Die Sonne ... geht auf ... ohne mich ...' }],
+    ['König Teodor der Spieler', 'Jeden Frühling wurde das erste Wasser in einer lackierten Schale Teodors Treppen hinaufgetragen, und die ganze Stadt applaudierte. Bald liebte er den Beifall mehr als das Wasser. Nun trägt er eine Maske für jedes Gesicht, das ihm je zujubelte, und tanzt mit allen zugleich.',
+      { start: ['Ah! Ein Publikum!', 'Applaudiere, Seele. Alle applaudieren.'], idle: ['Lauter! Ich höre dich nicht klatschen.', 'Jede Maske bin ich. Jedes Gesicht gehört mir.'], hurt: ['Du hast dein Stichwort verpasst!', 'Buhrufe? Für MICH?'], half: ['Zugabe! ZUGABE!'], low: ['Die Laternen ... werden dunkel ...'], death: 'Verbeug dich ... für mich ...' }],
+    ['König Hollis vom Zehnt', 'An der Flussmündung trieb Hollis den Wasserzehnt in Weidenkörben voller Silbersenker ein. Jeden Zehnt gab er aus, bevor er bezahlt war. Nun steht er für immer im Rückstand und webt seine Schulden in einen Webstuhl, der nie stillsteht.',
+      { start: ['Du schuldest mir etwas, Seele. Jeder schuldet mir.', 'Zahl den Zehnt.'], idle: ['Der Fluss vergisst keine Schuld.', 'Silber sinkt. Du auch.'], hurt: ['Das ist keine Bezahlung!', 'Zinsen, Seele! Zinsen!'], half: ['Ich treibe ALLES ein!'], low: ['Die Körbe ... sind leer ...'], death: 'Alle Schulden ... erlassen ...' }],
+    ['König Aldus der Erste', 'Die Abtei verwahrte die Namen aller, die aus dem Heiligen Wasser trinken durften. Aldus strich jeden Namen außer seinem eigenen, bis die Mönche stattdessen ihn ausstrichen. Noch immer weint Tinte aus den Klippen, wo einst sein Name stand.',
+      { start: ['So. Die letzte Seite ist da.', 'Dein Name steht nicht in meinem Buch.'], idle: ['Das Wasser gehört der Krone. So steht es geschrieben.', 'Ich strich tausend Namen. Deiner ist der nächste.'], hurt: ['Du zerreißt meine Seiten!', 'Eine ungeschriebene Wunde!'], half: ['Dann STREICHE ich dich aus!'], low: ['Die Tinte ... verblasst ...'], death: 'Dann trink ... und schreib es besser als ich ...' }],
   ];
   KG.forEach(([was, story, lines], i) => { if (KINGS[i]) Object.assign(KINGS[i], { was, story, lines }); });
   const NP = [
-    ['Iven, der Letzte Knüpfer', 'Seiler des Passes', ['Du bist aufgewacht? Gut. Das Wasser tut das ab und zu. Es weckt die, denen noch etwas liegt.', 'Das ist Kenem, oder was davon übrig ist. Zehn Könige tranken das Heilige Wasser, und keiner wollte loslassen. Jeder rote Knoten auf diesem Pass ist eines von König Oswins Versprechen. Er hat sie alle gebrochen.', 'Er wartet am Eidstein. Er glaubt, er könne nicht fallen. Beweise ihm das Gegenteil.']],
-    ['Sela, die Wasserleserin', 'Vermesserin des Wehrs', ['Ich lese das Wasser im Kupfer. Jede Linie zeigt, wie hoch es stieg, während die Tore geschlossen waren.', 'Königin Ysolde schloss sie eines nach dem anderen. Die Städte unten vertrockneten, und sie nannte es Bewahren.', 'Sie wartet im Gläsernen Schlund. Ihr Wasser trifft hart. Achte darauf, wo es bricht.']],
-    ['Mara, Hüterin der Luft', 'Letzte Ingenieurin des Planetariums', ['Atme langsam hier oben. Es ist nicht mehr viel Luft übrig.', 'Kenem stellte seine Gezeiten nach dieser Maschine. Der Regent dreht noch immer die Blende, obwohl sich unten seit hundert Jahren nichts mehr bewegt.', 'Wenn sich die Iris schließt, such die Lücke. Es gibt immer eine. Er hat sie aus Gewohnheit so gebaut.']],
-    ['Ada von der Letzten Wache', 'Kerzenhüterin', ['Die Pilger gossen das Wasser einst in Schalen unter diesen Lampen. Einen Becher für jeden. Nur einen.', 'Dann verlangte Königin Ilse Geld für das Wasser und danach für das Licht. Nur die Motten halten ihr noch die Wache.', 'Ihre Motten kommen in Wellen. Jag nicht dem Licht nach. Warte auf das Dunkel dazwischen.']],
-    ['Hedd, der Kerbschreiber', 'Hüter der Rechnungsbücher', ['Halbzeit, Seele. Die Könige vor dir sind älter, und älter heißt stärker.', 'Dieser Steinbruch schnitt die Bleisiegel, mit denen jeder Tropfen in Kenem zugeteilt wurde. König Doran zählt noch immer, was ihm jeder schuldet.', 'Er wird versuchen, dich unter seinen Schulden zu begraben. Bleib in Bewegung. Die Felsen fallen in Reihen.']],
-    ['Orris, der Loter', 'Loter des Damms', ['Ich messe die Tiefe für Schiffe, die nicht mehr kommen.', 'König Maelis führte die Wasserkähne hundert Jahre lang heim. Dann richtete er sein Licht auf die Felsen.', 'Sein Strahl fegt über den ganzen Damm. Bleib hinter ihm, nie davor.']],
-    ['Sen, Schattenmesser', 'Leser des Sonnenbrunnens', ['Früher maßen wir das Wasser unter den Dünen am Schatten im Sonnenbrunnen.', 'König Ashur verschlang den Mittag. Seitdem gibt es keine Schatten mehr, nur noch Dämmerung.', 'Wenn er das Licht nimmt, achte auf das Feuer um dein Herz. Es ist alles, was du sehen wirst.']],
-    ['Tao, der Maskenflicker', 'Maskenmacher', ['Jeden Frühling wurde das erste Wasser in einer lackierten Schale diese Treppen hinaufgetragen. Die ganze Stadt sah zu.', 'König Teodor liebte das Zusehen mehr als das Wasser. Nun trägt er eine Maske für jedes Gesicht, das ihm je applaudierte.', 'Seine Laternen fallen wie ein Vorhang. Such den Raum dazwischen.']],
-    ['Nell von den Fähren', 'Fährfrau', ['Nach diesem bleiben noch zwei Könige, Seele. Die Luft ist dicht so nah am alten Herzen Kenems.', 'König Hollis trieb den Wasserzehnt in Körben voller Silbersenker ein. Er gab alles aus, bevor es bezahlt war.', 'Er wirft sein Silber hoch. Es prallt einmal ab. Nie zweimal.']],
-    ['Elin, die Entbinderin', 'Letzte Schreiberin der Abtei', ['Hier endet der Weg. Die Abtei verwahrte die Namen aller, die trinken durften.', 'König Aldus strich jeden Namen außer seinem eigenen, bis die Mönche ihn ausstrichen. Er bewacht das Heilige Wasser noch immer.', 'Besiege ihn, und das Wasser gehört dir. Wenn du trinkst, bitte nicht um Macht. Bitte um ein Ende.']],
+    ['Iven, der Letzte Knüpfer', 'Seiler des Passes', ['Du bist wach? Gut. Das Wasser tut das ab und zu. Es weckt die, denen noch etwas liegt.', 'Das ist Kenem, oder was davon übrig ist. Zehn Herrscher tranken das Heilige Wasser, und keiner wollte loslassen. Jeder rote Knoten auf diesem Pass ist einer von König Oswins Eiden. Er hat jeden gebrochen.', 'Er wartet am Eidstein und glaubt, er könne nicht fallen. Wenn er dich an seine Fäden bindet, gleite an deinem entlang und spring zum nächsten, bevor ein Knoten ihn hinabläuft. Achte darauf, welche Fäden glühen.']],
+    ['Sela, die Wasserleserin', 'Vermesserin des Wehrs', ['Ich lese das Wasser im Kupfer. Jede grüne Linie zeigt, wie hoch es stieg, während die Tore geschlossen waren.', 'Königin Ysolde schloss sie eines nach dem anderen. Die Städte unten vertrockneten zu Staub, und sie nannte es Bewahren.', 'Sie flutet jedes Tor bis auf eines. Wenn sich dieses Tor zu schließen beginnt, öffnet sich die nächste trockene Bahn: Geh, bevor die alte vollläuft. Ihr Glas zerspringt, wo es landet, also achte darauf, wohin jede Scheibe fällt.']],
+    ['Mara, Hüterin der Luft', 'Letzte Ingenieurin des Planetariums', ['Atme langsam hier oben. Es ist nicht mehr viel Luft übrig.', 'Kenem stellte seine Gezeiten nach dieser Maschine. Der Regent dreht noch immer die Ringe, obwohl sich unten seit hundert Jahren nichts mehr bewegt.', 'Stell dich zwischen die Bahnen seiner Planeten; ein Ring, der weiß glüht, kehrt um. Wenn sie anhalten, feuert die Sonne die rote Linie entlang. Und wenn sich die Iris schließt, such die Lücke. Er lässt immer eine, aus Gewohnheit.']],
+    ['Ada von der Letzten Wache', 'Kerzenhüterin', ['Die Pilger gossen das Wasser einst in Schalen unter diesen Lampen. Einen Becher für jeden. Nur einen.', 'Dann verlangte Königin Ilse Geld für das Wasser und danach für das Licht. Nur ihre Motten halten ihr noch die Wache.', 'Ihr Träger geht einen markierten Pfad, und sein Wachs brennt, wo es tropft: Bleib vom Pfad weg. Wenn die Motten auseinanderstieben, lassen sie zwei Lücken. Steh in einer davon.']],
+    ['Hedd, der Kerbschreiber', 'Hüter der Rechnungsbücher', ['Halbzeit, Seele. Die Könige vor dir sind älter, und älter heißt stärker.', 'Dieser Steinbruch schnitt die Bleisiegel, mit denen jeder Tropfen in Kenem zugeteilt wurde. König Doran zählt noch immer, was ihm jeder schuldet.', 'Münzen fallen in seine zwei Waagschalen, und die schwerere kracht über ihre Hälfte des Bodens herab. Zähl mit und stell dich auf die leichtere Seite. Seine Felsbrocken rollen in Reihen; eine Reihe bleibt immer frei.']],
+    ['Orris, der Loter', 'Loter des Damms', ['Ich lote die Tiefe für Schiffe, die nicht mehr kommen.', 'König Maelis führte die Wasserkähne hundert Jahre lang heim. Dann richtete er sein Licht auf die Felsen.', 'Seine Lampe füllt den Ring um dich mit Licht: Tritt aus dem Strahl oder versteck dich im Schatten eines Steins. Wenn sein großer Strahl über den Damm fegt, bleib hinter ihm, nie davor.']],
+    ['Sen, der Schattenmesser', 'Leser des Sonnenbrunnens', ['Früher fanden wir das Wasser unter den Dünen am Schatten im Sonnenbrunnen.', 'König Ashur verschlang den Mittag. Seitdem gibt es keine Schatten mehr, nur Dämmerung und eine schwarze Sonne, wo der Tag sein sollte.', 'Seine schwarze Sonne zieht an dir und schleudert Arme aus Glut: Schlüpf zwischen den Armen hindurch. Wenn sie schluckt, lodert ein Ring mit drei Lücken auf. Wenn sich der Himmel verdunkelt, dreht sich ein Feuerrad über den Boden: Geh mit seiner Drehung und schlüpf zwischen seinen Armen hindurch.']],
+    ['Tao, der Maskenflicker', 'Maskenmacher', ['Jeden Frühling wurde das erste Wasser in einer lackierten Schale diese Treppen hinaufgetragen. Die ganze Stadt sah zu.', 'König Teodor liebte das Zusehen mehr als das Wasser. Nun trägt er eine Maske für jedes Gesicht, das ihm je applaudierte.', 'Seine Tänzer treten auf jeden Schlag, und der leuchtende Nagel ist der nächste Schritt. Wenn eine Maske ihr Gesicht wechselt, dreht sich ihr Tänzer. Seine Laternen fallen wie ein Vorhang: Such den Raum dazwischen.']],
+    ['Nell von den Fähren', 'Fährfrau', ['Nach diesem bleiben noch zwei Könige, Seele. Die Luft wird schwer, so nah am alten Herzen Kenems.', 'König Hollis trieb den Wasserzehnt in Körben voller Silbersenker ein und gab alles aus, bevor es bezahlt war.', 'Sein Webstuhl spannt zwei Fadensätze im Wechsel: Verlass die Fäden, die sich röten. Das Schiffchen fliegt die markierte Reihe entlang. Sein Silber prallt einmal ab. Nie zweimal.']],
+    ['Elin, die Entbinderin', 'Letzte Schreiberin der Abtei', ['Hier endet der Weg. Die Abtei verwahrte die Namen aller, die trinken durften.', 'König Aldus strich jeden Namen außer seinem eigenen, bis die Mönche ihn ausstrichen. Er bewacht das Heilige Wasser noch immer.', 'Er streicht die rot markierten Reihen aus, dann ganze Spalten; am Ende bleibt nur ein Feld sauber. Finde es früh. Besiege ihn, und das Wasser gehört dir. Wenn du trinkst, bitte nicht um Macht. Bitte um ein Ende.']],
   ];
   NP.forEach(([name, role, pages], i) => { if (NPCS[i] && NPCS[i][0]) Object.assign(NPCS[i][0], { name, role, pages }); });
   MERCHANT_NAME = 'Der Salzhändler';
   MERCHANT_LINES.splice(0, MERCHANT_LINES.length,
     'Salz für den Weg, Seelen für das Salz. Ein einfacher Handel, Freund.', 'Das Wehr nahm mein Boot. Meinen Rucksack nahm es nicht.', 'Hier oben schwebt alles ein wenig. Die Preise auch.',
-    'Kerzen sind umsonst. Alles andere nicht.', 'Bleisiegel, Kupfermünzen ... ich nehme nur noch Seelen.', 'Alles hier wurde angespült. Manches ist noch nass.',
+    'Die Kerzen sind umsonst. Sonst nichts.', 'Bleisiegel, Kupfermünzen ... ich nehme nur noch Seelen.', 'Alles hier wurde angespült. Manches ist noch nass.',
     'Heißer Sand, kühle Preise. Schau dich um.', 'Masken, Schalen, hier und da eine Klinge. Alles sehr gut gemacht.', 'Der Fluss schuldet mir etwas. Du nicht. Noch nicht.',
-    'Letzter Laden vor dem Ende, Seele. Gib alles aus. Wo du hingehst, sind Seelen nutzlos.');
+    'Letzter Laden vor dem Ende, Seele. Gib alles aus. Wo du hingehst, sind Seelen nichts wert.');
   Object.assign(TAUNTS, {
-    start: ['Noch eine Leiche, die nicht liegen bleiben will.', 'Der König zahlt gut für dein Herz.', 'Du riechst nach Grabeserde, Seele.', 'Zurück in dein Grab. Ich zeige dir den Weg.',
+    start: ['Noch eine Leiche, die nicht liegen bleiben will.', 'Der König zahlt gut für Herzen wie deines.', 'Du riechst nach Grabeserde, Seele.', 'Zurück in dein Grab. Ich zeige dir den Weg.',
       'Das Wasser ist sauer, und wir auch.', 'Niemand geht mehr diesen Weg.', 'Der König sagte, du würdest kommen.', 'Du bist weit weg von deinem Sarg.'],
     hit: ['Zurück ins Grab!', 'Hat das gestochen, Toter?', 'Ein Riss näher.', 'Dein Herz wird langsamer.', 'Runter mit dir!', 'Der König wird davon erfahren!'],
-    hurt: ['Das Wasser ... es brennt!', 'Du schneidest wie eine alte Klinge.', 'Glück gehabt.', 'Der war für den König!', 'Gah! Reines Wasser!', 'Nicht schlecht für einen Toten.'],
+    hurt: ['Das Wasser ... es brennt!', 'Du schneidest wie eine alte Klinge.', 'Glück gehabt.', 'Der war für den König!', 'Gah! Reines Wasser!', 'Nicht schlecht, für einen Toten.'],
     half: ['Der Fluch des Königs macht mich stark!', 'Genug! Keine Spielchen mehr!', 'Jetzt siehst du, was das saure Wasser tut!', 'Ich werde meinen König nicht enttäuschen!'],
     low: ['Sagt dem König ... ich habe es versucht ...', 'Nicht ... so ...', 'Das Wasser ... verlässt mich ...', 'Gnade, Seele ...'],
     idle: ['Kenem gehört jetzt uns.', 'Weich aus, kleine Seele, weich aus!', 'Der König sieht zu.', 'Tick tack, Seele.', 'Du kannst diesen Ort nicht retten.', 'Alles hier verrottet. Du auch.'],
     win: ['Raste wieder, Seele.'] });
   AREA_LINES.splice(0, AREA_LINES.length,
     ['Niemand überquert den Verknoteten Pass.', 'Die Knoten halten. Du nicht.'], ['Die Tore sind geschlossen, Seele.', 'Das Wehr behält, was es nimmt.'],
-    ['Auf dieser Bahn ist kein Platz für dich.', 'Hier draußen hört dich niemand fallen.'], ['Die Motten holen sich dein Licht.', 'Still. Hier wird gewacht.'],
+    ['Auf dieser Bahn ist kein Platz für dich.', 'Hier oben hört dich niemand fallen.'], ['Die Motten holen sich dein Licht.', 'Still. Hier wird gewacht.'],
     ['Zahl das Siegel, Toter.', 'Jeder Stein hier ist geschuldet.'], ['Die Flut bringt uns Geschenke. Wie dich.', 'Folge dem Licht. In die Felsen.'],
-    ['Kein Mittag für dich, Seele.', 'Hier dämmert es für immer.'], ['Applaudiere, oder man applaudiert dir.', 'Die Maske steht dir gut.'],
+    ['Kein Mittag für dich, Seele.', 'Hier dauert die Dämmerung ewig.'], ['Applaudiere, oder man applaudiert dir.', 'Die Maske steht dir.'],
     ['Zahl den Zehnt.', 'Der Fluss vergisst keine Schuld.'], ['Dein Name steht nicht in den Büchern.', 'Der erste König verbietet es dir.']);
   Object.assign(BOSS_LINES, {
-    straw: ['Fass meine Haare nicht an!', 'Ich war die Vogelscheuche des Königs. Jetzt verscheuche ich alles.'], purse: ['Deine Münzen riechen köstlich.', 'Das saure Wasser machte mich reich. Und hungrig.'],
+    straw: ['Fass meine Haare nicht an!', 'Ich verscheuchte die Krähen von den Feldern des Königs. Jetzt verscheuche ich alles.'], purse: ['Deine Seelen riechen köstlich.', 'Das saure Wasser machte mich reich. Und hungrig.'],
     hushback: ['Pssst ...', '...'], pear: ['Reif zum Pflücken.', 'Jeder Ast erinnert sich.', 'Fall, kleine Frucht!'], kite: ['Hehehehe!', 'Der Wind ist auf MEINER Seite!'],
-    clam: ['Hihi! Komm näher!', 'Das Wasser machte mich groß. Komm näher.'], hare: ['Lass uns Schatten spielen.', 'Aus geht die Kerze.'],
+    clam: ['Hihi! Komm näher!', 'Das Wasser machte mich groß. Komm näher ...'], hare: ['Lass uns Schatten spielen.', 'Aus geht die Kerze.'],
     chorus: ['WIR SINGEN DEIN ENDE!', 'Alle zusammen!', 'Wir sangen für die Könige. Jetzt singen wir für dich.'], stitch: ['Ich nähe dich zu.', 'Halt still für die Nadel.'],
-    cushion: ['Boing! Boing!', 'Setz dich doch! Der Stuhl des Königs ist bequem!'], gecko: ['Alte Haut, neues Ich.', 'Thhhhp!'], bishop: ['Bereue.', 'Die Tür schließt sich.', 'Meine beiden Gesichter richten dich.'],
-    curtain: ['Die Vorstellung muss weitergehen.', 'Vorhang!'], matron: ['Welches Gesicht gefällt dir?', 'Lächle für Mutter.'], noodle: ['HAHAHAHA!', 'Willst du einen Trick sehen?', 'Ich bin die Pointe!'] });
+    cushion: ['Boing! Boing!', 'Setz dich doch! Der Stuhl des Königs ist so bequem!'], gecko: ['Alte Haut, neues Ich.', 'Thhhhp!'], bishop: ['Bereue.', 'Die Tür schließt sich.', 'Meine beiden Gesichter richten dich.'],
+    curtain: ['Die Vorstellung muss weitergehen.', 'Vorhang!'], matron: ['Welches Gesicht gefällt dir am besten?', 'Lächle für Mutter.'], noodle: ['HAHAHAHA!', 'Willst du einen Trick sehen?', 'Ich bin die Pointe!'] });
   DEATH_LINES.splice(0, DEATH_LINES.length, 'Nein ... NEIN ...!', 'Das Wasser ... verlässt mich ...', 'Ich ... werde ... getilgt ...');
   const pb = (id, k) => { const e = document.getElementById(id); if (e) e.textContent = tl(k); };
   pb('pbSet', 'Settings'); pb('pbFlee', 'Flee');
@@ -749,3 +750,22 @@ Object.assign(DE, {
   'A <b class="r">blade on a chain</b> swings through the middle. Its path glows first; the chain is harmless.': 'Eine <b class="r">Klinge an einer Kette</b> schwingt durch die Mitte. Ihr Weg leuchtet zuerst auf; die Kette ist harmlos.',
 });
 if (LANG === 'de') for (const k of ['rubble', 'hands', 'pendulum']) if (HAZARDS[k]) { HAZARDS[k].name = tl(HAZARDS[k].name); HAZARDS[k].desc = tl(HAZARDS[k].desc); }
+
+// ---------------------------------------------------------------- v36
+Object.assign(DE, {
+  'You feel a dangerous presence from this place.': 'Du spürst eine gefährliche Präsenz an diesem Ort.',
+  'Journey {0} complete': 'Reise {0} abgeschlossen',
+  'Your journey begins again. You keep your level, your souls and everything you carry; the foes are stronger and leave more souls. The Boss Rush and the Path of the Mighty are open on the main menu.': 'Deine Reise beginnt von Neuem. Du behältst deine Stufe, deine Seelen und alles, was du trägst; die Feinde sind stärker und lassen mehr Seelen zurück. Der Bossansturm und der Pfad der Mächtigen sind im Hauptmenü geöffnet.',
+  'A new character who never levels up.': 'Ein neuer Charakter, der niemals aufsteigt.',
+  'Level 1, for good': 'Für immer Stufe 1',
+  'You cannot level up. Your attributes stay as they are.': 'Du kannst nicht aufsteigen. Deine Attribute bleiben, wie sie sind.',
+  'Only your weapons grow': 'Nur deine Waffen wachsen',
+  'The Smith still reinforces and infuses them. That is your only way to grow stronger.': 'Der Schmied verstärkt und veredelt sie weiterhin. Nur so wirst du stärker.',
+  'Everything else is the same': 'Alles andere bleibt gleich',
+  'The same chapters, foes, bonfires and items as a normal game.': 'Dieselben Kapitel, Feinde, Leuchtfeuer und Gegenstände wie in einem normalen Spiel.',
+  'Rewards': 'Belohnungen', 'Earned': 'Erhalten', 'Not yet earned': 'Noch nicht erhalten',
+  'Souls received': 'Erhaltene Seelen',
+  'Attributes changed': 'Attribute geändert',
+  'Faith is now part of Intelligence, and Endurance is gone. Your Faith points were added to Intelligence and your Endurance points to Vigor, so your level stays the same.': 'Glaube ist jetzt Teil der Intelligenz, und Ausdauer gibt es nicht mehr. Deine Glaubenspunkte kamen zur Intelligenz und deine Ausdauerpunkte zur Vitalität, deine Stufe bleibt also gleich.',
+  'Understood': 'Verstanden',
+});

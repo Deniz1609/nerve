@@ -24,13 +24,13 @@ const upMax = (id) => (WEAPONS[id] && WEAPONS[id].r >= 4 ? 5 : 10);
 function upOf(id) { const u = run.up && run.up[id], max = upMax(id); return { lv: Math.min(u ? u.lv : 0, max), max }; }
 const upStones = (lv, max) => (max === 5 ? [2, 3, 4, 5, 0] : [1, 1, 1, 2, 2, 2, 3, 3, 3, 0])[lv] || 0;
 const upFinal = (lv, max) => lv === max - 1;
-const upSouls = (lv, max) => Math.round((150 + 170 * lv * (max === 5 ? 2 : 1)) * (1 + .3 * (((run && run.journey) || 1) - 1)) / 10) * 10;
+const upSouls = (lv, max) => Math.round((150 + 170 * lv * (max === 5 ? 2 : 1)) / 10) * 10;
 function mats() { run.mats = run.mats || { shard: 0, slab: 0 }; return run.mats; }
 
 // ---------------------------------------------------------------- the four at the fire
 const KEEPERS = {
   keeper: { name: 'The Ashen Maid', role: 'Firekeeper', fw: 190, fh: 340, dur: 2.6, voice: 1.15,
-    lines: ['Welcome home, Unkindled. Rest, and let me make thee stronger.', 'The fire is quiet tonight. Thy souls will not go to waste with me.', 'Bring me souls, and I shall turn them into strength.'] },
+    lines: ['Welcome back to the fire, Soul. Rest, and I shall make thee stronger.', 'The fire is quiet tonight. Thy souls will not be wasted here.', 'Sit a while. Let the fire mend what the road has broken.'] },
   smith: { name: 'Hakon the Bent', role: 'Smith', fw: 307, fh: 300, dur: 1.3, voice: .62,
     lines: ['Steel remembers the hand that tempers it. Show me what you carry.', 'Stones for the edge, an exotic stone for the last step. That is the whole craft.', 'The last step of any blade needs a king\'s own stone. Go and take one.'] },
   merchant: { name: 'Ulric of the Lantern', role: 'Merchant', fw: 300, fh: 300, dur: 2.2, voice: .78,
@@ -213,19 +213,19 @@ function shrineSpoils(cfg) {
 const MIGHTY_SLOT = 9;
 // soul level 1 for each class: the weakest body that can still hold its starting gear
 const MIGHTY_STATS = {
-  knight: { vig: 9, mnd: 8, end: 8, str: 10, dex: 10, int: 8, fai: 8 },
-  thief: { vig: 9, mnd: 8, end: 8, str: 8, dex: 12, int: 8, fai: 8 },
-  sorcerer: { vig: 7, mnd: 9, end: 6, str: 6, dex: 9, int: 12, fai: 12 },
+  knight: { vig: 8, mnd: 7, str: 10, dex: 10, int: 6 },
+  thief: { vig: 8, mnd: 7, str: 8, dex: 12, int: 6 },
+  sorcerer: { vig: 6, mnd: 8, str: 6, dex: 9, int: 12 },
 };
 function mightyBegin() {
   run.mighty = true; run.mid = Date.now(); run.pt = 0;
   run.stats = Object.assign({}, MIGHTY_STATS[run.cls] || MIGHTY_STATS.knight);
   refreshStats(); run.hp = stats.maxHP; saveRun();
 }
-const mightyOpen = () => !!(unlocks.mighty || (unlocks.journey || 1) > 1);
+const mightyOpen = () => gameBeaten();
 function mightyBoard() { return store.get('mightyLB', []).sort((a, b) => (b.won - a.won) || (b.ch - a.ch) || (a.pt - b.pt) || (a.deaths - b.deaths)); }
 function mightyRecord() {
-  if (!run || !run.mighty) return;
+  if (!run || !run.mighty || (run.journey || 1) > 1) return; // the board counts the first journey only
   const lb = mightyBoard().filter((e) => e.id !== run.mid), ch = (run.cleared || []).length;
   lb.push({ id: run.mid, cls: run.cls, ch, won: !!run.won, deaths: (run.st && run.st.deaths) || 0, pt: run.pt || 0, d: Date.now() });
   lb.sort((a, b) => (b.won - a.won) || (b.ch - a.ch) || (a.pt - b.pt) || (a.deaths - b.deaths));
@@ -234,17 +234,29 @@ function mightyRecord() {
   if (run.won && unlock('skins', 'mighty')) setTimeout(() => toast(tl('Path of the Mighty: the <b>Soul of the Mighty</b> is yours.')), 2400);
 }
 const fmtTime = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(Math.floor(s % 60)).padStart(2, '0')}s`; };
+// v36: a screen of its own. Three plain rules, the two rewards, the best runs on this device.
+const MT_ICO = {
+  one: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.2 8.2 12.8 6.6V17.4M10 17.4h5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  anvil: '<svg viewBox="0 0 24 24"><path d="M3 8.5h12.5c0 2.6 2.4 3.6 5.5 3.6v1.4c-3.6 0-5.2 1.1-5.6 2.5H8.6c-.5-1.6-2-2.6-4.2-2.8z" fill="currentColor"/><path d="M8.2 16h7.6l1.4 4H6.8z" fill="currentColor" opacity=".75"/><path d="M14 2.6l4.4 4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12.2 4.4l1.8-1.8 2.2 2.2-1.8 1.8z" fill="currentColor"/></svg>',
+  road: '<svg viewBox="0 0 24 24"><path d="M4 6.5l5-2 6 2 5-2v13l-5 2-6-2-5 2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4.5v13M15 6.5v13" stroke="currentColor" stroke-width="1.4"/></svg>',
+};
 function showMighty() {
   closeModal(); Snd.select();
   const sv = loadSlot(MIGHTY_SLOT), lb = mightyBoard();
   const rows = lb.map((e, i) => `<div class="lb-row ${sv && e.id === sv.mid ? 'me' : ''}"><span class="lb-n">${i + 1}</span><span class="lb-c">${CLASSES[e.cls] ? CLASSES[e.cls].name : '?'}</span><span class="lb-ch">${e.won ? tl('Finished') : tl('Chapter {0}', e.ch)}</span><span class="lb-t">${fmtTime(e.pt)}</span><span class="lb-d">${svg('skull', 1.6)}${e.deaths}</span></div>`).join('');
-  const rw = (id, need) => `<div class="mt-rw ${unlocks.skins.includes(id) ? 'got' : ''}">${itemArt('skins', id, 46)}<span><b>${SKINS[id].name}</b><small>${need}</small></span></div>`;
-  show(`<div class="screen mighty-scr">
-    <div class="sec-h"><span class="riso">${tl('Path of the Mighty')}</span></div>
-    <p class="mt-rules">${tl('Walk Kenem again at <b>level 1</b>. The Firekeeper will not strengthen you: only the Smith can, through your weapons. Everything else is as it was.')}</p>
+  const rule = (ico, head, txt) => `<div class="mt-rule"><span class="mt-ico">${MT_ICO[ico]}</span><span><b>${head}</b><small>${txt}</small></span></div>`;
+  const rw = (id, need) => { const got = unlocks.skins.includes(id); return `<div class="mt-rw ${got ? 'got' : ''}">${itemArt('skins', id, 52)}<span><small>${need}</small><b>${SKINS[id].name}</b><i>${got ? tl('Earned') : tl('Not yet earned')}</i></span></div>`; };
+  show(`<div class="screen mighty-scr mt2">
+    <div class="mt-hero"><span class="mt-crest">${TITLE_ICON.mighty}</span><h2 class="riso">${tl('Path of the Mighty')}</h2><p>${tl('A new character who never levels up.')}</p></div>
+    <div class="mt-rules2">
+      ${rule('one', tl('Level 1, for good'), tl('You cannot level up. Your attributes stay as they are.'))}
+      ${rule('anvil', tl('Only your weapons grow'), tl('The Smith still reinforces and infuses them. That is your only way to grow stronger.'))}
+      ${rule('road', tl('Everything else is the same'), tl('The same chapters, foes, bonfires and items as a normal game.'))}
+    </div>
+    <div class="mt-sec">${tl('Rewards')}</div>
     <div class="mt-rws">${rw('thorn', tl('Clear five chapters'))}${rw('mighty', tl('Finish the path'))}</div>
-    <div class="sec-h small"><span>${tl('The Mightiest')}</span><small>${tl('on this device')}</small></div>
-    <div class="lb">${rows || `<p class="st-note">${tl('No one has walked this path yet.')}</p>`}</div>
+    <div class="mt-sec">${tl('The Mightiest')}<small>${tl('on this device')}</small></div>
+    <div class="lb">${rows || `<p class="st-note mt-empty">${tl('No one has walked this path yet.')}</p>`}</div>
     <div class="grow"></div>
     ${sv ? `<button class="btn big" data-a="mightycont">${tl('Continue')} · ${tl('Chapter {0}', Math.min(sv.world, FINAL_WORLD))}</button>` : ''}
     <div class="row"><button class="btn ghost" data-a="title">${tl('Back')}</button><button class="btn ${sv ? 'ghost' : ''}" data-a="mightynew">${sv ? tl('Begin anew') : tl('Begin')}</button></div>

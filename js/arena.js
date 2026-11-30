@@ -187,7 +187,7 @@ SET.spikes = {
     return false;
   },
   draw(c, z, a) {
-    const S = SET.spikes, ent = clamp(z.t / .35, 0, 1), leave = z.st === 'out' ? clamp(z.t / .4, 0, 1) : 0;
+    const S = SET.spikes, ent = clamp(z.t / .35, 0, 1), leave = z.outK || 0;
     c.save(); c.globalAlpha = a;
     if (z.vert) c.transform(0, 1, 1, 0, 0, 0); // lanes become columns, rams come from above and below
     // the ram housings along both walls, sliding in at the start and out at the end
@@ -245,7 +245,8 @@ MOB.rope = {
     while (z.k < z.n && z.t >= .6 + z.k * z.gapT) { z.k++; z.loops.push({ x: clamp(H.x, 10, 90), y: clamp(H.y, 10, 90), t0: z.t, snap: false }); Snd.sword(); }
     for (const l of z.loops) { const k = z.t - l.t0 - z.warnT; if (k < 0) continue;
       if (!l.snap) { l.snap = true; Snd.crack(); }
-      if (k < .2 && Math.hypot(H.x - l.x, H.y - l.y) < 8.5 + hr * .3) { if (strike()) return true; } }
+      const rr = 8.5 * (1 - Math.min(1, k / .14) * .55); // the ring pulls shut: whatever is inside it when it closes is caught
+      if (k < .14 && Math.hypot(H.x - l.x, H.y - l.y) < rr + hr * .3) { if (strike()) return true; } }
     return false;
   },
   draw(c, z, a) {
@@ -253,9 +254,9 @@ MOB.rope = {
     for (const l of z.loops) {
       const k = (z.t - l.t0) / z.warnT, after = z.t - l.t0 - z.warnT; if (after > .45) continue;
       c.save(); c.globalAlpha = a * (after > .2 ? 1 - (after - .2) / .25 : 1);
-      const rr = after >= 0 ? 8.5 * (1 - Math.min(1, after / .12) * .55) : 8.5 + 5 * (1 - k);
+      const rr = after >= 0 ? 8.5 * (1 - Math.min(1, after / .14) * .55) : 8.5 + 5 * (1 - k);
       if (after < 0) { teleFill(c, k); c.beginPath(); c.arc(l.x, l.y, 8.5, 0, TAU); c.fill(); teleLine(c, k); c.stroke(); }
-      else if (after < .2) { teleFill(c, 1, true); c.beginPath(); c.arc(l.x, l.y, 8.5, 0, TAU); c.fill(); }
+      else if (after < .14) { teleFill(c, 1, true); c.beginPath(); c.arc(l.x, l.y, rr, 0, TAU); c.fill(); }
       c.strokeStyle = '#7a3020'; c.lineWidth = 1.3; c.beginPath(); c.arc(l.x, l.y, rr, 0, TAU); c.stroke(); // the noose
       c.strokeStyle = '#b05a3a'; c.lineWidth = .5; c.setLineDash([1.2, 1]); c.beginPath(); c.arc(l.x, l.y, rr, 0, TAU); c.stroke(); c.setLineDash([]);
       c.strokeStyle = 'rgba(150,70,45,.8)'; c.lineWidth = .8; c.beginPath(); c.moveTo(X, z.y - 4); c.quadraticCurveTo((X + l.x) / 2, Math.min(z.y, l.y) - 14 * (1 - Math.max(0, k - .5)), l.x + (l.x > X ? -rr : rr), l.y); c.stroke();

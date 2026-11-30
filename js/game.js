@@ -34,10 +34,10 @@ function resize() {
   cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr);
   const hudBottom = $('.hud-top').getBoundingClientRect().bottom - r.top;
   // top to bottom: HUD, boss, play box, perk strip, thumb pad (the thumb never covers the box)
-  const padMin = clamp(view.h * .3, 170, 272), strip = 26;
+  const padMin = IS_PC ? 70 : clamp(view.h * .3, 170, 272), strip = 26; // a PC needs no thumb pad: the arena takes the room
   const avail = view.h - hudBottom - padMin - strip;
   const bossH = clamp(avail * .36, 118, 250);
-  const S = Math.floor(Math.max(150, Math.min(view.w * .9, avail - bossH - 6, 460)));
+  const S = Math.floor(Math.max(150, Math.min(view.w * .9, avail - bossH - 6, IS_PC ? 560 : 460)));
   const slack = Math.max(0, avail - bossH - 6 - S);
   box.s = S; box.u = S / 100; box.x = Math.round((view.w - S) / 2);
   bossA.top = hudBottom + slack * .25;
@@ -1439,6 +1439,18 @@ function hurt() {
   saveRun();
   return true;
 }
+// v36: a shot hurts where it is drawn. Long ones (arrows, phantom blades, shards) hit along their length, the rest by
+// the size of their solid core (the glow around a shot never hurts).
+const SHOT_CAP = { arrow: [-4.2, 2.4, .55], phantom: [-4, 4.4, .85] }; // along the flight: [back, front, half width]
+const SHOT_K = { spark: .85, eye: .9 };
+function shotDist(b) {
+  if (b.rect) return segRectDist(H.px, H.py, H.x, H.y, b);
+  let cap = SHOT_CAP[b.shape];
+  if (b.shape === 'shard' || b.shape === 'glass') cap = [-1.3 * b.r, 2.1 * b.r, b.r * .62];
+  if (!cap) return segPointDist(H.px, H.py, H.x, H.y, b.x, b.y) - b.r * (SHOT_K[b.shape] || 1);
+  const a = b.shape === 'glass' ? G.time * 6 + b.x : Math.atan2(b.vy, b.vx), ux = Math.cos(a), uy = Math.sin(a);
+  return segPointDist(b.x + ux * cap[0], b.y + uy * cap[0], b.x + ux * cap[1], b.y + uy * cap[1], H.x, H.y) - cap[2];
+}
 function graze(b) {
   R.grazes++; run.st.grazes++;
   G.chain = (R.t - G.lastGraze < .7) ? G.chain + 1 : 0; G.lastGraze = R.t;
@@ -1524,7 +1536,7 @@ function simStep(h) {
       }
     }
     if (b.x < -45 || b.x > 145 || b.y < -45 || b.y > 145) { W.bullets.splice(i, 1); continue; }
-    const d = b.rect ? segRectDist(H.px, H.py, H.x, H.y, b) : segPointDist(H.px, H.py, H.x, H.y, b.x, b.y) - b.r;
+    const d = shotDist(b);
     if (d < hr) {
       if (R.gold > 0) { if (!b.rect) { W.bullets.splice(i, 1); goldBullet(b.x, b.y); } continue; }
       if (H.inv > 0) continue;
@@ -1905,7 +1917,7 @@ function drawBullets(c) {
         c.strokeStyle = '#2a2420'; c.lineWidth = .4; c.stroke(); c.strokeStyle = '#c8b898'; c.lineWidth = .5; c.beginPath(); c.arc(0, 0, r * .5, 0, Math.PI * 1.4); c.stroke(); c.restore(); break;
       case 'eye': c.fillStyle = 'rgba(160,190,255,.22)'; c.beginPath(); c.arc(b.x, b.y, r * 2, 0, TAU); c.fill(); c.fillStyle = '#e8f0ff'; c.beginPath(); c.ellipse(b.x, b.y, r * 1.2, r * .75, 0, 0, TAU); c.fill(); c.fillStyle = '#2a3a8a'; c.beginPath(); c.arc(b.x, b.y, r * .45, 0, TAU); c.fill(); break;
       case 'egg': c.fillStyle = 'rgba(255,240,150,.25)'; c.beginPath(); c.arc(b.x, b.y, r * 1.9, 0, TAU); c.fill(); c.fillStyle = '#e8e0c8'; c.beginPath(); c.ellipse(b.x, b.y, r * .85, r * 1.1, 0, 0, TAU); c.fill(); c.strokeStyle = '#ffe27a'; c.lineWidth = .35; c.beginPath(); c.moveTo(b.x - r * .6, b.y); c.lineTo(b.x - r * .2, b.y - r * .3); c.lineTo(b.x + r * .2, b.y + r * .2); c.lineTo(b.x + r * .6, b.y - r * .2); c.stroke(); break;
-      case 'spark': c.strokeStyle = '#fff3b0'; c.lineWidth = .5; c.beginPath(); c.moveTo(b.x - b.vx * .03, b.y - b.vy * .03); c.lineTo(b.x, b.y); c.stroke(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(b.x, b.y, r * .7, 0, TAU); c.fill(); break;
+      case 'spark': c.strokeStyle = 'rgba(255,243,176,.7)'; c.lineWidth = r * .9; c.beginPath(); c.moveTo(b.x - b.vx * .03, b.y - b.vy * .03); c.lineTo(b.x, b.y); c.stroke(); c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(b.x, b.y, r * .85, 0, TAU); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(b.x, b.y, r * .5, 0, TAU); c.fill(); break;
       case 'wolf': c.save(); c.translate(b.x, b.y); c.rotate(dir); c.globalAlpha = a * .35; c.fillStyle = '#a8c8ff'; c.beginPath(); c.ellipse(-r * 2, 0, r * 2.6, r * .9, 0, 0, TAU); c.fill(); c.globalAlpha = a;
         c.fillStyle = '#c8d8f0'; c.beginPath(); c.moveTo(r * 1.6, 0); c.lineTo(r * .4, -r * .8); c.lineTo(-r * .2, -r * 1.3); c.lineTo(-r * .5, -r * .6); c.lineTo(-r * 1.4, -r * .5); c.lineTo(-r * 1.4, r * .5); c.lineTo(r * .4, r * .8); c.closePath(); c.fill();
         c.fillStyle = '#ff4a4a'; c.beginPath(); c.arc(r * .7, -r * .25, r * .16, 0, TAU); c.fill(); c.restore(); break;
@@ -2243,7 +2255,7 @@ function updateBoxMsg() {
     } else if (G.phase === 'paused') h = `<div class="bm-top"><big>${tl('Paused')}</big><p>${tl('Touch the square below to carry on.')}</p></div>`;
     else if (G.phase === 'play') { if (G.goT > 0) h = `<div class="bm-mid go">${G.banner || tl('Fight')}</div>`; else if (G.hintT > 0 && G.hint) h = `<div class="bm-top hint">${G.hint}</div>`;
       else if (G.atk && R.t < G.atk.until) h = `<div class="bm-atk" data-n="${G.atk.n}"><i></i><span>${G.atk.txt}</span><i></i></div>`; }
-    else if (G.phase === 'bossdie' && G.endT > .7) h = `<div class="bm-mid clear">${R.boss && R.boss.def.king != null ? tl('King Felled') : R.cfg.secret ? tl('Horror Unmade') : tl('Foe Vanquished')}</div>`;
+    else if (G.phase === 'bossdie') h = '';
     else if (G.phase === 'caught') h = `<div class="bm-mid clear">${tl('Prize Claimed')}</div>`;
     else if (G.phase === 'fled' && G.endT > .2) h = `<div class="bm-mid dead">${tl('You Lost')}</div>`;
     else if (G.phase === 'dead') h = '';

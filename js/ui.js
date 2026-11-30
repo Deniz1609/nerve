@@ -202,15 +202,17 @@ const TITLE_ICON = {
 };
 const TITLE_EMBER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5c-3.6 0-6.2-2.5-6.2-5.8 0-3.7 3.1-5.4 4.3-8.7.7 2.1.2 3.5-.4 4.8 1.7-.6 3.7-2.7 3.9-6.8 3.1 2.7 4.6 6.2 4.6 9.7 0 4.2-2.6 6.8-6.2 6.8z"/><path d="M12 18.5c-1.4 0-2.4-1-2.4-2.3 0-1.4 1.2-2.2 1.7-3.5.9 1.2 3.1 2 3.1 3.6 0 1.3-1 2.2-2.4 2.2z"/></svg>';
 const TITLE_RULE = '<svg class="ds-rule" viewBox="0 0 300 20" aria-hidden="true"><path d="M10 10H128M172 10H290" stroke="url(#trG)" stroke-width="1.2"/><defs><linearGradient id="trG"><stop offset="0" stop-color="#b8903a" stop-opacity="0"/><stop offset=".5" stop-color="#b8903a"/><stop offset="1" stop-color="#b8903a" stop-opacity="0"/></linearGradient></defs><path d="M150 1l3 7 7 2-7 2-3 7-3-7-7-2 7-2z" fill="#c8a050"/><circle cx="133" cy="10" r="1.6" fill="#b8903a"/><circle cx="167" cy="10" r="1.6" fill="#b8903a"/></svg>';
+// Boss Rush and the Path of the Mighty open once the last king has fallen in a real game (dev mode shows them always)
+const gameBeaten = () => !!(unlocks.beaten || (typeof settings !== 'undefined' && settings.dev));
 function showTitle() {
   if (updateReady) { run = null; location.reload(); return; }
   leaveArena(); R = null; run = null; closeFire(); Snd.setArea(-1); Snd.setMusic('menu'); G.bgTint = null; closeModal();
   const li = lastSlot(), sv = li != null ? loadSlot(li) : null;
   const sub = sv ? `${CLASSES[sv.cls] ? CLASSES[sv.cls].name + ' · ' : ''}${tl('Level {0}', charLevel(sv.stats))} · ${tl('Chapter {0}', Math.min(sv.world, FINAL_WORLD))}` : '';
   const plate = (a, ico, label, i) => `<button class="plate" data-a="${a}" style="--i:${i}"><span class="pl-ico">${TITLE_ICON[ico]}</span><span class="pl-sep"></span><span class="pl-lbl">${label}</span></button>`;
-  const grid = [['slots', 'sword', tl('New Game')], unlocks.rush && sv && ['rush', 'helm', tl('Boss Rush')], typeof mightyOpen === 'function' && mightyOpen() && ['mighty', 'mighty', tl('Path of the Mighty')], ['lore', 'book', tl('Story')], ['settings', 'gear', tl('Settings')]].filter(Boolean);
+  const beat = gameBeaten(), grid = [['slots', 'sword', tl('New Game')], beat && sv && ['rush', 'helm', tl('Boss Rush')], beat && ['mighty', 'mighty', tl('Path of the Mighty')], ['lore', 'book', tl('Story')], ['settings', 'gear', tl('Settings')]].filter(Boolean);
   show(`<div class="screen title-scr ds">
-    <video class="title-vid" src="art/hall.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+    <video class="title-vid" src="art/hall.mp4" poster="art/ui/hall.webp" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
     <div class="title-shade"></div>
     <div class="ds-logo"><h1 aria-label="Silent Prayer"><span>Silent Prayer</span></h1></div>
     <nav class="ds-menu">
@@ -272,6 +274,7 @@ function newRun(slot, cls) {
 function loadRun(slot) {
   const s = loadSlot(slot); if (!s) { showTitle(); return; }
   run = s; run.slot = slot; run.talked = run.talked || []; run.cleared = run.cleared || []; run.top = run.top || run.world; refreshStats(); store.set('lastSlot', slot);
+  if (run.won) journeyNext(); // closed during the ending: the next journey has begun
   if (run.screen === 'casino' && run.casino) showCasino(); else showMap();
 }
 function enterChapter(n) {
@@ -632,7 +635,7 @@ function nodeInfo(n) {
   if (n.type === 'merchant') { const M = merchantOf(run.world); return { tag: [tl('MERCHANT {0} OF {1}', run.world, FINAL_WORLD), 'var(--gold)'], name: M.name, desc: tl('Spells, weapons and vial shards, for souls.'), art: '<img class="np-portrait" src="art/merchant.webp" alt="">', btn: tl('Trade') }; }
   if (n.type === 'casino') return { tag: [tl('GAMBLER’S DEN'), 'var(--violet)'], name: CASINO_GAMES[n.game], desc: tl('One free play, then more for souls.'), icon: 'dice', btn: tl('Enter') };
   if (n.type === 'vault') { const g = CATCH_GAMES[n.game]; return { tag: [tl('A TRIAL'), 'var(--gold)'], name: g.name, desc: tl('Win the trial for a hidden prize.'), art: '<canvas data-prize="0"></canvas>', btn: tl('Play') }; }
-  return { tag: [tl('DANGER'), 'var(--blood)'], name: '???', desc: tl('Something <b class="r">very dangerous</b> crawled out of the sour water here.'), icon: 'skull', btn: tl('Approach') };
+  return { tag: [tl('DANGER'), 'var(--blood)'], name: '???', desc: tl('You feel a dangerous presence from this place.'), icon: 'skull', btn: tl('Approach') };
 }
 function renderNodePanel() {
   const el = $('#nodepanel'); if (!el) return;
@@ -686,8 +689,8 @@ function enterSelected() {
   walkTo(id, () => enterNode(run.map.nodes[id]));
 }
 function fightExtras(w, k, j = 1) {
-  const i = levelIndex(w, k) + (j - 1) * 40;
-  const p = clamp(i / 39, 0, 1.6); // 0 at the first foe, 1 at the last king, more on a new journey
+  const i = levelIndex(w, k);
+  const p = clamp(i / 39, 0, 1); // 0 at the first foe, 1 at the last king (a new journey keeps the pace: Dark Souls rules)
   return { haz: hazardsFor(w, k, j), hazIv: clamp(7.4 - i * .08, 4.2, 7.4) * (k >= 5 ? .85 : 1), gapK: clamp(1.05 - i * .011, .5, 1.05),
     rest: clamp(1.05 - p * .78, .24, 1.05) * (k >= 5 ? .85 : 1), // short pauses from the start, shorter as you go
     spd: 1.04 + .3 * Math.min(p, 1.5), // and every attack moves faster
@@ -707,9 +710,7 @@ function enterNode(n) {
     const w = run.world, j = run.journey || 1;
     sheetActs = [{ fn: () => { closeModal(); markVisited(n.id); saveRun(); toast(tl('You walk on, heart pounding.')); showMap(); } },
       { fn: () => { closeModal(); prepFight(Object.assign({ mode: 'boss', boss: WORLDS[w - 1].secret, secret: true, k: 5, hp: Math.round(bossHP(w, 5, j) * 1.15 / 5) * 5, d: levelD(w, 5, j) + .3, dmg: bossDamage(w, 5, j, true), debuff: null, node: n.id }, fightExtras(w, 5, j), { side: true })); } }];
-    openModal(`<div class="dialog danger"><h2 class="riso">${tl('A horror waits')}</h2>
-      <p>${tl('<b class="r">{0}</b> crawled out of the sour water here. It is far harder than this chapter’s king.', BOSSES[WORLDS[w - 1].secret].name)}</p>
-      <p class="dim">${tl('Beat it for a legendary item. Die, and your souls are gone.')}</p>
+    openModal(`<div class="dialog danger presence"><p class="pres-line">${tl('You feel a dangerous presence from this place.')}</p>
       <div class="row"><button class="btn ghost" data-a="sheet" data-i="0">${tl('Walk on')}</button><button class="btn" data-a="sheet" data-i="1">${tl('Face it')}</button></div></div>`, true);
   }
 }
@@ -804,7 +805,7 @@ function onLevelWon() {
     run.cleared = [...new Set((run.cleared || []).concat(w))];
     if (w >= FINAL_WORLD) {
       journeyDone = true; run.won = true;
-      unlocks.journey = Math.max(unlocks.journey || 1, j + 1); unlocks.rush = true; unlocks.mighty = true; saveUnlocks(); recordBest(true);
+      unlocks.journey = Math.max(unlocks.journey || 1, j + 1); unlocks.rush = true; unlocks.mighty = true; if (!settings.dev) unlocks.beaten = true; saveUnlocks(); recordBest(true);
     } else {
       if (run.blood && run.blood.w === w) run.blood = null;
       enterChapter(w + 1);
@@ -924,7 +925,7 @@ const speedWord = (sp) => sp <= .8 ? tl('Fast') : sp >= 1.4 ? tl('Slow') : tl('N
 function fxShort(W) {
   const n = W.fxN || 4;
   return { bleed: tl('Bleed: {0}% every {1} hits', Math.round((W.fxPct || .06) * 100), n), frost: tl('Frost every {0} hits', n), fire: tl('Burns the foe'), bolt: tl('Lightning +20%'),
-    holy: tl('Heals you 2% per hit'), poison: tl('Rot every {0} hits', n), dark: tl('Scales with INT and FAI') }[W.fx] || '';
+    holy: tl('Heals you 2% per hit'), poison: tl('Poison every {0} hits', n), dark: tl('Scales with INT') }[W.fx] || '';
 }
 function itemCard(kind, key, o = {}) {
   const s = run ? run.stats : BASE_STATS, row = (k, v, cls = '') => `<div class="ic-row ${cls}"><span>${k}</span><b>${v}</b></div>`;
@@ -1290,16 +1291,23 @@ function chapterChoice() {
     <p>${tl('Ahead lies {0}.', `<b>${tl('Chapter {0}', run.world)}: ${W.name}</b>`)}</p>
     <div class="row"><button class="btn ghost" data-a="sheet" data-i="0">${tl('Main menu')}</button><button class="btn" data-a="sheet" data-i="1">${tl('Continue')}</button></div></div>`, true);
 }
+// New Game+ the Dark Souls way: once the ending is over the journey turns at once. You keep your level, souls, every
+// item, upgrade and material; the road, its bonfires and its people start again, and the foes are stronger (ngW).
+function journeyNext() {
+  if (!run || run.rush || !run.won) return;
+  run.journey = (run.journey || 1) + 1; run.won = false; run.top = 1; run.cleared = []; run.blood = null; run.talked = []; run.best = {};
+  enterChapter(1); refreshStats(); run.hp = stats.maxHP; run.vials = run.vialMax; run.screen = 'map'; saveRun();
+}
 function showEnd(won) {
   leaveArena(); Snd.setMusic('menu'); G.bgTint = won ? hexRGB('#d9ab4c') : hexRGB('#8a1a1a');
-  const st = run.st, j = run.journey || 1;
+  const st = run.st, j0 = run.journey || 1;
   let head, sub, btns;
   if (run.rush) { head = tl('YOU DIED'); sub = tl('Boss Rush · died at king {0} of {1}', run.rushIdx + 1, FINAL_WORLD); btns = `<button class="btn big" data-a="rush">${tl('Try again')}</button><button class="btn ghost" data-a="title">${tl('Main menu')}</button>`; }
-  else { head = tl('The water is yours'); sub = tl('Journey {0} complete · a new world begins', j); btns = `<button class="btn big" data-a="journeygo">${tl('Begin Journey {0}', j + 1)}</button><button class="btn ghost" data-a="title">${tl('Main menu')}</button>`; }
+  else { journeyNext(); const j = run.journey || j0 + 1; head = tl('The water is yours'); sub = tl('Journey {0} complete', j0); btns = `<button class="btn big" data-a="journeygo">${tl('Begin Journey {0}', j)}</button>`; }
   show(`<div class="screen">
     <div class="end-h riso">${head}</div>
     <div class="end-sub">${sub}</div>
-    ${won ? `<p class="st-note" style="text-align:center">${tl('The Boss Rush is open on the main menu. Your character walks on into the next journey; the kings return stronger, and so do their souls.')}</p>` : ''}
+    ${won ? `<p class="st-note" style="text-align:center">${tl('Your journey begins again. You keep your level, your souls and everything you carry; the foes are stronger and leave more souls. The Boss Rush and the Path of the Mighty are open on the main menu.')}</p>` : ''}
     <div class="panel" style="padding:14px"><div class="stats">
       <div>${run.rush ? tl('KINGS') : tl('LEVEL')}<b>${run.rush ? run.rushIdx : stats.level}</b></div><div>${tl('FOES FELLED')}<b>${st.bosses}</b></div>
       <div>${tl('GRAZES')}<b>${fmt(st.grazes)}</b></div><div>${tl('LASERS DODGED')}<b>${st.lasers}</b></div>
@@ -1401,7 +1409,7 @@ const A = {
   clspick: (el) => { clsPick = el.dataset.k; Snd.select(); showClasses(); },
   clsgear: (el) => { sheetActs = [{ fn: closeModal }]; openModal(`<div class="dialog st-sheet">${itemCard(el.dataset.k, el.dataset.i)}<button class="btn" data-a="close">${tl('Close')}</button></div>`, true); },
   clsgo: () => { if (loadSlot(newSlot)) return deny(tl('This slot is taken.')); Snd.kindle(); newRun(newSlot, clsPick); if (newSlot === MIGHTY_SLOT) mightyBegin(); },
-  journeygo: () => { if (!run) return showTitle(); run.journey = (run.journey || 1) + 1; run.won = false; run.top = 1; run.cleared = []; enterChapter(1); refreshStats(); run.hp = stats.maxHP; run.vials = run.vialMax; saveRun(); showMap(); },
+  journeygo: () => { if (!run) return showTitle(); journeyNext(); Snd.kindle(); showMap(); },
   rush: () => { run = null; showTitle(); rushIntro(); },
   rushfight: () => prepFight(rushCfg()),
   rushdrink: () => drinkVial(rushNext),
