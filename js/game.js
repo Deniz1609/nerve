@@ -140,7 +140,7 @@ const AXES = {
 const axisCoord = (ax, x, y) => { const A = AXES[ax]; return x * Math.cos(A.a) + y * Math.sin(A.a) + A.off; };
 const CAGE_AXES = { col: ['v'], row: ['h'], cross: ['v', 'h'], diag1: ['d1'], diag2: ['d2'], diagx: ['d1', 'd2'] };
 function gapW(d) { return clamp(19 - 1.15 * (d - 1), 13.5, 19) * (R && R.debuff === 'narrow' ? .8 : 1); }
-function warnT(d) { return clamp(1.4 - .1 * (d - 1), .85, 1.4) * stats.warnMul * (R && R.debuff === 'quick' ? .8 : 1); }
+function warnT(d) { return clamp(1.4 - .1 * (d - 1), 1, 1.4) * stats.warnMul * (R && R.debuff === 'quick' ? .8 : 1); }
 function beamCenters(L, g, gap, s) {
   const out = [];
   for (let c = g + gap / 2 + s / 2; c - s / 2 < L; c += s) out.push(c);
@@ -435,7 +435,7 @@ function volleyDone() {
   if (R.stand || !R.boss) return;
   R.vol = (R.vol || 0) + 1;
   if (R.vol % 2) return;
-  R.main.gap += .45; R.breathT = .7; // the second attack finishes; a short breath while your weapon shows up (v33: was 1.2 s)
+  R.main.gap += .2; R.breathT = .5; // the second attack finishes; a short breath while your weapon shows up (v44: was .45 + .7)
   if (W.swords.filter((s) => s.kind === 'sword').length < stats.swordMax) spawnSword(); else R.swordT = Math.min(R.swordT, .4);
   if (Math.random() < .4) bossSay('idle');
 }

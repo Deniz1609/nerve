@@ -35,7 +35,7 @@ Object.assign(HAZARDS, {
 const HAZ_ICON = { gates: 'wall', barrage: 'i-barrage', weights: 'i-weight', spikes: 'i-spikes' };
 
 // ---------------------------------------------------------------- shared helpers
-const twarn = (k = 1) => clamp(1.02 - (R.d - 2) * .045, .76, 1.02) * k * stats.warnMul * (R.debuff === 'quick' ? .85 : 1);
+const twarn = (k = 1) => clamp(k, 1, 1.5) * stats.warnMul * (R.debuff === 'quick' ? .85 : 1);
 const hitR = () => HIT_R * stats.hitMul;
 function strike() { hurt(); return G.phase !== 'play'; }
 function sheet(c, src, n, f, cx, cy, h, o = {}) { // one frame of a sprite strip, centred (or anchored) at cx, cy

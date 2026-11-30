@@ -196,7 +196,7 @@ MOB.archer = {
   upd(z, h) {
     const e = z.t - z.t1;
     if (z.ph === 'rise') { if (e >= .35) { z.ph = 'aim'; z.t1 = z.t; Snd.fx('bowshot', .25, .6); } return false; }
-    if (z.ph === 'aim') { if (e < z.aimT * .62) { const want = Math.atan2(H.y - z.y, H.x - z.x); let da = Math.atan2(Math.sin(want - z.ang), Math.cos(want - z.ang)); z.ang += da * Math.min(1, h * 10); }
+    if (z.ph === 'aim') { if (e < z.aimT * .45) { const want = Math.atan2(H.y - z.y, H.x - z.x); let da = Math.atan2(Math.sin(want - z.ang), Math.cos(want - z.ang)); z.ang += da * Math.min(1, h * 10); }
       if (e >= z.aimT) { z.ph = 'fire'; z.t1 = z.t; z.k = 0; } return false; }
     if (z.ph === 'fire') {
       while (z.k < z.per && e >= z.k * .13) { const sp = z.ang + (z.k % 2 ? 1 : -1) * .075 * Math.ceil(z.k / 2); shot(z.x + Math.cos(z.ang) * 9, z.y - 3.6 + Math.sin(z.ang) * 9, Math.cos(sp) * z.sp, Math.sin(sp) * z.sp, 1.25, { shape: 'shard' }); z.k++; Snd.fx('arrow', .4, 1 + z.k * .05); }
@@ -207,7 +207,7 @@ MOB.archer = {
   },
   draw(c, z, a) {
     const e = z.t - z.t1;
-    if (z.ph === 'aim') { const k = clamp(e / z.aimT, 0, 1), locked = e >= z.aimT * .62, L = 150;
+    if (z.ph === 'aim') { const k = clamp(e / z.aimT, 0, 1), locked = e >= z.aimT * .45, L = 150;
       c.save(); c.translate(z.x + Math.cos(z.ang) * 9, z.y - 3.6 + Math.sin(z.ang) * 9); c.rotate(z.ang);
       if (locked) { teleFill(c, k); c.fillRect(0, -2.6, L, 5.2); teleLine(c, k); c.strokeRect(0, -2.6, L, 5.2); }
       else { c.strokeStyle = 'rgba(255,90,70,.35)'; c.lineWidth = .4; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(0, 0); c.lineTo(L, 0); c.stroke(); c.setLineDash([]); }
@@ -538,14 +538,14 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
 
 // ---------------------------------------------------------------- v41: a red "!" for the shots of the archer and the spears
 { const _ad = MOB.archer.draw; MOB.archer.draw = function (c, z, a) { _ad.call(this, c, z, a);
-    if (z.ph === 'aim') { const e = z.t - z.t1; if (e >= z.aimT * .62) bangMark(c, clamp(z.x + Math.cos(z.ang) * 15, 4.5, 95.5), clamp(z.y - 3.6 + Math.sin(z.ang) * 15, 4.5, 95.5), e / z.aimT, a); } }; }
+    if (z.ph === 'aim') { const e = z.t - z.t1; if (e >= z.aimT * .45) bangMark(c, clamp(z.x + Math.cos(z.ang) * 15, 4.5, 95.5), clamp(z.y - 3.6 + Math.sin(z.ang) * 15, 4.5, 95.5), e / z.aimT, a); } }; }
 { const J = ALL.javelins, _jd = J.draw; J.draw = function (c, z, a) { _jd.call(this, c, z, a);
     for (const s of z.sps) { if (s.x0 == null || s.go || s.gone) continue; const k = (z.t - s.t0) / s.ww; if (k < .62) continue;
       bangMark(c, clamp(s.x0 + Math.cos(s.a) * 11, 4.5, 95.5), clamp(s.y0 + Math.sin(s.a) * 11, 4.5, 95.5), (k - .62) / .38, a, .8); } }; }
 
 // ---------------------------------------------------------------- v43: the slow, dull attacks are gone
 // (they let you stand around; what is left asks for quick hands). Foes that knew them keep the rest of their pool.
-const DULL_PAT = ['eclipse', 'shatter', 'sprinkler', 'coins', 'bounce', 'pears', 'ramcharge', 'organ', 'pages', 'silk', 'mill', 'beacon'];
+const DULL_PAT = ['minions', 'eclipse', 'shatter', 'sprinkler', 'coins', 'bounce', 'pears', 'ramcharge', 'organ', 'pages', 'silk', 'mill', 'beacon'];
 REMOVED_PAT.push(...DULL_PAT);
 ALL_PATTERNS.splice(0, ALL_PATTERNS.length, ...ALL_PATTERNS.filter((k) => !REMOVED_PAT.includes(k)));
 (() => {

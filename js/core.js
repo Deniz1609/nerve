@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 43;
+const GAME_V = 44;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -488,8 +488,8 @@ const FINAL_WORLD = WORLDS.length;
 // A chapter's king is a spike on top: harder than the next chapter's first foe.
 const levelIndex = (w, k) => (w - 1) * 4 + Math.min(k, 4) - 1;
 function levelD(w, k, j = 1) {
-  let d = 3.85 + levelIndex(w, k) * .06;           // v39: 3.85 (chapter 1, foe 1: a Dark Souls fight from the start) .. 6.19 (chapter 10, foe 4)
-  if (k >= 5) d += .6 + w * .03;                    // kings: +0.63 .. +0.9
+  let d = 5.4 + levelIndex(w, k) * .025;           // v44: hard from the very first foe (5.4) .. 6.4 (chapter 10, foe 4); was 3.85 .. 6.19
+  if (k >= 5) d += .5 + w * .03;                    // kings: +0.53 .. +0.8
   return Math.min(d, 8.5);                          // v36: a new journey keeps every attack as it was (see ngW)
 }
 // New Game+ (a new journey), the Dark Souls way: the same foes with the same attacks, but they last longer, hit harder

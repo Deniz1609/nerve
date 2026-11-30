@@ -209,7 +209,7 @@ RITE.skulls = {
 // ---- HUNTING SPEARS: one spear after another from the edges, aimed at you, the beat quickening; then a ring at once
 RITE.javelins = {
   spawn(d) {
-    const n = Math.min(16, 8 + Math.round((d - 2) * 2)), ww = clamp(.78 - (d - 2) * .03, .62, .78), sp = Math.min((74 + 5 * d) * (R.speedK || 1), 108);
+    const n = Math.min(16, 8 + Math.round((d - 2) * 2)), ww = twarn(.8), sp = Math.min((74 + 5 * d) * (R.speedK || 1), 108);
     let t = .35, iv = clamp(.72 - (d - 2) * .025, .56, .72); const sps = [];
     for (let i = 0; i < n; i++) { sps.push({ t0: t, ww }); t += iv; iv = Math.max(.44, iv * .95); }
     const m = d < 3 ? 3 : d < 4.5 ? 5 : 7, tf = t + .55; // the finale: a ring of spears, all aimed where you stand, each from its own side

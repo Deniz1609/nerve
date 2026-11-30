@@ -100,7 +100,7 @@ kbDef('brands', {
 // ---- 2 · WEIR PIKES (the Verdigris Weir): drowned pike skulls on the walls spit water in pulses; slip through between pulses
 kbDef('pikes', {
   spawn(d) {
-    const q = kbQ(d), beat = kbBeat(d) + .14, warn = twarn(.9), n = Math.round(5 + q * 3), fd = .72, vol = [];
+    const q = kbQ(d), beat = kbBeat(d) + .24, warn = twarn(.9), n = Math.round(5 + q * 3), fd = .72, vol = []; // v44: +.1 s per pulse (1 s warnings stacked too many lanes)
     let ax = Math.random() < .5 ? 'h' : 'v';
     for (let i = 0; i < n; i++) vol.push({ t0: .15 + i * beat, mk: (z) => {
       ax = ax === 'h' ? 'v' : 'h'; const P = ax === 'h' ? H.y : H.x, o = [], side = Math.random() < .5;
@@ -376,9 +376,9 @@ if (typeof rushCfg === 'function') { const _rushCfgK = rushCfg; rushCfg = functi
 
 // ---------------------------------------------------------------- the tempo: a dance, not a wait
 const _fightExtrasK = fightExtras;
-fightExtras = function (...a) { const o = _fightExtrasK(...a); o.rest = Math.max(.14, (o.rest || 1) * .68); o.spd = (o.spd || 1) * 1.06; return o; };
+fightExtras = function (...a) { const o = _fightExtrasK(...a); o.rest = .08; /* v44: next attack right away */ o.spd = (o.spd || 1) * 1.06; return o; };
 const _runTrackK = runTrack;
-runTrack = function (tr, h, side) { const had = tr.pre; _runTrackK(tr, h, side); if (tr.pre && tr.pre !== had && tr.pre.dur > .5) tr.pre.dur = .4; }; // a short wind-up
+runTrack = function (tr, h, side) { const had = tr.pre; _runTrackK(tr, h, side); if (tr.pre && tr.pre !== had && tr.pre.dur > .3) tr.pre.dur = .25; }; // a short wind-up (v44: .4 -> .25)
 const TEMPO = new Set(['rain', 'sleet', 'burst', 'bounce', 'sprinkler', 'spiral', 'arrows', 'phantom']);
 const _startPatternK = startPattern;
 startPattern = function (tr, type, side) {
