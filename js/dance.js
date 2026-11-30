@@ -672,7 +672,7 @@ const dnCellAt = (x, y) => DN_HEX.cells.reduce((b, c0) => ((c0.x - x) ** 2 + (c0
 function dnHexPath(c, x, y, s) { c.beginPath(); for (let i = 0; i < 6; i++) { const an = -Math.PI / 2 + i * Math.PI / 3; c.lineTo(x + Math.cos(an) * s, y + Math.sin(an) * s); } c.closePath(); }
 DN.web = {
   spawn(d) {
-    const q = dnQ(d), beat = clamp(.62 - q * .12, .48, .62), plan = [];
+    const q = dnQ(d), beat = clamp(.95 - q * .1, .85, .95), plan = []; // v49: slower (was .48 .. .62 s)
     const add = (type, n) => { for (let i = 0; i < n; i++) plan.push({ type, i }); };
     add('color', 3 + (q > .5 ? 1 : 0)); if (q > .35) add('band', 4); add('ring', 4); add('color', 3);
     let t = .75; for (const b of plan) { b.t = t; t += beat; }
@@ -689,11 +689,11 @@ DN.web = {
   upd(z, h) {
     const t = z.t, m = hitR() * .35;
     z.plan.forEach((b, i) => {
-      if (!b.picked && t >= b.t - (b.type === 'spider' ? .8 : z.wd)) { b.picked = true; this.pick(z, b, i); if (b.type === 'spider') Snd.charge(.7); }
+      if (!b.picked && t >= b.t - (b.type === 'spider' ? 1 : z.wd)) { b.picked = true; this.pick(z, b, i); if (b.type === 'spider') Snd.charge(.7); }
     });
     for (const b of z.plan) {
       if (b.type === 'spider') {
-        if (t < b.t) continue; const x = b.dir > 0 ? -12 + (t - b.t) * 100 : 112 - (t - b.t) * 100;
+        if (t < b.t) continue; const x = b.dir > 0 ? -12 + (t - b.t) * 75 : 112 - (t - b.t) * 75;
         if (!b.go) { b.go = true; Snd.fx('hit-crush', .3, .8); }
         if ((H.x - x) ** 2 + (H.y - b.y) ** 2 < (7.5 + hitR() * .5) ** 2) return strike();
         if (x > 125 || x < -25) dnEnd(z);
@@ -712,9 +712,9 @@ DN.web = {
     for (const b of z.plan) {
       if (!b.picked) continue;
       if (b.type === 'spider') {
-        const k = clamp((t - (b.t - .8)) / .8, 0, 1);
+        const k = clamp((t - (b.t - 1)) / 1, 0, 1);
         if (t < b.t) { c.fillStyle = dnWarnFill(k); c.fillRect(0, b.y - 9, 100, 18); c.strokeStyle = dnWarnLine(k); c.lineWidth = .4; c.strokeRect(-1, b.y - 9, 102, 18); }
-        const x = t < b.t ? (b.dir > 0 ? -12 + k * 6 : 112 - k * 6) : b.dir > 0 ? -12 + (t - b.t) * 100 : 112 - (t - b.t) * 100;
+        const x = t < b.t ? (b.dir > 0 ? -12 + k * 6 : 112 - k * 6) : b.dir > 0 ? -12 + (t - b.t) * 75 : 112 - (t - b.t) * 75;
         this.spider(c, x, b.y, t, b.dir);
         continue;
       }
