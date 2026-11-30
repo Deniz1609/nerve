@@ -492,7 +492,7 @@ function runTrack(tr, h, side) {
   if (tr.p) { tr.p.t += h; tr.p.upd(tr.p, h); if (tr.p.t >= tr.p.dur && (!R.sched.length || tr.p.t > tr.p.dur + 1.5)) { /* shots it has queued still belong to it */ tr.p = null; tr.gap = R.stand && !side ? .25 : (side ? .9 : R.rest) * (1 - .5 * rageK()); if (!side) volleyDone(); } return; }
   if (!side) { // only one attack plays at a time: wait until the last one (and its shots) has left the field
     const live = attacksLive(), inBox = W.bullets.filter((b) => b.x > -3 && b.x < 103 && b.y > -3 && b.y < 103).length; R.tailT = !live && inBox ? (R.tailT || 0) + h : 0;
-    if (live || (inBox > 3 && R.tailT < .6)) return; // the last few stray shots do not hold up the next attack
+    if (live || (inBox > 3 && R.tailT < .3)) return; // the last few stray shots do not hold up the next attack
   }
   tr.gap -= h; if (tr.gap > 0) return;
   if (side && (hazLive() || gargLive() || W.minions.length || R.breathT > 0 || R.stand || R.wantGates || attacksLive() >= 1)) { tr.gap = .5; return; }
@@ -1492,12 +1492,14 @@ function simStep(h) {
     if (segPointDist(H.px, H.py, H.x, H.y, s.x, s.y) < hr + 4.4) {
       W.swords.splice(i, 1);
       if (s.kind === 'arrow') { startArrowCine(s.x, s.y); return; }
+      if (s.kind === 'flask') { takeFlask(s); continue; } // v39 (vigil.js): a healing flask
       if (s.kind === 'spell') { castSpell(s); const sl = R.spells.find((q) => q.id === s.spell); if (sl) sl.cd = SPELLS[s.spell].cd; continue; }
       flyToBoss(s.x, s.y, swordDamage(), 'sword'); Snd.sword(); buzz(12);
       burstParts(s.x, s.y, 12, stats.weapon.fx ? WFX[stats.weapon.fx].col : '#ffe2a0', 30, .4); R.swordT = 2.8 * stats.wInt;
     } else if (s.t >= s.life) {
       W.swords.splice(i, 1); burstParts(s.x, s.y, 6, '#ffe2a0', 14, .4);
       if (s.kind === 'sword') R.swordT = Math.min(R.swordT, .9);
+      if (s.kind === 'flask') R.flaskT = Math.min(R.flaskT || 0, 3);
       if (s.kind === 'spell') { const sl = R.spells.find((q) => q.id === s.spell); if (sl) sl.cd = 2; }
     }
   }
@@ -1820,6 +1822,7 @@ function drawSpeech(c, say, bx, by) {
   for (const s of W.swords) {
     const left = s.life - s.t; if (left < 2 && Math.floor(s.t * 8) % 2) continue;
     const pulse = 1 + Math.sin(G.time * 6) * .06, k = Math.min(1, s.t / .3);
+    if (s.kind === 'flask') { drawFlaskPickup(c, s, k); continue; }
     if (s.kind === 'arrow') { c.save(); c.translate(s.x, s.y + Math.sin(G.time * 3) * .8); c.scale(k, k); c.fillStyle = 'rgba(255,122,42,.22)'; c.beginPath(); c.arc(0, 0, 9 + Math.sin(G.time * 6), 0, TAU); c.fill(); c.rotate(Math.sin(G.time * 2.5) * .25); drawArrowShape(c, 17, 1, G.time); c.restore(); continue; }
     c.save(); c.translate(s.x, s.y + Math.sin(G.time * 3 + s.x) * .8); c.scale(k * pulse, k * pulse);
     if (s.kind === 'spell') {
@@ -2176,17 +2179,58 @@ function drawPad(c) {
     const cx = p.sx + p.s / 2, cy = p.sy + p.s / 2, r = Math.max(26, p.s * .15) + Math.sin(G.time * 5) * 3;
     c.fillStyle = 'rgba(232,121,43,.1)'; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill();
     c.strokeStyle = 'rgba(232,150,70,.85)'; c.lineWidth = 2.5; c.setLineDash([6, 6]); c.lineDashOffset = -G.time * 12; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke(); c.setLineDash([]);
-    c.save(); c.translate(cx - 12, cy - 12); c.strokeStyle = '#e6dccb'; c.lineWidth = 2.2; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(glyph('thumb')); c.restore();
+    drawPointHand(c, cx, cy + 4, Math.max(16, r * .62), G.time); // v39: a hand pointing up at the arena
     c.font = `600 14px ${SERIF}`; c.fillStyle = 'rgba(230,220,203,.92)';
     c.fillText(G.phase === 'paused' ? tl('Touch here to continue') : tl('Touch here to start'), cx, cy + r + 18);
-    c.font = `italic 12px ${SERIF}`; c.fillStyle = 'rgba(230,220,203,.5)';
-    c.fillText(tl('anywhere in the square works'), cx, cy + r + 35);
   } else {
     c.fillStyle = 'rgba(200,40,40,.55)'; c.beginPath(); c.arc(hx, hy, 4.5, 0, TAU); c.fill();
     c.strokeStyle = 'rgba(200,170,110,.25)'; c.lineWidth = 1.5; c.beginPath(); c.arc(ptr.sx, ptr.sy, 24, 0, TAU); c.stroke();
   }
   c.restore();
-}function drawHeart(c) {
+}// v39: a pale hand in a dark sleeve, the index finger raised towards the arena, tapping gently
+function drawPointHand(c, x, y, s, t) {
+  const tap = Math.max(0, Math.sin(t * 3.2)) ** 3 * .14;
+  c.save(); c.translate(x, y - tap * s); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
+  const ink = '#2e1f16', lw = .055;
+  // the shadow it casts on the square
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(.22, 1.28 + tap, .78, .13, 0, 0, TAU); c.fill();
+  // the sleeve: dark wool with a worn gold hem
+  const sl = c.createLinearGradient(-.5, .78, .98, 1.2); sl.addColorStop(0, '#3a2a20'); sl.addColorStop(.5, '#241912'); sl.addColorStop(1, '#140e0a');
+  c.fillStyle = sl; c.beginPath(); c.moveTo(-.5, .78); c.lineTo(.98, .78); c.lineTo(1.04, 1.24); c.quadraticCurveTo(.25, 1.32, -.56, 1.24); c.closePath(); c.fill();
+  c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+  c.strokeStyle = '#c9a050'; c.lineWidth = .07; c.beginPath(); c.moveTo(-.48, .86); c.lineTo(.97, .86); c.stroke();
+  c.strokeStyle = 'rgba(201,160,80,.45)'; c.lineWidth = .03; c.beginPath(); c.moveTo(-.5, .95); c.lineTo(.99, .95); c.stroke();
+  c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = .03; for (const fx of [-.1, .3, .7]) { c.beginPath(); c.moveTo(fx, 1); c.quadraticCurveTo(fx + .05, 1.12, fx + .02, 1.25); c.stroke(); }
+  const skin = (y0, y1) => { const g = c.createLinearGradient(-.4, y0, .9, y1); g.addColorStop(0, '#f1e0c8'); g.addColorStop(.55, '#d9bd9c'); g.addColorStop(1, '#a9876a'); return g; };
+  // the palm and the back of the hand
+  c.fillStyle = skin(-.2, .85); c.beginPath(); c.moveTo(-.36, .8); c.quadraticCurveTo(-.44, .2, -.24, -.08); c.lineTo(.86, -.04); c.quadraticCurveTo(.98, .35, .9, .8); c.closePath(); c.fill();
+  c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+  // the three curled fingers, their knuckles in a row
+  for (let i = 0; i < 3; i++) {
+    const fx = .12 + i * .25, top = -.2 + i * .05;
+    c.fillStyle = skin(top, top + .5); c.beginPath(); c.moveTo(fx, top + .5); c.lineTo(fx, top + .12); c.quadraticCurveTo(fx, top - .04, fx + .125, top - .04); c.quadraticCurveTo(fx + .25, top - .04, fx + .25, top + .12); c.lineTo(fx + .25, top + .5); c.closePath(); c.fill();
+    c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+    c.strokeStyle = 'rgba(120,80,55,.55)'; c.lineWidth = .028; c.beginPath(); c.moveTo(fx + .05, top + .2); c.quadraticCurveTo(fx + .125, top + .25, fx + .2, top + .2); c.stroke(); // the crease of the curled joint
+    c.fillStyle = 'rgba(255,240,220,.45)'; c.beginPath(); c.ellipse(fx + .09, top + .06, .045, .025, -.3, 0, TAU); c.fill(); // light on the knuckle
+  }
+  // the raised index finger
+  c.fillStyle = skin(-1.3, -.1); c.beginPath(); c.moveTo(-.25, -.02); c.lineTo(-.25, -1.12); c.quadraticCurveTo(-.25, -1.3, -.08, -1.3); c.quadraticCurveTo(.1, -1.3, .1, -1.12); c.lineTo(.12, -.02); c.closePath(); c.fill();
+  c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+  c.fillStyle = 'rgba(255,248,236,.5)'; c.beginPath(); c.roundRect(-.2, -1.15, .07, .9, .035); c.fill(); // the light along its edge
+  c.fillStyle = '#f2ddd0'; c.strokeStyle = 'rgba(110,70,50,.7)'; c.lineWidth = .025; c.beginPath(); c.roundRect(-.17, -1.24, .19, .22, .08); c.fill(); c.stroke(); // the nail
+  c.strokeStyle = 'rgba(120,80,55,.6)'; c.lineWidth = .03;
+  for (const cy of [-.78, -.45]) { c.beginPath(); c.moveTo(-.2, cy); c.quadraticCurveTo(-.07, cy + .04, .06, cy); c.stroke(); c.beginPath(); c.moveTo(-.17, cy + .05); c.quadraticCurveTo(-.07, cy + .08, .03, cy + .05); c.stroke(); }
+  // the thumb, folded across the curled fingers
+  c.fillStyle = skin(.1, .6); c.beginPath(); c.moveTo(-.38, .5); c.quadraticCurveTo(-.3, .2, .05, .16); c.quadraticCurveTo(.42, .12, .5, .24); c.quadraticCurveTo(.5, .36, .3, .38); c.quadraticCurveTo(0, .4, -.2, .62); c.closePath(); c.fill();
+  c.strokeStyle = ink; c.lineWidth = lw; c.stroke();
+  c.fillStyle = '#efd8c8'; c.strokeStyle = 'rgba(110,70,50,.6)'; c.lineWidth = .02; c.beginPath(); c.ellipse(.38, .25, .1, .07, -.15, 0, TAU); c.fill(); c.stroke();
+  c.strokeStyle = 'rgba(120,80,55,.45)'; c.lineWidth = .028; c.beginPath(); c.moveTo(-.28, .62); c.quadraticCurveTo(.2, .48, .62, .64); c.stroke(); // the line of the palm
+  // a soft glow at the fingertip, where it points
+  c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(-.07, -1.38, 0, -.07, -1.38, .4); gl.addColorStop(0, `rgba(255,200,120,${(.35 + tap * 2).toFixed(3)})`); gl.addColorStop(1, 'rgba(255,200,120,0)');
+  c.fillStyle = gl; c.beginPath(); c.arc(-.07, -1.38, .4, 0, TAU); c.fill();
+  c.restore();
+}
+function drawHeart(c) {
   if (G.phase === 'dead') return;
   const waiting = G.phase === 'ready' || G.phase === 'paused';
   if (waiting) { c.strokeStyle = 'rgba(244,234,213,.35)'; c.lineWidth = .5; c.beginPath(); c.arc(H.x, H.y, 7 + Math.sin(G.time * 5) * 1, 0, TAU); c.stroke(); }

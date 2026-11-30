@@ -955,3 +955,28 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 .dialog.presence .pres-line{margin:6px 4px 16px;font:500 17px/1.45 var(--serif);letter-spacing:.02em;text-align:center;color:#eadcc2;text-shadow:0 0 14px rgba(170,24,18,.55),0 1px 2px #000}
 /* v36: the title shows the hall's first frame at once, so the screen is never black while the video loads */
 .title-scr{background:#000 url(art/ui/hall.webp) center/cover no-repeat}
+
+/* v39: volume sliders */
+.set-vol{padding-top:0}
+.set-vol>div{font-size:13px;color:var(--dim,#a99878)}
+.vol{display:flex;align-items:center;gap:10px;flex:0 0 58%}
+.vol b{font:600 12px var(--serif);color:#d9c9a8;min-width:38px;text-align:right}
+.vol input{-webkit-appearance:none;appearance:none;flex:1;height:22px;background:transparent;margin:0}
+.vol input::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--ember,#e8792b) var(--v),#2a221a var(--v));border:1px solid var(--line2,#3a3026)}
+.vol input::-moz-range-track{height:4px;background:linear-gradient(90deg,var(--ember,#e8792b) var(--v),#2a221a var(--v));border:1px solid var(--line2,#3a3026)}
+.vol input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-7px;background:#d9ab4c;border:1px solid #f4e2b0;transform:rotate(45deg);box-shadow:0 0 6px rgba(232,121,43,.6)}
+.vol input::-moz-range-thumb{width:14px;height:14px;background:#d9ab4c;border:1px solid #f4e2b0;border-radius:0;transform:rotate(45deg)}
+
+/* v39: the fight card: the Soul beside its level and health, labelled gear and flask */
+.dialog.prep .pr-you{gap:12px}
+.pr-hero{width:56px;height:56px;flex:0 0 56px;border:1px solid rgba(200,170,110,.25);background:radial-gradient(#1e1914,#0a0806)}
+.pr-me{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.pr-me .lv{align-self:flex-start}
+.pr-eq{display:flex;align-items:center;gap:12px}
+.pr-lab{flex:0 0 auto;font:600 11px var(--serif);letter-spacing:.2em;text-transform:uppercase;color:#c8a860;writing-mode:horizontal-tb}
+.pr-eq .pr-gear{flex:1}
+.dialog.prep .row .btn.pr-flask{flex:1.9 1 0;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px;white-space:nowrap;letter-spacing:0}
+.dialog.prep .pr-row .btn:not(.pr-flask){flex:1 1 0;padding-left:6px;padding-right:6px}
+.pr-flask svg{flex-shrink:0}
+.pr-flask span{font:600 11px var(--serif);letter-spacing:.03em}
+.pr-flask b{font:700 14px var(--serif);color:#e9cf86}

@@ -13,7 +13,7 @@ const MOB_KINDS = [['rope', 'worm'], ['worm', 'bell'], ['orb', 'bell'], ['hood',
 const PJ_KIND = ['knot', 'jade', 'sun', 'moth', 'plumb', 'jade', 'sun', 'swallow', 'plumb', 'quill'];
 const MOBS = {
   rope: { name: 'Knot Hangman', side: true, desc: 'Throws a noose <b class="r">where you stand</b>. Leave the ring before it snaps shut.' },
-  worm: { name: 'Banded Worm', side: true, desc: 'Lunges out of the wall along <b class="r">your row</b>. Step out of the marked lane.' },
+  worm: { name: 'Banded Worm', side: true, desc: 'Bursts out of <b class="r">every wall</b> through where you stand, lane after lane, and stays in it a moment. It ends with <b class="r">two lanes crossing on you</b>.' },
   bell: { name: 'Bell Hermit', side: true, desc: 'Rings a wave across the arena. <b>Stand in the gap</b> the light shows.' },
   orb: { name: 'Orrery Mite', side: false, desc: 'Digs out of the floor and fires <b class="r">rings of sparks</b>. Stand between the rays.' },
   ink: { name: 'Inkling', side: false, desc: 'Dashes along a <b class="r">marked lane</b>, again and again.' },
@@ -236,13 +236,16 @@ const sideX = (side) => side ? 100 + sideRoom() * .5 : -sideRoom() * .5;
 // ---- the hangman throws a noose where you stand; leave the ring before it snaps
 MOB.rope = {
   spawn(d) {
-    const n = d < 3 ? 3 : d < 4.6 ? 4 : 5, warn = twarn(1), gapT = warn * .78, side = H.x < 50 ? 1 : 0;
-    newHaz('rope', .6 + (n - 1) * gapT + warn + .6, { n, k: 0, gapT, warnT: warn, side, y: clamp(H.y, 22, 78), loops: [] });
+    // v39: more nooses, closer together, and every second one is thrown where you are heading, not where you stand
+    const n = d < 4.6 ? 6 : d < 5.6 ? 7 : 8, warn = twarn(.85), gapT = warn * .5, side = H.x < 50 ? 1 : 0;
+    newHaz('rope', .6 + (n - 1) * gapT + warn + .6, { n, k: 0, gapT, warnT: warn, side, y: clamp(H.y, 22, 78), loops: [], vx: 0, vy: 0, lx: H.x, ly: H.y, lt: 0 });
     Snd.fx('fog', .3, 1.4);
   },
   upd(z) {
     const hr = hitR();
-    while (z.k < z.n && z.t >= .6 + z.k * z.gapT) { z.k++; z.loops.push({ x: clamp(H.x, 10, 90), y: clamp(H.y, 10, 90), t0: z.t, snap: false }); Snd.sword(); }
+    const dt = z.t - z.lt; if (dt > 1e-4) { const q = Math.min(1, dt / .18); z.vx += ((H.x - z.lx) / dt - z.vx) * q; z.vy += ((H.y - z.ly) / dt - z.vy) * q; } z.lx = H.x; z.ly = H.y; z.lt = z.t;
+    while (z.k < z.n && z.t >= .6 + z.k * z.gapT) { const lead = z.k % 2 ? .42 : 0; z.k++;
+      z.loops.push({ x: clamp(H.x + z.vx * lead * z.warnT, 10, 90), y: clamp(H.y + z.vy * lead * z.warnT, 10, 90), t0: z.t, snap: false }); Snd.sword(); }
     for (const l of z.loops) { const k = z.t - l.t0 - z.warnT; if (k < 0) continue;
       if (!l.snap) { l.snap = true; Snd.crack(); }
       const rr = 8.5 * (1 - Math.min(1, k / .14) * .55); // the ring pulls shut: whatever is inside it when it closes is caught
@@ -269,43 +272,62 @@ MOB.rope = {
     sheet(c, 'mob/rope', 4, f, sideX(z.side), z.y + h * .45, h, { ay: 1, flip: z.side === 1, a: a * clamp(z.t / .3, 0, 1) });
   },
 };
-// ---- the worm lunges out of the wall along your row
+// ---- the worm lunges out of the walls through where you stand (v39: reworked, it was far too easy)
+// It strikes from all four walls now, across the whole arena (no safe far end), each lane marked while the last one
+// is still warning, its body stays in the lane for a moment, and it ends with two lanes at once crossing on you.
 MOB.worm = {
   spawn(d) {
-    const n = d < 3 ? 3 : 4, warn = twarn(.95), beat = warn + (d >= 4 ? .45 : .7), side0 = H.x < 50 ? 0 : 1, ls = [];
-    for (let i = 0; i < n; i++) ls.push({ side: d >= 3.4 ? (side0 + i) % 2 : side0, t0: .4 + i * beat, y: null, hit: false });
-    newHaz('worm', ls[n - 1].t0 + warn + 1, { ls, warnT: warn });
+    const n = d < 4.6 ? 5 : d < 5.6 ? 6 : 7, warn = twarn(.82), beat = warn * .62, ls = [];
+    let side = H.x < 50 ? 0 : 1;
+    for (let i = 0; i < n; i++) {
+      const ax = d < 4 ? (i % 3 === 2 ? 'v' : 'h') : (i % 2 ? 'v' : 'h');
+      ls.push({ ax, side, t0: .4 + i * beat, pos: null, hit: false }); side = 1 - side;
+    }
+    const tf = .4 + n * beat + .15; // the finale: a row and a column at once, crossing where you stand
+    ls.push({ ax: 'h', side: H.x < 50 ? 1 : 0, t0: tf, pos: null, hit: false, twin: true }, { ax: 'v', side: H.y < 50 ? 1 : 0, t0: tf, pos: null, hit: false, twin: true });
+    newHaz('worm', tf + warn + 1.05, { ls, warnT: warn });
   },
+  HOLD: .55, // how long the body stays in its lane after the lunge
   upd(z) {
     const hr = hitR();
     for (const l of z.ls) {
       const k = z.t - l.t0; if (k < 0) continue;
-      if (l.y == null) { l.y = clamp(H.y, 7, 93); Snd.squish(); }
+      if (l.pos == null) { l.pos = clamp(l.ax === 'h' ? H.y : H.x, 7, 93); if (!l.twin || l.ax === 'h') Snd.squish(); }
       const s = k - z.warnT; if (s < 0) continue;
-      if (!l.hit) { l.hit = true; Snd.fx('hit-axe', .45, .7); G.shake = Math.max(G.shake, .35); }
-      const reach = 74 * clamp(s / .1, 0, 1);
-      if (s < .32 && Math.abs(H.y - l.y) < 5.2 + hr * .4 && (l.side ? 100 - H.x : H.x) < reach + hr * .3) { if (strike()) return true; }
+      if (!l.hit) { l.hit = true; Snd.fx('hit-axe', .5, .65); G.shake = Math.max(G.shake, .45); }
+      const reach = 104 * clamp(s / .1, 0, 1), across = l.ax === 'h' ? H.y : H.x, along = l.ax === 'h' ? H.x : H.y;
+      if (s < this.HOLD && Math.abs(across - l.pos) < 5.2 + hr * .4 && (l.side ? 100 - along : along) < reach + hr * .3) { if (strike()) return true; }
     }
     return false;
   },
   draw(c, z, a) {
     for (const l of z.ls) {
-      if (l.y == null) continue;
-      const k = (z.t - l.t0) / z.warnT, s = z.t - l.t0 - z.warnT; if (s > .8) continue;
-      c.save(); c.globalAlpha = a; if (l.side) { c.translate(100, 0); c.scale(-1, 1); }
-      if (s < 0) { teleFill(c, k); c.fillRect(0, l.y - 5.5, 74, 11); teleLine(c, k); c.strokeRect(0, l.y - 5.5, 74, 11); }
-      else if (s < .32) { teleFill(c, 1, true); c.fillRect(0, l.y - 5.5, 74, 11); }
+      if (l.pos == null) continue;
+      const k = (z.t - l.t0) / z.warnT, s = z.t - l.t0 - z.warnT; if (s > .85) continue;
+      c.save(); c.globalAlpha = a;
+      const lane = (x0, x1) => (l.ax === 'h' ? c.rect(l.side ? 100 - x1 : x0, l.pos - 5.5, x1 - x0, 11) : c.rect(l.pos - 5.5, l.side ? 100 - x1 : x0, 11, x1 - x0));
+      if (s < 0) { teleFill(c, k); c.beginPath(); lane(0, 100); c.fill(); teleLine(c, k); c.stroke();
+        // the wall it will burst from sheds a little dust
+        const wx = l.ax === 'h' ? (l.side ? 99 : 1) : l.pos, wy = l.ax === 'h' ? l.pos : (l.side ? 99 : 1);
+        c.fillStyle = `rgba(200,170,120,${(.25 + .4 * k).toFixed(3)})`; for (let i = 0; i < 4; i++) { const j = Math.sin(G.time * 31 + i * 2.1 + l.pos) * 4; c.fillRect(wx + (l.ax === 'h' ? 0 : j) - .4, wy + (l.ax === 'h' ? j : 0) - .4, .8, .8); }
+      } else if (s < this.HOLD) { teleFill(c, 1, true); c.beginPath(); lane(0, 104 * clamp(s / .1, 0, 1)); c.fill(); }
+      if (l.ax === 'v') { // a column worm comes through the top or bottom wall, drawn inside the arena
+        const out = s < 0 ? 0 : s < this.HOLD ? clamp(s / .1, 0, 1) : clamp(1 - (s - this.HOLD) / .3, 0, 1), rot = l.side ? -Math.PI / 2 : Math.PI / 2, Y = l.side ? 106 : -6;
+        const al = clamp(k * 3, 0, 1) * (s > .75 ? 1 - (s - .75) / .1 : 1);
+        if (out <= .05) sheet(c, 'mob/worm', 4, k < .5 ? 0 : 2, l.pos, l.side ? 101 : -1, 12, { rot, a: al });
+        else sheet(c, 'mob/worm', 4, 3, l.pos, Y, 13, { w: 18 + 92 * out, ax: 0, rot, a: al });
+      }
       c.restore();
     }
   },
   side(c, z, a) {
     for (const l of z.ls) {
-      if (l.y == null) continue;
-      const s = z.t - l.t0 - z.warnT, k = (z.t - l.t0) / z.warnT; if (s > .8) continue;
-      const out = s < 0 ? 0 : s < .42 ? clamp(s / .1, 0, 1) : clamp(1 - (s - .42) / .3, 0, 1), X = l.side ? 100 + sideRoom() * .25 : -sideRoom() * .25;
-      const al = a * clamp(k * 3, 0, 1) * (s > .7 ? 1 - (s - .7) / .1 : 1);
-      if (out <= .05) sheet(c, 'mob/worm', 4, k < .5 ? 0 : 2, X, l.y, 12, { flip: !!l.side, a: al });
-      else { const len = 18 + 74 * out; sheet(c, 'mob/worm', 4, 3, l.side ? 100 + 6 : -6, l.y, 13, { w: len, ax: 0, flip: !!l.side, a: al }); }
+      if (l.pos == null || l.ax !== 'h') continue;
+      const s = z.t - l.t0 - z.warnT, k = (z.t - l.t0) / z.warnT; if (s > .85) continue;
+      const out = s < 0 ? 0 : s < this.HOLD ? clamp(s / .1, 0, 1) : clamp(1 - (s - this.HOLD) / .3, 0, 1), X = l.side ? 100 + sideRoom() * .25 : -sideRoom() * .25;
+      const al = a * clamp(k * 3, 0, 1) * (s > .75 ? 1 - (s - .75) / .1 : 1);
+      if (out <= .05) sheet(c, 'mob/worm', 4, k < .5 ? 0 : 2, X, l.pos, 12, { flip: !!l.side, a: al });
+      else { const len = 18 + 92 * out; sheet(c, 'mob/worm', 4, 3, l.side ? 100 + 6 : -6, l.pos, 13, { w: len, ax: 0, flip: !!l.side, a: al }); }
     }
   },
 };
@@ -568,7 +590,7 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
   Object.assign(HAZARDS.weights, { name: 'Fallende Gewichte', desc: 'Eisengewichte krachen auf <b class="r">markierte Felder</b>. Tritt auf ein freies.' });
   Object.assign(HAZARDS.spikes, { name: 'Stachelrammen', desc: 'Die Arena teilt sich in Bahnen. Eine Bahn <b class="r">glüht rot</b>, dann schießt ein Stachelrammbock hindurch. Jeder zielt auf deine Bahn: wechsle in eine andere.' });
   Object.assign(MOBS.rope, { name: 'Knotenhenker', desc: 'Wirft eine Schlinge <b class="r">dorthin, wo du stehst</b>. Verlass den Ring, bevor er zuschnappt.' });
-  Object.assign(MOBS.worm, { name: 'Bandwurm', desc: 'Schnellt aus der Wand <b class="r">deine Reihe</b> entlang. Raus aus der markierten Bahn.' });
+  Object.assign(MOBS.worm, { name: 'Bandwurm', desc: 'Bricht aus <b class="r">jeder Wand</b> durch deinen Platz, Bahn um Bahn, und bleibt einen Moment darin liegen. Zum Schluss <b class="r">kreuzen sich zwei Bahnen auf dir</b>.' });
   Object.assign(MOBS.bell, { name: 'Glockeneremit', desc: 'Läutet eine Welle durch die Arena. <b>Stell dich in die Lücke</b>, die das Licht zeigt.' });
   Object.assign(MOBS.orb, { name: 'Orreriemilbe', desc: 'Gräbt sich aus dem Boden und schießt <b class="r">Funkenringe</b>. Stell dich zwischen die Strahlen.' });
   Object.assign(MOBS.ink, { name: 'Tintling', desc: 'Rennt eine <b class="r">markierte Bahn</b> entlang, wieder und wieder.' });

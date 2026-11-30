@@ -403,7 +403,7 @@ const _renderPrep = renderPrep;
 renderPrep = function () {
   prepInvOn = false; _renderPrep();
   const g = modal.querySelector('.dialog.prep .pr-gear'); if (!g) return;
-  g.insertAdjacentHTML('afterend', `<button class="btn ghost pr-inv" data-a="prepinv">${tl('Inventory{0}', '')}</button>`);
+  (g.closest('.pr-eq') || g).insertAdjacentHTML('afterend', `<button class="btn ghost pr-inv" data-a="prepinv">${tl('Inventory{0}', '')}</button>`);
   g.setAttribute('data-a', 'prepinv'); g.style.cursor = 'pointer';
 };
 function prepInv() {

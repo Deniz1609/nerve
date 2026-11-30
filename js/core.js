@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 38;
+const GAME_V = 39;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -50,7 +50,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('nerve.' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
   del(k) { try { localStorage.removeItem('nerve.' + k); } catch (e) { /* ignore */ } },
 };
-const settings = Object.assign({ sound: true, music: true, haptics: true, shake: true, sens: 'normal', skin: 'classic', trail: 'none' }, store.get('settings', {}));
+const settings = Object.assign({ sound: true, music: true, musVol: 1, sfxVol: 1, haptics: true, shake: true, sens: 'normal', skin: 'classic', trail: 'none' }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 // language (tl = translate): English text is the key; js/lang_de.js fills DE and translates the data at boot. Changing it reloads.
 const LANG = settings.lang === 'de' ? 'de' : 'en';
@@ -71,6 +71,8 @@ function buzz(p) { if (!settings.haptics) return; try { if (navigator.vibrate) n
 // =====================================================================
 // audio: synthesised sound effects, the recorded soundtrack
 // =====================================================================
+// v39: the volume sliders in the settings (0..1); a slider at zero is silence
+const volOf = (k) => clamp(settings[k] == null ? 1 : +settings[k], 0, 1);
 const Snd = (() => {
   let ac = null, master, sfx, mus, noiseBuf, mode = 'menu', room;
   function init() {
@@ -84,7 +86,7 @@ const Snd = (() => {
       room = ac.createConvolver(); const ir = ac.createBuffer(2, Math.round(ac.sampleRate * .9), ac.sampleRate);
       for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
       room.buffer = ir; const wet = ac.createGain(); wet.gain.value = .2; room.connect(wet); wet.connect(master);
-      sfx = ac.createGain(); sfx.gain.value = .8; sfx.connect(warm); sfx.connect(room);
+      sfx = ac.createGain(); sfx.gain.value = .8 * volOf('sfxVol'); sfx.connect(warm); sfx.connect(room);
       mus = ac.createGain(); mus.gain.value = 0; mus.connect(warm); mus.connect(room);
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -178,7 +180,8 @@ const Snd = (() => {
     if (!ac) return;
     loadSamples();
     if (!players.length) { player(); player(); }
-    const want = settings.music ? trackSrc() : '', vol = settings.music ? (LEVEL[mode] || .6) : 0;
+    if (sfx) sfx.gain.value = .8 * volOf('sfxVol');
+    const want = settings.music ? trackSrc() : '', vol = settings.music ? (LEVEL[mode] || .6) * volOf('musVol') : 0;
     if (cur && cur.src === want) { fade(cur, vol, mode === 'pause' ? .25 : .6); if (cur.a.paused && want) cur.a.play().catch(() => {}); hot(); return; }
     if (cur) { const old = cur; fade(old, 0, .7); stopLater(old, .7); }
     if (!want) { cur = null; return; }
@@ -485,7 +488,7 @@ const FINAL_WORLD = WORLDS.length;
 // A chapter's king is a spike on top: harder than the next chapter's first foe.
 const levelIndex = (w, k) => (w - 1) * 4 + Math.min(k, 4) - 1;
 function levelD(w, k, j = 1) {
-  let d = 3.2 + levelIndex(w, k) * .062;           // v38: 3.2 (chapter 1, foe 1: a real fight from the start) .. 5.62 (chapter 10, foe 4)
+  let d = 3.85 + levelIndex(w, k) * .06;           // v39: 3.85 (chapter 1, foe 1: a Dark Souls fight from the start) .. 6.19 (chapter 10, foe 4)
   if (k >= 5) d += .6 + w * .03;                    // kings: +0.63 .. +0.9
   return Math.min(d, 8.5);                          // v36: a new journey keeps every attack as it was (see ngW)
 }
@@ -502,7 +505,8 @@ function levelHP(w, k, j = 1) {
   const hp = k >= 5 ? n + 5 + Math.floor(we / 3) : n;
   return hp * ngK(j, .08);
 }
-const bossHP = (w, k, j = 1) => Math.round(levelHP(w, k, j) * expAR(Math.min(ngW(w, j), 14)) / 5) * 5;
+const BOSS_HP_K = 5; // v39: every foe lasts five times as long
+const bossHP = (w, k, j = 1) => Math.round(levelHP(w, k, j) * expAR(Math.min(ngW(w, j), 14)) * BOSS_HP_K / 5) * 5;
 // obstacles join the fights as you go (level index from which they appear)
 const HAZARDS = {
   gates: { name: 'Walls', from: 5, desc: 'Close rows of <b class="r">ancient walls</b> rush through the arena. Slip through their gaps. While they pass, every other attack holds still.' },

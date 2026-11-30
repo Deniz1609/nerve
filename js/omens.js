@@ -394,16 +394,17 @@ OMEN.hymn = {
 OMEN.mirrors = {
   HL: 6.5,
   spawn(d) {
-    const m = d < 4 ? 3 : 4, ms = [];
+    const m = d < 4.6 ? 4 : 5, ms = [];
     for (let tries = 0; ms.length < m && tries < 200; tries++) {
       const x = rand(16, 84), y = rand(16, 84);
       if (Math.hypot(x - H.x, y - H.y) < 16 || ms.some((q) => Math.hypot(q.x - x, q.y - y) < 24)) continue;
       ms.push({ x, y, th: rand(0, Math.PI), th0: 0, t1: -9 });
     }
     for (const q of ms) q.th0 = q.th;
-    const warn = twarn(1.3), n = d < 3.4 ? 4 : 5, vol = [];
-    for (let i = 0; i < n; i++) vol.push({ t0: .6 + i * (warn + .42) });
-    return newHaz('mirrors', vol[n - 1].t0 + warn + .8, { ms, vol, warnT: warn });
+    // v39: the volleys overlap (the next path is traced while the last one still burns) and later ones come in pairs
+    const warn = twarn(1.05), n = d < 4.6 ? 6 : 7, vol = [];
+    for (let i = 0; i < n; i++) { const t0 = .6 + i * warn * .72; vol.push({ t0 }); if (d >= 4.3 && i % 2 === 1) vol.push({ t0, twin: true }); }
+    return newHaz('mirrors', vol[vol.length - 1].t0 + warn + .8, { ms, vol, warnT: warn });
   },
   trace(z, sx, sy, ux, uy) { // follow the ray: reflect off mirror segments, end at the wall
     const pts = [[sx, sy]]; let x = sx, y = sy, last = null;
@@ -422,7 +423,9 @@ OMEN.mirrors = {
     return pts;
   },
   aim(z, v) {
-    const cand = z.ms.filter((q) => Math.hypot(q.x - H.x, q.y - H.y) > 10), M = pick(cand.length ? cand : z.ms);
+    const busy = new Set(z.vol.filter((o) => o !== v && o.M && z.t < o.t0 + z.warnT + .45).map((o) => o.M)); // a mirror still in use keeps its angle
+    let cand = z.ms.filter((q) => !busy.has(q) && Math.hypot(q.x - H.x, q.y - H.y) > 10); if (!cand.length) cand = z.ms.filter((q) => !busy.has(q));
+    const M = pick(cand.length ? cand : z.ms);
     const S = pick([[rand(10, 90), 0], [100, rand(10, 90)], [rand(10, 90), 100], [0, rand(10, 90)]]);
     let ux = M.x - S[0], uy = M.y - S[1], l = Math.hypot(ux, uy); ux /= l; uy /= l;
     let vx = H.x - M.x, vy = H.y - M.y; l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l;

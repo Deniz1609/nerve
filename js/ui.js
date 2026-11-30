@@ -278,7 +278,7 @@ function loadRun(slot) {
   if (run.screen === 'casino' && run.casino) showCasino(); else showMap();
 }
 function enterChapter(n) {
-  run.world = n; run.map = makeWorldMap(n); run.done = [0]; run.walked = []; run.at = 0; run.lit = []; run.lastFire = 0; run.since = []; run.merch = null;
+  run.world = n; run.map = makeWorldMap(n); run.done = [0]; run.walked = []; run.at = 0; run.pos = null; run.lit = []; run.lastFire = 0; run.since = []; run.merch = null;
   run.top = Math.max(run.top || 1, n);
 }
 // text appears letter by letter with a little voice (a blip per letter); returns a function that finishes at once
@@ -536,7 +536,7 @@ function drawMapFrame() {
     if (Math.floor(A.t * 8) !== A.step) { A.step = Math.floor(A.t * 8); Snd.walk(); }
     if (!V.drag && !V.pinch) { V.ox += (V.w / 2 - token.x * V.z - V.ox) * .08; V.oy += (V.h * .42 - token.y * V.z - V.oy) * .08; clampView(); }
     if (A.t >= 1) { const fn = A.done; V.anim = null; fn(); return; }
-  } else token = { x: nodes[run.at].px, y: nodes[run.at].py };
+  } else { const sa = standAt(); token = { x: nodes[sa].px, y: nodes[sa].py }; }
   const g = V.anim ? null : mapGraph();
   drawMapScene(c, V.w, V.h, run.world - 1, nodes, run.map.links, {
     seed: run.map.seed, t: G.time, avail: g ? [...g.front].filter((id) => canVisit(id, g)) : [], back: g ? [...g.back].filter((id) => canVisit(id, g)) : [], done: new Set(run.done), sel: V.sel, at: run.at,
@@ -563,7 +563,7 @@ function showMap() {
     <div class="nodepanel" id="nodepanel"></div>
   </div>`);
   mapView.cv = $('#mapcv'); mapView.w = 0; mapView.active = true; mapView.hold = false; mapView.anim = null; mapView.z = 1; mapView.ox = 0; mapView.oy = 0; mapView.ptrs.clear(); mapView.pinch = null; mapView.drag = null;
-  layoutMap(); mapView.z = mapZoom0(); { const n = run.map.nodes[run.at]; focusMap(n.px, n.py); }
+  layoutMap(); mapView.z = mapZoom0(); { const n = run.map.nodes[standAt()]; focusMap(n.px, n.py); }
   BF_VID.play().catch(() => {});
   const cv2 = mapView.cv;
   cv2.addEventListener('pointerdown', mapPtrDown); cv2.addEventListener('pointermove', mapPtrMove);
@@ -663,14 +663,25 @@ function talkTo(i) {
   const voice = .8 + ((run.world * 7 + i * 3) % 6) * .09; // every person has a voice of their own
   showPages(P.pages.map((p) => ({ h: `${P.name}<small class="story-role">${P.role}</small>`, p, img: P.img, voice })), () => renderNodePanel(), tl('Farewell'));
 }
+// v39: the Soul stays where it walked to (run.pos) when you back out of a fight, instead of snapping back to its
+// last stop; the next walk starts from there, along the road it came by
+function standAt() { const p = run.pos; return p != null && run.map.nodes[p] && p !== run.at ? p : run.at; }
 function walkTo(id, then) {
-  if (id === run.at) { then(); return; }
-  const n = run.map.nodes[id], from = run.map.nodes[run.at];
-  let pts = pathTo(id); if (pts.length < 2) pts = [{ x: from.px, y: from.py }, { x: n.px, y: n.py }];
+  const at = standAt();
+  if (id === at) { then(); return; }
+  const n = run.map.nodes[id], from = run.map.nodes[at];
+  let pts = pathTo(id);
+  if (at !== run.at) { // back along the road to where the two paths part, then on
+    const back = pathTo(at), same = (a, b) => a && b && Math.abs(a.x - b.x) < .01 && Math.abs(a.y - b.y) < .01;
+    let k = 0; while (k < back.length && k < pts.length && same(back[k], pts[k])) k++;
+    pts = back.slice(Math.max(0, k - 1)).reverse().concat(pts.slice(k));
+  }
+  if (pts.length < 2) pts = [{ x: from.px, y: from.py }, { x: n.px, y: n.py }];
   pts = resample(pts, 4);
-  mapView.anim = { pts, t: 0, dur: clamp(pts.length * 4 / 260, .45, 2.4), step: -1, done: then };
+  mapView.anim = { pts, t: 0, dur: clamp(pts.length * 4 / 260, .45, 2.4), step: -1, done: () => { run.pos = id === run.at ? null : id; then(); } };
 }
 function markVisited(id) {
+  run.pos = null;
   if (run.at != null && run.at !== id) run.walked.push(run.at + '>' + id);
   run.at = id; if (!run.done.includes(id)) run.done.push(id);
   const n = run.map.nodes[id];
@@ -692,8 +703,8 @@ function fightExtras(w, k, j = 1) {
   const i = levelIndex(w, k);
   const p = clamp(i / 39, 0, 1); // 0 at the first foe, 1 at the last king (a new journey keeps the pace: Dark Souls rules)
   return { haz: hazardsFor(w, k, j), hazIv: clamp(7.4 - i * .08, 4.2, 7.4) * (k >= 5 ? .85 : 1), gapK: clamp(.9 - i * .01, .5, .9),
-    rest: clamp(.82 - p * .55, .24, .82) * (k >= 5 ? .85 : 1), // v38: short pauses from the start, shorter as you go
-    spd: 1.2 + .14 * Math.min(p, 1.5), // v38: quick from the first foe (was 1.04); the last chapters stay as they were
+    rest: clamp(.3 - p * .12, .14, .3) * (k >= 5 ? .85 : 1), // v39: hardly a breath between two attacks
+    spd: 1.3 + .16 * Math.min(p, 1.5), // v39: quick from the first foe, quicker at the end
     side: false }; // one attack at a time
 }
 function levelCfg(n) {
@@ -734,10 +745,20 @@ function renderPrep() {
   refreshStats();
   modal.innerHTML = `<div class="modal-bg center"><div class="dialog prep">
     <div class="pr-head"><canvas data-boss="${cfg.boss}"></canvas><div><small>${fightTag(cfg)}</small><h2 class="riso">${b.name}</h2>${kg != null ? `<i class="dim">${tl('Once {0}.', KINGS[kg].was)}</i>` : ''}${cfg.debuff ? `<span class="debuff">${DEBUFFS[cfg.debuff].name}</span>` : ''}</div></div>
-    <div class="pr-you"><span class="lv">${tl('LV {0}', stats.level)}</span>${hpBarHTML(run.hp, stats.maxHP)}</div>
-    ${gearIcons(40)}
-    <div class="row pr-row"><button class="btn ghost" data-a="prepback">${tl('Back')}</button><button class="btn ghost sq ${run.vials > 0 && run.hp < stats.maxHP ? '' : 'off'}" data-a="prepdrink" aria-label="${tl('Drink a vial')}">${svg('vial', 1.8)}<span>${run.vials}</span></button>${infoBtn('prepinfo', 'sq')}<button class="btn" data-a="prepgo">${tl('Fight')}</button></div></div></div>`;
-  modal.classList.add('on'); paintCritters(modal);
+    <div class="pr-you"><canvas class="pr-hero" width="112" height="112"></canvas><div class="pr-me"><span class="lv">${tl('LV {0}', stats.level)}</span>${hpBarHTML(run.hp, stats.maxHP)}</div></div>
+    <div class="pr-eq"><span class="pr-lab">${tl('Equipment')}</span>${gearIcons(40)}</div>
+    <div class="row pr-row"><button class="btn ghost" data-a="prepback">${tl('Back')}</button><button class="btn ghost pr-flask ${run.vials > 0 && run.hp < stats.maxHP ? '' : 'off'}" data-a="prepdrink" aria-label="${tl('Healing Flask')}">${svg('vial', 1.6)}<span>${tl('Healing Flask')}</span><b>${run.vials}</b></button><button class="btn" data-a="prepgo">${tl('Fight')}</button></div></div></div>`;
+  modal.classList.add('on'); paintCritters(modal); paintHero(modal.querySelector('.pr-hero'));
+}
+// v39: the Soul itself beside its level and health, the way it stands on the map
+function paintHero(cv) {
+  if (!cv) return; const c = cv.getContext('2d'), W2 = cv.width;
+  const draw = () => { if (!cv.isConnected) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W2, W2);
+    const g = c.createRadialGradient(W2 / 2, W2 * .55, 2, W2 / 2, W2 * .55, W2 * .5); g.addColorStop(0, 'rgba(232,121,43,.22)'); g.addColorStop(1, 'rgba(232,121,43,0)'); c.fillStyle = g; c.fillRect(0, 0, W2, W2);
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(W2 / 2, W2 * .86, W2 * .2, W2 * .05, 0, 0, TAU); c.fill();
+    drawHeartSkin(c, W2 / 2, W2 * .5 + Math.sin(performance.now() / 1000 * 3) * 2, W2 * .36, settings.skin, performance.now() / 1000);
+    requestAnimationFrame(draw); };
+  draw();
 }
 // everything about the coming fight, in plain words
 function prepInfo() {
@@ -864,7 +885,7 @@ function onDeath() {
   run.blood = null;
   if (carried > 0 && !cfg.secret && cfg.node != null) run.blood = { w: run.world, node: cfg.node, souls: carried };
   if (cfg.secret) markVisited(cfg.node);
-  run.souls = 0; refreshStats(); run.hp = stats.maxHP; run.vials = run.vialMax; run.at = run.lastFire != null ? run.lastFire : 0;
+  run.souls = 0; refreshStats(); run.hp = stats.maxHP; run.at = run.lastFire != null ? run.lastFire : 0; run.pos = null; run.vials = run.vialMax + (typeof kindleBonus === 'function' ? kindleBonus(run.at) : 0);
   respawnFoes();
   saveRun();
   // no second screen: the band fades and you stand on the map at your last bonfire
@@ -906,7 +927,7 @@ function showGot(item, r) {
       <div class="rv-item">${souls ? `<span class="rv-souls">${svg('soul', 1.4)}</span>` : itemArt(item.kind, item.id, 112)}</div></div>
     <div class="rv-body">${r && !souls ? `<div class="rv-rar">${RAR[r]}</div>` : ''}${souls ? `<div class="st-new" style="color:${col}">${tl('THE PRIZE HELD')}</div><h2 class="riso ic-name">${soulsHTML(item.v)}</h2>` : itemCard(item.kind, item.id, { got: true, noArt: true })}
       ${souls ? `<button class="btn" data-a="sheet" data-i="0">${tl('Onward')}</button>`
-        : `<p class="rv-ask">${tl('Apply now?')}</p><div class="row"><button class="btn ghost" data-a="sheet" data-i="0">${tl('Later')}</button><button class="btn" data-a="sheet" data-i="1">${tl('Apply now')}</button></div>`}
+        : `<p class="rv-ask">${tl('Equip now?')}</p><div class="row"><button class="btn ghost" data-a="sheet" data-i="0">${tl('Later')}</button><button class="btn" data-a="sheet" data-i="1">${tl('Equip now')}</button></div>`}
     </div></div>`, true);
   const box = modal.querySelector('.reveal'), dia = box.querySelector('.rv-dia'), tint = dia.querySelector('i');
   let f = 0;
@@ -1341,15 +1362,23 @@ function openHow() {
   </div><button class="btn" data-a="close">${tl('Understood')}</button></div>`, true);
 }
 function openSettings() {
+  const vol = (k, label) => { const v = Math.round(volOf(k) * 100); return `<div class="set-row set-vol"><div>${label}</div><label class="vol"><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" aria-label="${label}" style="--v:${v}%"><b>${v}%</b></label></div>`; };
   const sw = (k, label, sub) => `<div class="set-row"><div>${label}${sub ? `<small>${sub}</small>` : ''}</div><button class="sw ${settings[k] ? 'on' : ''}" data-a="tog" data-k="${k}" aria-label="${label}"></button></div>`;
   openModal(`<div class="dialog"><h2 class="riso">${tl('Settings')}</h2><div class="set">
-    ${sw('sound', tl('Sound effects'))}${sw('music', tl('Music'))}${sw('haptics', tl('Vibration'), tl('Not every phone supports it'))}${sw('shake', tl('Screen shake'))}
+    ${sw('music', tl('Music'))}${vol('musVol', tl('Music volume'))}${sw('sound', tl('Sound effects'))}${vol('sfxVol', tl('Sound effects volume'))}${sw('haptics', tl('Vibration'), tl('Not every phone supports it'))}${sw('shake', tl('Screen shake'))}
     <div class="set-row"><div>${tl('Language')}</div><div class="seg"><button class="${LANG === 'en' ? 'on' : ''}" data-a="lang" data-k="en">English</button><button class="${LANG === 'de' ? 'on' : ''}" data-a="lang" data-k="de">Deutsch</button></div></div>
   </div>
   <button class="btn ghost" data-a="how">${tl('How to play')}</button>
   <div class="set-test"><small>${tl('TEST TOOLS')}</small><div class="row"><button class="btn ghost small ${settings.dev ? 'devon' : ''}" data-a="devmode">${tl('Dev mode')}: ${settings.dev ? tl('On') : tl('Off')}</button><button class="btn ghost small" data-a="resetall">${tl('Reset progress')}</button></div></div>
   <button class="btn" data-a="close">${tl('Done')}</button></div>`, true);
 }
+// v39: the volume sliders take effect while you drag them
+document.addEventListener('input', (e) => {
+  const el = e.target; if (!el || !el.dataset || !el.dataset.vol) return;
+  const k = el.dataset.vol, v = clamp(+el.value || 0, 0, 100); settings[k] = v / 100; saveSettings();
+  el.style.setProperty('--v', v + '%'); const b = el.parentNode.querySelector('b'); if (b) b.textContent = v + '%';
+  Snd.init(); Snd.sync(); if (k === 'sfxVol') { clearTimeout(el._t); el._t = setTimeout(() => Snd.select(), 120); }
+});
 function setLang(k) {
   if (k === LANG) return;
   settings.lang = k; saveSettings();
@@ -1388,7 +1417,7 @@ function openRunMenu() {
 // in a fight the pause bar offers Flee: back to the last bonfire. In the Boss Rush it ends the rush.
 function confirmAbandon() {
   if (run && run.rush) return confirmBox(tl('Leave the Boss Rush?'), tl('The rush ends here. Your character is not affected.'), tl('Leave'), () => { run = null; R = null; showTitle(); });
-  if (G.showArena && R && R.mode === 'boss') return confirmBox(tl('Flee the fight?'), tl('You run back to the last bonfire you lit. The foe will be waiting.'), tl('Flee'), () => { refreshStats(); run.at = run.lastFire || 0; respawnFoes(); saveRun(); R = null; showMap(); });
+  if (G.showArena && R && R.mode === 'boss') return confirmBox(tl('Flee the fight?'), tl('You run back to the last bonfire you lit. The foe will be waiting.'), tl('Flee'), () => { refreshStats(); run.at = run.lastFire || 0; run.pos = null; respawnFoes(); saveRun(); R = null; showMap(); });
 }
 function confirmDelete(i) {
   const s = loadSlot(i); if (!s) return;
@@ -1474,7 +1503,7 @@ app.addEventListener('click', (e) => {
 // =====================================================================
 if (typeof applyLangData === 'function') applyLangData();
 document.documentElement.lang = LANG;
-window.addEventListener('resize', () => { resize(); if (mapView.active) { mapView.w = 0; layoutMap(); mapView.z = mapZoom0(); const n = run.map.nodes[run.at]; focusMap(n.px, n.py); } if (fireFx.active) { const P = fireScreenPos(); fireFx.x = P.x; fireFx.y = P.y; const gl = $('#fireov .bf-glow'); if (gl) { gl.style.left = P.x + 'px'; gl.style.top = P.y + 'px'; } if (coachI >= 0) coachShow(); } });
+window.addEventListener('resize', () => { resize(); if (mapView.active) { mapView.w = 0; layoutMap(); mapView.z = mapZoom0(); const n = run.map.nodes[standAt()]; focusMap(n.px, n.py); } if (fireFx.active) { const P = fireScreenPos(); fireFx.x = P.x; fireFx.y = P.y; const gl = $('#fireov .bf-glow'); if (gl) { gl.style.left = P.x + 'px'; gl.style.top = P.y + 'px'; } if (coachI >= 0) coachShow(); } });
 window.addEventListener('orientationchange', () => setTimeout(() => { resize(); if (mapView.active) { mapView.w = 0; layoutMap(); } }, 200));
 resize();
 // after an update reload, go straight back to the character you were playing

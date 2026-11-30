@@ -88,7 +88,7 @@ DN.vow = {
     for (const o of W.haz) if (RELIC[o.kind] && o.st !== 'out') { o.st = 'out'; o.t = 0; } // an obstacle never fights the Soul's new shape
     const z = newHaz('vow', end + .4, { sps, beat, sa: -Math.PI / 2, sx: 0, sy: -6, gx: H.x, gy: H.y, hx: H.x, hy: H.y, st: 'on' });
     hold(z, (h) => vowBend(z, h));
-    G.hint = tl('Push toward a spear to face it with your shield.'); G.hintT = 2.6;
+    // v39: no tutorial text inside a fight
     Snd.fx('kindle', .35, 1.4);
     return z;
   },
@@ -376,7 +376,7 @@ DN.weight = {
     for (const o of W.haz) if (RELIC[o.kind] && o.st !== 'out') { o.st = 'out'; o.t = 0; }
     const z = newHaz('weight', 99, { B, beat, y: H.y, vy: 0, up: 0, buf: 0, co: 0, ground: false, hx: H.x, hy: H.y, st: 'on' });
     hold(z, (h) => weightBend(z, h));
-    G.hint = tl('Your soul is heavy. Flick up to jump.'); G.hintT = 2.6;
+    // v39: no tutorial text inside a fight
     Snd.fx('dark-cast', .4, .7);
     return z;
   },

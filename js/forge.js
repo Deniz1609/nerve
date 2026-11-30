@@ -559,7 +559,7 @@ renderPrep = function () {
     : `<div class="fg-el dim">${tl('You will learn what it fears once you have faced it.')}</div>`;
   const id = run.coat, n = id ? fgHas('r_' + id) : 0, any = Object.keys(FG_RESIN).some((r) => fgHas('r_' + r) > 0);
   const coat = `<button class="btn ghost fg-coat ${any || id ? '' : 'off'}" data-a="fgcoat">${id && n ? `${fgIcon('r_' + id, 22)}<span>${tl(FG_RESIN[id].name)} <small>×${n}</small></span>` : `<span>${tl('Coat your weapon')}</span>`}</button>`;
-  const you = d.querySelector('.pr-you'); if (you) you.insertAdjacentHTML('afterend', el + coat);
+  const you = d.querySelector('.pr-you'); if (you) you.insertAdjacentHTML('afterend', coat); // v39: no line under the health bar
 };
 function fgCoatSheet() {
   const own = Object.keys(FG_RESIN).filter((r) => fgHas('r_' + r) > 0);

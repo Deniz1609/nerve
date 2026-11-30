@@ -735,8 +735,8 @@ Object.assign(DE, {
 
 // v11
 Object.assign(DE, {
-  'Apply now?': 'Jetzt anlegen?',
-  'Apply now': 'Jetzt anlegen',
+  'Equip now?': 'Jetzt ausrüsten?',
+  'Equip now': 'Ausrüsten',
   'THE PRIZE HELD': 'DER PREIS ENTHIELT',
   'A HIDDEN PRIZE': 'EIN VERBORGENER PREIS',
   '3 × crown': '3 × Krone',
