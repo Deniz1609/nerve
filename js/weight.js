@@ -126,7 +126,7 @@ showCashout = function () {
   _showCashoutW();
   const s = scr.querySelector('.win-scr'), C = G.cash; if (!s || !C) return;
   s.classList.add('ds-win');
-  s.insertAdjacentHTML('afterbegin', `<div class="win-bg" style="background-image:url(art/bg/${String(clamp(WG.lastWorld, 1, FINAL_WORLD)).padStart(2, '0')}.webp)"></div>`);
+  s.insertAdjacentHTML('beforebegin', `<div class="win-bg" style="background-image:url(art/bg/${String(clamp(WG.lastWorld, 1, FINAL_WORLD)).padStart(2, '0')}.webp)"></div>`);
   const h = s.querySelector('.win-h'); if (h && C.name) h.insertAdjacentHTML('beforebegin', `<div class="win-foe">${C.name}</div>`);
   const so = s.querySelector('.win-souls'); if (so) so.insertAdjacentHTML('beforebegin', `<div class="win-lbl">${tl('Souls received')}</div>`);
 };
@@ -157,10 +157,10 @@ kindleBanner = function (then) {
 @keyframes vqBand{from{opacity:0;transform:scaleY(.6)}to{opacity:1;transform:none}}
 @keyframes vqTxt{0%{opacity:0;transform:scale(1.12);letter-spacing:.34em;filter:blur(3px)}55%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;letter-spacing:.16em}}
 @keyframes vqOut{to{opacity:0}}
-.win-scr.ds-win{position:relative;overflow:hidden;background:#000}
-.ds-win>*{position:relative;z-index:1}
-.ds-win>.win-bg{position:absolute;inset:-8px;z-index:0;background:center/cover no-repeat;filter:brightness(.5) saturate(.7) blur(1.5px);transform:scale(1.05);animation:winBg 9s ease-out both}
-.ds-win>.win-bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 70%,rgba(0,0,0,.85) 100%)}
+#screen>.win-bg{position:absolute;inset:-8px;z-index:9;overflow:hidden;pointer-events:none;background:#000 center/cover no-repeat;filter:brightness(.5) saturate(.7);transform:scale(1.05);animation:winBg 9s ease-out both}
+.win-scr.ds-win{background:transparent;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ds-win>*{flex-shrink:0}
+#screen>.win-bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 0%,rgba(0,0,0,.55) 70%,rgba(0,0,0,.85) 100%)}
 @keyframes winBg{from{transform:scale(1.12)}to{transform:scale(1.04)}}
 .ds-win .win-foe{font:italic 400 clamp(15px,4.4vw,18px) var(--body);letter-spacing:.06em;color:#b9aa8c;animation:fade 1.2s .1s backwards}
 .ds-win .win-h{align-self:stretch;margin:2px -18px 4px;padding:16px 8px;font:400 clamp(26px,8.2vw,36px)/1.05 var(--roman,var(--serif));letter-spacing:.18em;color:#e9cf86;

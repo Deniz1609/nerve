@@ -691,9 +691,9 @@ function enterSelected() {
 function fightExtras(w, k, j = 1) {
   const i = levelIndex(w, k);
   const p = clamp(i / 39, 0, 1); // 0 at the first foe, 1 at the last king (a new journey keeps the pace: Dark Souls rules)
-  return { haz: hazardsFor(w, k, j), hazIv: clamp(7.4 - i * .08, 4.2, 7.4) * (k >= 5 ? .85 : 1), gapK: clamp(1.05 - i * .011, .5, 1.05),
-    rest: clamp(1.05 - p * .78, .24, 1.05) * (k >= 5 ? .85 : 1), // short pauses from the start, shorter as you go
-    spd: 1.04 + .3 * Math.min(p, 1.5), // and every attack moves faster
+  return { haz: hazardsFor(w, k, j), hazIv: clamp(7.4 - i * .08, 4.2, 7.4) * (k >= 5 ? .85 : 1), gapK: clamp(.9 - i * .01, .5, .9),
+    rest: clamp(.82 - p * .55, .24, .82) * (k >= 5 ? .85 : 1), // v38: short pauses from the start, shorter as you go
+    spd: 1.2 + .14 * Math.min(p, 1.5), // v38: quick from the first foe (was 1.04); the last chapters stay as they were
     side: false }; // one attack at a time
 }
 function levelCfg(n) {

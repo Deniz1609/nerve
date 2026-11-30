@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 37;
+const GAME_V = 38;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -485,7 +485,7 @@ const FINAL_WORLD = WORLDS.length;
 // A chapter's king is a spike on top: harder than the next chapter's first foe.
 const levelIndex = (w, k) => (w - 1) * 4 + Math.min(k, 4) - 1;
 function levelD(w, k, j = 1) {
-  let d = 2.55 + levelIndex(w, k) * .075;          // 2.55 (chapter 1, foe 1: already a real fight) .. 5.48 (chapter 10, foe 4)
+  let d = 3.2 + levelIndex(w, k) * .062;           // v38: 3.2 (chapter 1, foe 1: a real fight from the start) .. 5.62 (chapter 10, foe 4)
   if (k >= 5) d += .6 + w * .03;                    // kings: +0.63 .. +0.9
   return Math.min(d, 8.5);                          // v36: a new journey keeps every attack as it was (see ngW)
 }
