@@ -481,7 +481,7 @@ function resample(pts, step) {
 }
 function layoutMap() {
   const cvs = mapView.cv; if (!cvs) return;
-  const r = cvs.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const r = cvs.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, IS_PC ? 1.5 : 2);
   mapView.w = r.width; mapView.h = r.height; mapView.dpr = dpr;
   cvs.width = Math.round(r.width * dpr); cvs.height = Math.round(r.height * dpr);
   for (const n of run.map.nodes) { const p = nodePos(n); n.px = p.x; n.py = p.y; }
@@ -1480,8 +1480,14 @@ resize();
 // after an update reload, go straight back to the character you were playing
 let resumeSlot = null; try { resumeSlot = sessionStorage.getItem('resume'); sessionStorage.removeItem('resume'); } catch (e) { /* private mode */ }
 if (resumeSlot != null && loadSlot(+resumeSlot)) loadRun(+resumeSlot); else showTitle();
-let last = performance.now();
+let last = performance.now(), lastRaf = last, rafN = 0, rafEvery = 1;
+const rafGaps = [];
 function frame(now) {
+  // v36: on fast screens (120-240 Hz) draw only every 2nd-4th refresh, about 60 times a second; 60-100 Hz screens draw
+  // every one. The screen's rate is the median of the last 31 gaps between refreshes (robust to stalls and bursts).
+  const raw = now - lastRaf; lastRaf = now; if (raw > 0 && raw < 100) { rafGaps.push(raw); if (rafGaps.length > 31) rafGaps.shift(); }
+  if (rafGaps.length >= 15 && rafN % 30 === 0) { const m = rafGaps.slice().sort((a, b) => a - b)[rafGaps.length >> 1]; rafEvery = m < 11 ? Math.max(2, Math.floor(16.67 / m + .25)) : 1; }
+  if (++rafN % rafEvery) { requestAnimationFrame(frame); return; }
   let dt = (now - last) / 1000; last = now;
   if (!(dt > 0)) dt = 0; if (dt > .05) dt = .05;
   try { update(dt); draw(); if (mapView.active && !mapView.hold) drawMapFrame(); fireFrame(dt); } catch (err) { console.error(err); }

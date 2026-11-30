@@ -93,7 +93,15 @@ if (IS_PC) {
   };
   // ---- the sides of the window: the chapter's painting, blurred and dim (the title's hall on the title)
   const side = document.createElement('div'); side.id = 'deskbg'; document.body.insertBefore(side, document.body.firstChild);
-  const sideArt = (src) => { const u = `url(${src})`; if (side.dataset.u !== u) { side.dataset.u = u; side.style.backgroundImage = u; } };
+  const sideArt = (src) => {
+    if (side.dataset.src === src) return; side.dataset.src = src;
+    const im = new Image(); im.onload = () => { if (side.dataset.src !== src) return;
+      const c = document.createElement('canvas'); c.width = 40; c.height = 26; const x = c.getContext('2d');
+      const k = Math.max(c.width / im.naturalWidth, c.height / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+      x.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h);
+      side.style.backgroundImage = `linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),url(${c.toDataURL('image/jpeg', .8)})`; };
+    im.src = src;
+  };
   const _showTitleD = showTitle; showTitle = function (...a) { const r = _showTitleD.apply(this, a); sideArt('art/ui/hall.webp'); return r; };
   const _showMapD = showMap; showMap = function (...a) { const r = _showMapD.apply(this, a); if (run) sideArt(`art/bg/${String(clamp(run.world, 1, FINAL_WORLD)).padStart(2, '0')}.webp`); return r; };
   sideArt(run ? `art/bg/${String(clamp(run.world, 1, FINAL_WORLD)).padStart(2, '0')}.webp` : 'art/ui/hall.webp'); // the screen already showing when this loads
@@ -107,9 +115,9 @@ if (IS_PC) {
   };
   const _tlD = tl; tl = function (s, ...a) { return _tlD(PCT[s] || s, ...a); };
   { const st = document.createElement('style'); st.textContent = `
-@media (min-width:700px){html.pc #app{max-width:600px;box-shadow:0 0 0 1px rgba(200,160,90,.12),0 0 60px rgba(0,0,0,.9)}}
+@media (min-width:700px){html.pc #app{max-width:600px;box-shadow:0 0 0 1px rgba(200,160,90,.14)}}
 html.pc body{background:transparent}
-#deskbg{position:fixed;inset:-30px;z-index:-1;background:#000 center/cover no-repeat;filter:blur(14px) brightness(.45) saturate(.8);pointer-events:none}
+#deskbg{position:fixed;inset:0;z-index:-1;background:#000 center/cover no-repeat;pointer-events:none}
 html:not(.pc) #deskbg{display:none}
 html.pc #game{cursor:pointer}
 html.pc .plate:hover,html.pc .mr-item:hover,html.pc .st-item:hover,html.pc .slot:hover,html.pc .ch-card:hover,html.pc .sm-w:hover,html.pc .fg-inf-b:hover{filter:brightness(1.18)}

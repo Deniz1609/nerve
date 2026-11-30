@@ -30,7 +30,7 @@ function hintOnce(key, html, dur = 3.6) { // tutorial hints are gone from the fi
 // ---------------------------------------------------------------- layout
 function resize() {
   const r = app.getBoundingClientRect();
-  view.w = r.width; view.h = r.height; view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  view.w = r.width; view.h = r.height; view.dpr = Math.min(window.devicePixelRatio || 1, IS_PC ? 1.5 : 2); // v36: a PC's big canvas stays light
   cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr);
   const hudBottom = $('.hud-top').getBoundingClientRect().bottom - r.top;
   // top to bottom: HUD, boss, play box, perk strip, thumb pad (the thumb never covers the box)
@@ -1881,7 +1881,8 @@ function drawFlying(c) {
 // a soft round glow, painted once per colour and reused (gradients per shot per frame made phones stutter)
 const GLOW = {};
 function glowSprite(rgb, a) {
-  const key = rgb + a; let g = GLOW[key]; if (g) return g;
+  a = Math.round(clamp(+a || 0, 0, 1) * 20) / 20; // v36: 21 steps, so a fading glow reuses its sprites instead of making new ones
+  const key = rgb + '|' + a; let g = GLOW[key]; if (g) return g;
   g = document.createElement('canvas'); g.width = g.height = 64; const x = g.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   return (GLOW[key] = g);

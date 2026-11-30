@@ -50,7 +50,7 @@ bossHit = function (dmg, col, quiet) {
   _bossHitW(dmg, col, quiet);
   if (!live || quiet) return;
   const weak = R && R.elHit && R.elHit.weak && G.time - R.elHit.t < .02, big = weak || dmg > stats.ar * 1.7;
-  if (G.phase === 'play') G.hitstop = Math.max(G.hitstop, big ? .07 : .04);
+  if (G.phase === 'play') G.hitstop = Math.max(G.hitstop, big ? .045 : .022);
   Snd.impact(big ? 1.6 : 1);
   wgSlash(weak ? R.elHit.col : col || '#ffe6b8', big);
   if (big) wgPunch(1.018, 160);
