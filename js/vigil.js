@@ -59,12 +59,12 @@ const TIPS = {
     ['.npc[data-k="smith"]', 'The <b>Smith</b> reinforces and infuses your weapons.'],
     ['.npc[data-k="merchant"]', 'The <b>Merchant</b> sells spells, weapons and flask shards.'],
     ['.npc[data-k="crone"]', 'The <b>Old Mother</b> trades a king’s soul for its weapon.'],
-    ['[data-a="firerest"]', '<b>Rest</b>: full health and full flasks. Every foe you beat since your last rest stays dead.'],
+    ['[data-a="firerest"]', '<b>Rest</b>: full health and full flasks.'],
     ['[data-a="fireexit"]', '<b>Leave</b> to return to the road.'],
   ],
   map: [
     ['@next', 'Touch a <b>foe</b> on the road, then <b>Fight</b>. You walk there and the fight begins.'],
-    ['@fire', 'A <b>bonfire</b>. Sit at it to rest. From a bonfire you can <b>travel</b> to any other lit one in this chapter.'],
+    ['.map-fire', 'The <b>bonfire</b>. Touch it any time to rest, level up and visit the Smith, the Merchant and the Old Mother.'],
     ['.ch-meter', 'How much of this chapter you have done. Beat <b>every foe</b>, side roads too, for a reward.'],
     ['.map-cog', 'The <b>menu</b>: settings, and saving and quitting.'],
   ],
@@ -195,7 +195,7 @@ const emberIcon = (sz = 34) => `<span class="ember-ico" style="width:${sz}px;hei
 { const _shrineSpoilsV = shrineSpoils;
   shrineSpoils = function (cfg) {
     const out = _shrineSpoilsV(cfg);
-    if (!run.rush && cfg && cfg._first && !cfg.secret && (cfg.k >= 4 || cfg.champ)) {
+    if (false) { // v40: no embers (the bonfires left the map)
       run.embers = (run.embers || 0) + 1;
       out.push({ html: `${emberIcon(34)}<span><small>${tl('FOR THE BONFIRES')}</small><b>${tl('Ember')}</b><i>${tl('Kindle a bonfire with it: one more flask each time you rest there.')}</i></span>` });
     }
@@ -381,10 +381,10 @@ if (typeof LANG !== 'undefined' && LANG === 'de') Object.assign(DE, {
   'The <b>Smith</b> reinforces and infuses your weapons.': 'Der <b>Schmied</b> verstärkt und veredelt deine Waffen.',
   'The <b>Merchant</b> sells spells, weapons and flask shards.': 'Der <b>Händler</b> verkauft Zauber, Waffen und Phiolensplitter.',
   'The <b>Old Mother</b> trades a king’s soul for its weapon.': 'Die <b>Alte Mutter</b> tauscht die Seele eines Königs gegen seine Waffe.',
-  '<b>Rest</b>: full health and full flasks. Every foe you beat since your last rest stays dead.': '<b>Rasten</b>: volle Gesundheit und volle Phiolen. Jeder Feind, den du seit der letzten Rast besiegt hast, bleibt tot.',
+  '<b>Rest</b>: full health and full flasks.': '<b>Rasten</b>: volle Gesundheit und volle Phiolen.',
   '<b>Leave</b> to return to the road.': '<b>Gehen</b>, um auf die Straße zurückzukehren.',
   'Touch a <b>foe</b> on the road, then <b>Fight</b>. You walk there and the fight begins.': 'Berühr einen <b>Feind</b> auf der Straße, dann <b>Kämpfen</b>. Du gehst hin und der Kampf beginnt.',
-  'A <b>bonfire</b>. Sit at it to rest. From a bonfire you can <b>travel</b> to any other lit one in this chapter.': 'Ein <b>Leuchtfeuer</b>. Setz dich, um zu rasten. Von einem Leuchtfeuer aus kannst du zu jedem anderen entzündeten in diesem Kapitel <b>reisen</b>.',
+  'The <b>bonfire</b>. Touch it any time to rest, level up and visit the Smith, the Merchant and the Old Mother.': 'Das <b>Leuchtfeuer</b>. Berühr es jederzeit, um zu rasten, aufzusteigen und den Schmied, den Händler und die Alte Mutter zu besuchen.',
   'How much of this chapter you have done. Beat <b>every foe</b>, side roads too, for a reward.': 'Wie viel du von diesem Kapitel geschafft hast. Besiege <b>jeden Feind</b>, auch auf den Nebenwegen, für eine Belohnung.',
   'The <b>menu</b>: settings, and saving and quitting.': 'Das <b>Menü</b>: Einstellungen, Speichern und Beenden.',
   'You: your <b>level</b> and your <b>health</b>.': 'Du: deine <b>Stufe</b> und deine <b>Gesundheit</b>.',

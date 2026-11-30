@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 39;
+const GAME_V = 40;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -56,7 +56,7 @@ const saveSettings = () => store.set('settings', settings);
 const LANG = settings.lang === 'de' ? 'de' : 'en';
 const DE = {};
 // v36: a PC (a mouse that can hover): no thumb pad, mouse and keyboard controls (see desk.js)
-const IS_PC = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+const IS_PC = /[?&]pc(&|=|$)/.test(location.search) || !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches); // ?pc forces it (testing)
 function tl(s, ...a) { let r = LANG === 'de' && DE[s] != null ? DE[s] : s; if (a.length) r = r.replace(/\{(\d)\}/g, (m, i) => (a[+i] == null ? '' : a[+i])); return r; }
 // permanent progress: journey = prestige level, chapter = highest open chapter in that journey,
 // rush = boss rush open, weapons/weapon = mythic blades (the Abyss Sword)

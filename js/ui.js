@@ -490,7 +490,7 @@ function layoutMap() {
 }
 // the painting always covers the screen where it can; where it is smaller it sits a little above the middle
 function clampView() {
-  const V = mapView, X = mapXf(V.w, V.h); V.z = clamp(V.z, mapZoom0(), 3);
+  const V = mapView, X = mapXf(V.w, V.h); V.z = clamp(V.z, mapZoom0(), Math.max(3, mapZoom0() * 2.6));
   const pw = X.S * V.z, px0 = X.ox * V.z, py0 = X.oy * V.z;
   V.ox = pw <= V.w ? (V.w - pw) / 2 - px0 : clamp(V.ox, V.w - pw - px0, -px0);
   const below = 110, above = 30; // a little room past the edges, painted as a soft continuation
@@ -499,7 +499,7 @@ function clampView() {
 // a tall phone shows the painting larger than its width allows: drag sideways to look around
 const mapZoom0 = () => { const V = mapView, X = mapXf(V.w, V.h); return clamp(Math.max(V.w, V.h) / X.S * 1.45, 1, 3); }; // closer in: the road has room for every stop
 function focusMap(x, y) { const V = mapView; V.ox = V.w / 2 - x * V.z; V.oy = V.h * .42 - y * V.z; clampView(); }
-function zoomAt(sx, sy, nz) { const V = mapView, wx = (sx - V.ox) / V.z, wy = (sy - V.oy) / V.z; V.z = clamp(nz, 1, 3); V.ox = sx - wx * V.z; V.oy = sy - wy * V.z; clampView(); }
+function zoomAt(sx, sy, nz) { const V = mapView, wx = (sx - V.ox) / V.z, wy = (sy - V.oy) / V.z; V.z = clamp(nz, 1, Math.max(3, mapZoom0() * 2.6)); V.ox = sx - wx * V.z; V.oy = sy - wy * V.z; clampView(); }
 function drawNpc(c, p, fresh, reach, sel, t) {
   const x = p.x, y = p.y, s = clamp(Math.min(mapView.w, mapView.h) * .03, 9, 13), P = NPCS[run.world - 1][p.i];
   c.save(); if (!reach) c.globalAlpha = .6;

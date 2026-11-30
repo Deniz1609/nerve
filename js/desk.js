@@ -115,7 +115,7 @@ if (IS_PC) {
   };
   const _tlD = tl; tl = function (s, ...a) { return _tlD(PCT[s] || s, ...a); };
   { const st = document.createElement('style'); st.textContent = `
-@media (min-width:700px){html.pc #app{max-width:600px;box-shadow:0 0 0 1px rgba(200,160,90,.14)}}
+@media (min-width:700px){html.pc #app{max-width:min(1040px,94vw);box-shadow:0 0 0 1px rgba(200,160,90,.14)}}
 html.pc body{background:transparent}
 #deskbg{position:fixed;inset:0;z-index:-1;background:#000 center/cover no-repeat;pointer-events:none}
 html:not(.pc) #deskbg{display:none}

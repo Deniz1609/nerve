@@ -217,10 +217,10 @@ const PAT = {
         const xe = dir > 0 ? -6 : 106, ye = (xe - u) / sl; later((ye + 4) / vy, () => shot(xe, ye, vx, vy, 1.5)); } }); } } };
   } },
   aimed: { make(d, den) {
-    let acc = .45; const iv = .8 / (1 + .18 * (d - 1)) / den, sp = 40 + 6.5 * d, fan = d >= 3 ? 3 : 1;
+    let acc = .45; const iv = 1.05 / (1 + .11 * (d - 1)) / den, sp = 33 + 4.6 * d, fan = d >= 5.2 ? 3 : 1; // v40: nerfed (slower beat, slower shards, a fan only late)
     return { dur: 5, upd(p, dt) { acc += dt; while (acc >= iv) { acc -= iv; if (p.t > p.dur - .6) continue;
-      const e = edgePoint(6); mark(e.mx, e.my, .5, 'edge', e.side);
-      later(.5, () => { const a = Math.atan2(H.y - e.y, H.x - e.x);
+      const e = edgePoint(6); mark(e.mx, e.my, .62, 'edge', e.side);
+      later(.62, () => { const a = Math.atan2(H.y - e.y, H.x - e.x);
         for (let k = 0; k < fan; k++) { const aa = a + (k - (fan - 1) / 2) * .2; shot(e.x, e.y, Math.cos(aa) * sp, Math.sin(aa) * sp, 1.5, { shape: 'shard' }); }
         Snd.spawn(); }); } } };
   } },
@@ -2177,9 +2177,10 @@ function drawPad(c) {
   c.textAlign = 'center'; c.textBaseline = 'middle';
   if (waiting) {
     const cx = p.sx + p.s / 2, cy = p.sy + p.s / 2, r = Math.max(26, p.s * .15) + Math.sin(G.time * 5) * 3;
+    const ownThumb = typeof drawThumbSprite === 'function' && imgOk(artImg('ui/thumb')); // v40: the user's thumb has its own ring of fire
     c.fillStyle = 'rgba(232,121,43,.1)'; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill();
-    c.strokeStyle = 'rgba(232,150,70,.85)'; c.lineWidth = 2.5; c.setLineDash([6, 6]); c.lineDashOffset = -G.time * 12; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke(); c.setLineDash([]);
-    drawPointHand(c, cx, cy + 4, Math.max(16, r * .62), G.time); // v39: a hand pointing up at the arena
+    if (!ownThumb) { c.strokeStyle = 'rgba(232,150,70,.85)'; c.lineWidth = 2.5; c.setLineDash([6, 6]); c.lineDashOffset = -G.time * 12; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke(); c.setLineDash([]); }
+    (typeof drawThumbSprite === 'function' ? drawThumbSprite : drawPointHand)(c, cx, cy + 4, Math.max(16, r * .62), G.time); // v40: the user's thumb // v39: a hand pointing up at the arena
     c.font = `600 14px ${SERIF}`; c.fillStyle = 'rgba(230,220,203,.92)';
     c.fillText(G.phase === 'paused' ? tl('Touch here to continue') : tl('Touch here to start'), cx, cy + r + 18);
   } else {

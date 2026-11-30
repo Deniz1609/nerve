@@ -379,7 +379,7 @@ const _fightExtrasK = fightExtras;
 fightExtras = function (...a) { const o = _fightExtrasK(...a); o.rest = Math.max(.14, (o.rest || 1) * .68); o.spd = (o.spd || 1) * 1.06; return o; };
 const _runTrackK = runTrack;
 runTrack = function (tr, h, side) { const had = tr.pre; _runTrackK(tr, h, side); if (tr.pre && tr.pre !== had && tr.pre.dur > .5) tr.pre.dur = .4; }; // a short wind-up
-const TEMPO = new Set(['rain', 'sleet', 'aimed', 'burst', 'bounce', 'sprinkler', 'spiral', 'arrows', 'phantom']);
+const TEMPO = new Set(['rain', 'sleet', 'burst', 'bounce', 'sprinkler', 'spiral', 'arrows', 'phantom']);
 const _startPatternK = startPattern;
 startPattern = function (tr, type, side) {
   _startPatternK(tr, type, side);

@@ -275,7 +275,9 @@ function drawBossImage(c, id, size, st) {
   let sx = 1 - breathe * .5, sy = 1 + breathe, rot = st.frozen ? 0 : Math.sin(st.t * 1.3) * .03;
   if (st.attack > 0) { sx *= 1.06; sy *= 1.06; }
   if (st.hurt > 0) { sx *= 1.1; sy *= .88; rot += Math.sin(st.t * 40) * .07; } // flinch: squash and shudder
-  c.save(); c.translate(0, size * 1.15); c.rotate(rot); c.scale(sx, sy); c.drawImage(im, -w / 2, -h, w, h); c.restore();
+  c.save(); c.translate(0, size * 1.15); c.rotate(rot); c.scale(sx, sy); c.drawImage(im, -w / 2, -h, w, h);
+  if (typeof bossEyes === 'function') bossEyes(c, id, w, h, size); // v40 (crucible.js): the eyes burn red as an attack comes
+  c.restore();
 }
 function renderBoss(c, id, cx, cy, size, st, dpr) {
   const def = BOSSES[id]; if (!def) return;

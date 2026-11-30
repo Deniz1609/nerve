@@ -272,6 +272,38 @@ MOB.rope = {
     sheet(c, 'mob/rope', 4, f, sideX(z.side), z.y + h * .45, h, { ay: 1, flip: z.side === 1, a: a * clamp(z.t / .3, 0, 1) });
   },
 };
+// v40: the Banded Worm, painted: a ringed body of pale and raw bands, wet light along its back, bristles at every
+// ring, and a round mouth of hooked teeth around a red throat. (ox, oy) is where it leaves the wall, ang its heading.
+function drawWorm(c, ox, oy, ang, len, t, a, open) {
+  c.save(); c.globalAlpha *= a; c.translate(ox, oy); c.rotate(ang);
+  const R0 = 5, seg = 2.6, n = Math.max(1, Math.ceil(len / seg)), wob = (x) => Math.sin(x * .35 - t * 9) * .55 * Math.min(1, x / 12);
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.roundRect(0, -R0 + 1.6, len, R0 * 2, R0); c.fill(); // its shadow on the floor
+  for (let i = n; i >= 0; i--) { // from the tail at the wall to the head
+    const x = Math.min(len - R0 * .4, i * seg), y = wob(x), r = R0 * (.84 + .16 * Math.sin(i * 1.3 + t * 6) * .3) * (i === 0 ? .95 : 1), band = i % 3 === 0;
+    const g = c.createLinearGradient(0, y - r, 0, y + r);
+    if (band) { g.addColorStop(0, '#f2dcc0'); g.addColorStop(.45, '#c49a78'); g.addColorStop(1, '#5a3426'); } else { g.addColorStop(0, '#c46a58'); g.addColorStop(.45, '#7a3428'); g.addColorStop(1, '#2a100c'); }
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, seg * .9, r, 0, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(30,10,6,.75)'; c.lineWidth = .35; c.beginPath(); c.ellipse(x - seg * .55, y, seg * .3, r * .96, 0, -Math.PI / 2, Math.PI / 2); c.stroke(); // the crease between rings
+    c.strokeStyle = 'rgba(255,236,220,.45)'; c.lineWidth = .3; c.beginPath(); c.moveTo(x - seg * .5, y - r * .62); c.quadraticCurveTo(x, y - r * .82, x + seg * .5, y - r * .62); c.stroke(); // wet light
+    if (i % 2 === 0) { c.strokeStyle = 'rgba(40,16,10,.8)'; c.lineWidth = .22; const bs = Math.sin(t * 14 + i) * .5;
+      c.beginPath(); c.moveTo(x, y - r); c.lineTo(x - .9 + bs, y - r - 1.3); c.moveTo(x, y + r); c.lineTo(x - .9 - bs, y + r + 1.3); c.stroke(); } // bristles
+  }
+  // the head: a thick collar, then the round mouth facing forward
+  const hx = len - R0 * .4, hy = wob(hx), gape = open ? 1 : .55;
+  const cg = c.createRadialGradient(hx - 1, hy - 1.6, .5, hx, hy, R0 * 1.25); cg.addColorStop(0, '#e8b8a0'); cg.addColorStop(.5, '#9a4a38'); cg.addColorStop(1, '#3a120c');
+  c.fillStyle = cg; c.beginPath(); c.ellipse(hx, hy, R0 * .9, R0 * 1.18, 0, 0, TAU); c.fill(); c.strokeStyle = 'rgba(30,8,4,.9)'; c.lineWidth = .4; c.stroke();
+  c.save(); c.translate(hx + R0 * .55, hy); c.scale(.42, 1);
+  const mr = R0 * .95 * gape;
+  c.fillStyle = '#2a0604'; c.beginPath(); c.arc(0, 0, mr, 0, TAU); c.fill();
+  const tg = c.createRadialGradient(0, 0, 0, 0, 0, mr); tg.addColorStop(0, '#0a0000'); tg.addColorStop(.55, '#6a0e08'); tg.addColorStop(1, '#c43a24'); c.fillStyle = tg; c.beginPath(); c.arc(0, 0, mr * .92, 0, TAU); c.fill();
+  for (const [rr, cnt, tl2] of [[mr * .9, 14, .32], [mr * .58, 10, .26]]) for (let q = 0; q < cnt; q++) { const an = q / cnt * TAU + t * .6, cx = Math.cos(an) * rr, cy = Math.sin(an) * rr;
+    c.fillStyle = '#f4ead4'; c.beginPath(); c.moveTo(cx + Math.cos(an + 1.57) * .45, cy + Math.sin(an + 1.57) * .45); c.lineTo(cx - Math.cos(an) * rr * tl2, cy - Math.sin(an) * rr * tl2); c.lineTo(cx - Math.cos(an + 1.57) * .45, cy - Math.sin(an + 1.57) * .45); c.fill(); }
+  c.restore();
+  // feelers trembling around the mouth
+  c.strokeStyle = 'rgba(220,150,120,.85)'; c.lineWidth = .3;
+  for (const sgn of [-1, 1]) { c.beginPath(); c.moveTo(hx + R0 * .3, hy + sgn * R0 * .95); c.quadraticCurveTo(hx + R0 * 1.3, hy + sgn * (R0 * 1.4 + Math.sin(t * 11) * .6), hx + R0 * 1.8, hy + sgn * (R0 * .9 + Math.sin(t * 13 + 1) * .8)); c.stroke(); }
+  c.restore();
+}
 // ---- the worm lunges out of the walls through where you stand (v39: reworked, it was far too easy)
 // It strikes from all four walls now, across the whole arena (no safe far end), each lane marked while the last one
 // is still warning, its body stays in the lane for a moment, and it ends with two lanes at once crossing on you.
@@ -311,25 +343,16 @@ MOB.worm = {
         const wx = l.ax === 'h' ? (l.side ? 99 : 1) : l.pos, wy = l.ax === 'h' ? l.pos : (l.side ? 99 : 1);
         c.fillStyle = `rgba(200,170,120,${(.25 + .4 * k).toFixed(3)})`; for (let i = 0; i < 4; i++) { const j = Math.sin(G.time * 31 + i * 2.1 + l.pos) * 4; c.fillRect(wx + (l.ax === 'h' ? 0 : j) - .4, wy + (l.ax === 'h' ? j : 0) - .4, .8, .8); }
       } else if (s < this.HOLD) { teleFill(c, 1, true); c.beginPath(); lane(0, 104 * clamp(s / .1, 0, 1)); c.fill(); }
-      if (l.ax === 'v') { // a column worm comes through the top or bottom wall, drawn inside the arena
-        const out = s < 0 ? 0 : s < this.HOLD ? clamp(s / .1, 0, 1) : clamp(1 - (s - this.HOLD) / .3, 0, 1), rot = l.side ? -Math.PI / 2 : Math.PI / 2, Y = l.side ? 106 : -6;
-        const al = clamp(k * 3, 0, 1) * (s > .75 ? 1 - (s - .75) / .1 : 1);
-        if (out <= .05) sheet(c, 'mob/worm', 4, k < .5 ? 0 : 2, l.pos, l.side ? 101 : -1, 12, { rot, a: al });
-        else sheet(c, 'mob/worm', 4, 3, l.pos, Y, 13, { w: 18 + 92 * out, ax: 0, rot, a: al });
-      }
+      // v40: the worm itself, painted segment by segment (the old stretched picture looked wrong)
+      const out = s < 0 ? (k > .35 ? 1.5 + 2.5 * (k - .35) / .65 : 0) : s < this.HOLD ? 104 * clamp(s / .1, 0, 1) : 104 * clamp(1 - (s - this.HOLD) / .3, 0, 1);
+      if (out > .4) { const al = clamp(k * 3, 0, 1) * (s > .75 ? 1 - (s - .75) / .1 : 1);
+        const ox = l.ax === 'h' ? (l.side ? 100 : 0) : l.pos, oy = l.ax === 'h' ? l.pos : (l.side ? 100 : 0), ang = l.ax === 'h' ? (l.side ? Math.PI : 0) : (l.side ? -Math.PI / 2 : Math.PI / 2);
+        drawWorm(c, ox, oy, ang, out, G.time + l.pos, al, s >= 0 && s < this.HOLD); }
       c.restore();
     }
   },
-  side(c, z, a) {
-    for (const l of z.ls) {
-      if (l.pos == null || l.ax !== 'h') continue;
-      const s = z.t - l.t0 - z.warnT, k = (z.t - l.t0) / z.warnT; if (s > .85) continue;
-      const out = s < 0 ? 0 : s < this.HOLD ? clamp(s / .1, 0, 1) : clamp(1 - (s - this.HOLD) / .3, 0, 1), X = l.side ? 100 + sideRoom() * .25 : -sideRoom() * .25;
-      const al = a * clamp(k * 3, 0, 1) * (s > .75 ? 1 - (s - .75) / .1 : 1);
-      if (out <= .05) sheet(c, 'mob/worm', 4, k < .5 ? 0 : 2, X, l.pos, 12, { flip: !!l.side, a: al });
-      else { const len = 18 + 92 * out; sheet(c, 'mob/worm', 4, 3, l.side ? 100 + 6 : -6, l.pos, 13, { w: len, ax: 0, flip: !!l.side, a: al }); }
-    }
-  },
+  side() {},
+
 };
 // ---- the bell hermit rings waves across the arena; each has one gap, shown before it rings
 MOB.bell = {
