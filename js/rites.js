@@ -319,8 +319,8 @@ RITE.pale = {
 RITE.vise = {
   CLOSE: .9, OPEN: .6,
   spawn(d) {
-    const cw = clamp(46 - (d - 2) * 3, 34, 46), cx = clamp(H.x, cw / 2 + 4, 100 - cw / 2 - 4), n = Math.min(16, 8 + Math.round((d - 2) * 2.2)), beat = clamp(.66 - (d - 2) * .05, .42, .66);
-    const sp = Math.min((64 + 6 * d) * (R.speedK || 1), 118), warn = clamp(twarn(.6), .45, .62), slabs = []; let side = H.x < cx ? 1 : 0, same = 0;
+    const cw = clamp(46 - (d - 2) * 3, 34, 46), cx = clamp(H.x, cw / 2 + 4, 100 - cw / 2 - 4), n = Math.min(14, 8 + Math.round((d - 2) * 1.8)), beat = clamp(.76 - (d - 2) * .04, .56, .76);
+    const sp = Math.min((58 + 5 * d) * (R.speedK || 1), 96), warn = clamp(twarn(.78), .6, .8), slabs = []; let side = H.x < cx ? 1 : 0, same = 0;
     for (let i = 0; i < n; i++) {
       if (i && (same >= 1 || Math.random() < .7)) { side = 1 - side; same = 0; } else if (i) same++;
       slabs.push({ side, t0: this.CLOSE + .3 + i * beat, up: false }); // all from above: two directions at once could close both halves at your row

@@ -509,13 +509,13 @@ function playPrologue(done) {
   el.appendChild(p); el.appendChild(hint); document.body.appendChild(el);
   requestAnimationFrame(() => { hint.style.opacity = 1; });
   const WORD = 200, HOLD = 2200;
-  let i = -1, timers = [], ended = false, shown = false;
+  let i = -1, timers = [], ended = false, shown = false, fading = false;
   const after = (ms, f) => timers.push(setTimeout(f, ms)), clear = () => { timers.forEach(clearTimeout); timers = []; };
   const finish = () => { if (ended) return; ended = true; clear(); p.style.transition = 'opacity .8s ease'; p.style.opacity = 0; hint.style.transition = 'opacity .4s ease'; hint.style.opacity = 0; el.style.opacity = 0; setTimeout(() => { el.remove(); if (done) done(); }, 1450); };
-  const fadeOut = () => { clear(); p.style.transition = 'opacity .8s ease'; p.style.opacity = 0; after(850, next); };
+  const fadeOut = () => { clear(); fading = true; p.style.transition = 'opacity .8s ease'; p.style.opacity = 0; after(850, next); };
   const reveal = (sp, fast) => { sp.style.transition = fast ? 'opacity .35s ease,filter .35s ease' : 'opacity .8s ease,filter 1s ease'; sp.style.opacity = 1; sp.style.filter = 'blur(0)'; };
   const next = () => {
-    clear(); i++; shown = false;
+    clear(); i++; shown = false; fading = false;
     if (i >= PROLOGUE.length) { finish(); return; }
     p.style.transition = 'none'; p.style.opacity = 1;
     p.innerHTML = tl(PROLOGUE[i]).split(' ').map((w) => `<span style="opacity:0;filter:blur(3px)">${w}</span>`).join(' ');
@@ -528,6 +528,7 @@ function playPrologue(done) {
   };
   el.addEventListener('click', () => {
     if (ended) return;
+    if (fading) { next(); return; } // v41: a tap while the line fades moves on at once (it used to restart the fade, so taps kept it black)
     if (!shown) { clear(); p.querySelectorAll('span').forEach((sp) => reveal(sp, true)); shown = true; after(HOLD, fadeOut); } else fadeOut();
   });
   next();

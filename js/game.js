@@ -168,7 +168,7 @@ function safePoly(lines, gap) {
 function inSafe(L, x, y) { for (const ln of L.lines) if (Math.abs(axisCoord(ln.ax, x, y) - ln.g) > L.gap / 2) return false; return true; }
 function cage(kind, d, o = {}) {
   const gap = o.gap || gapW(d), warn = o.warn || warnT(d), axes = CAGE_AXES[kind], m = gap / 2 + 6;
-  const prev = R.lastSafe, maxMove = o.maxMove || 80;
+  const prev = R.lastSafe, maxMove = o.maxMove || (axes.length > 1 ? 42 : 52); // v41: a reachable gap (was up to 80)
   const moveOf = (P) => axes.length === 1 ? Math.abs(axisCoord(axes[0], P.x, P.y) - axisCoord(axes[0], H.x, H.y)) : Math.hypot(P.x - H.x, P.y - H.y);
   let best = null, bs = -1;
   for (let i = 0; i < 40; i++) {
@@ -225,9 +225,9 @@ const PAT = {
         Snd.spawn(); }); } } };
   } },
   burst: { make(d, den) {
-    let acc = .25; const iv = 1.35 / den, n = Math.min(14, 8 + Math.round(1.1 * d)), sp = 22 + 3.4 * d;
+    let acc = .25; const iv = 1.05 / den, n = Math.min(20, 10 + Math.round(1.4 * d)), sp = 22 + 3.4 * d;
     return { dur: 5.6, upd(p, dt) { acc += dt; while (acc >= iv) { acc -= iv; if (p.t > p.dur - 1) continue;
-      const c = farPoint(34, 14); mark(c.x, c.y, .75, 'ring');
+      const c = farPoint(24, 14); mark(c.x, c.y, .75, 'ring');
       later(.75, () => { const off = Math.random() * TAU; for (let k = 0; k < n; k++) { const a = off + k / n * TAU; shot(c.x, c.y, Math.cos(a) * sp, Math.sin(a) * sp, 1.6); } Snd.burst(); }); } } };
   } },
   walls: { make(d, den) {
@@ -237,15 +237,15 @@ const PAT = {
       gc = clamp(gc + rand(-30, 30), gap / 2 + 5, 100 - gap / 2 - 5); const g0 = gc; W.marks.push({ t: 0, dur: .4, type: 'wallwarn', side: dir, x: g0, gap }); later(.4, () => wall(dir, g0, gap, sp)); } } };
   } },
   bounce: { make(d, den) {
-    const n = Math.max(2, Math.round((1.6 + d * .5) * den)), sp = 25 + 3 * d; let made = 0;
-    return { dur: 6.5, upd(p) { while (made < n && p.t >= made * .55) { made++;
+    const n = Math.max(3, Math.round((2.6 + d * .6) * den)), sp = 28 + 3.6 * d; let made = 0;
+    return { dur: 6.5, upd(p) { while (made < n && p.t >= made * .42) { made++;
       const e = edgePoint(5), a = Math.atan2(rand(30, 70) - e.y, rand(30, 70) - e.x); mark(e.mx, e.my, .6, 'edge', e.side);
       W.marks.push({ type: 'lane', x: e.x, y: e.y, a, t: 0, dur: .6 }); // its first leg is drawn before it flies
       const bu = R.t + (p.dur - .6 - p.t);
       later(.6, () => { shot(e.x, e.y, Math.cos(a) * sp, Math.sin(a) * sp, 2.6, { shape: 'ring', bu, inside: false }); }); } } };
   } },
   sprinkler: { make(d, den) { // a fountain at the edge swings its stream back and forth like a hose: watch where it points
-    const two = d >= 4.4, sp = 25 + 3.2 * d, iv = .13 / den, top = Math.random() < .5, em = two ? [22, 78] : [50]; let acc = 0, ms = [];
+    const two = d >= 4.4, sp = 25 + 3.2 * d, iv = .11 / den, top = Math.random() < .5, em = two ? [22, 78] : [50]; let acc = 0, ms = [];
     return { dur: 6, start(p) { ms = em.map((x) => { const m = { type: 'emitter', x, y: top ? 0 : 100, t: 0, dur: p.dur, side: top ? 0 : 2, aim: top ? Math.PI / 2 : -Math.PI / 2 }; W.marks.push(m); return m; }); },
       upd(p, dt) { const base = top ? Math.PI / 2 : -Math.PI / 2;
         em.forEach((ex, k) => { ms[k].aim = base + Math.sin(p.t * 1.25 + (k ? Math.PI : 0)) * .9; });
@@ -278,7 +278,7 @@ const PAT = {
   } },
   // a volley of arrows from one side, with one open lane
   arrows: { make(d, den) {
-    let acc = .2, gc = clamp(H.x + rand(-15, 15), 15, 85); const iv = 1.55 / (1 + .12 * (d - 1)) / den, sp = 36 + 4 * d, lane = Math.max(13, 20 - d);
+    let acc = .2, gc = clamp(H.x + rand(-15, 15), 15, 85); const iv = 1.25 / (1 + .12 * (d - 1)) / den, sp = 36 + 4 * d, lane = Math.max(13, 20 - d);
     const dir = d < 2.4 ? 0 : randi(0, 3);
     return { dur: 6, upd(p, dt) { acc += dt; while (acc >= iv) { acc -= iv; if (p.t > p.dur - 1.6) continue;
       gc = clamp(gc + rand(-32, 32), lane / 2 + 5, 100 - lane / 2 - 5); const g0 = gc;
@@ -307,8 +307,8 @@ const PAT = {
   shatter: { sig: true, make(d, den) { // the glass queen throws panes at a marked spot away from you; there they burst into an even ring of shards
     let acc = .3; const iv = 1.1 / (1 + .1 * (d - 1)) / den;
     return { dur: 6, upd(p, dt) { acc += dt; while (acc >= iv) { acc -= iv; if (p.t > p.dur - 1.6) continue;
-      const e = edgePoint(5), c = farPoint(28, 16), T = 1.05; mark(e.mx, e.my, .5, 'edge', e.side); mark(c.x, c.y, .5 + T, 'ring');
-      later(.5, () => { shot(e.x, e.y, (c.x - e.x) / T, (c.y - e.y) / T, 2.8, { shape: 'pane', burstT: T, seeds: 6 + Math.round(d * .7), seedShape: 'glass' }); Snd.spawn(); }); } } };
+      const e = edgePoint(5), c = farPoint(20, 14), T = 1.05; mark(e.mx, e.my, .5, 'edge', e.side); mark(c.x, c.y, .5 + T, 'ring');
+      later(.5, () => { shot(e.x, e.y, (c.x - e.x) / T, (c.y - e.y) / T, 2.8, { shape: 'pane', burstT: T, seeds: 8 + Math.round(d * .9), seedShape: 'glass' }); Snd.spawn(); }); } } };
   } },
   iris: { sig: true, make(d) { // the watcher's iris closes in a ring of light, with one gap
     const rings = d > 3.5 ? 3 : 2, n = 30, gapN = 4, sp = 20 + 2.2 * d; let k = 0;
@@ -318,9 +318,9 @@ const PAT = {
       Snd.charge(.6); } } };
   } },
   coins: { sig: true, make(d, den) { // silver is counted out coin by coin, two at a time, sweeping in from both sides; each bounces once
-    const beat = clamp(.42 - d * .03, .24, .42) / den, xs = [8, 22, 36, 50]; let k = 0;
-    return { dur: 5.8, upd(p) { while (p.t >= .3 + k * beat && p.t < p.dur - 1) { const i = k % 4, rev = Math.floor(k / 4) % 2, x = rev ? xs[3 - i] : xs[i]; k++;
-      for (const cx of x === 50 ? [50] : [x, 100 - x]) { mark(cx, 0, .4, 'edge', 0); later(.4, () => { shot(cx, -4, 0, 8, 1.8, { shape: 'coin', ay: 46 + 4 * d, bounce: 1 }); Snd.coin(randi(0, 4)); }); } } } };
+    const beat = clamp(.36 - d * .03, .2, .36) / den, xs = [8, 22, 36, 50]; let k = 0;
+    return { dur: 5.8, upd(p) { while (p.t >= .3 + k * beat && p.t < p.dur - 1) { const i = k % 4, rev = Math.floor(k / 4) % 2, sh = Math.floor(k / 4) % 2 ? 7 : 0, x = rev ? xs[3 - i] : xs[i]; k++;
+      for (const cx of x === 50 ? [50 + sh] : [x + sh, 100 - x + sh].filter((v) => v < 97)) { mark(cx, 0, .4, 'edge', 0); later(.4, () => { shot(cx, -4, 0, 8, 1.8, { shape: 'coin', ay: 46 + 4 * d, bounce: 1 }); Snd.coin(randi(0, 4)); }); } } } };
   } },
   beacon: { sig: true, make(d) { // the drowned lighthouse keeper sweeps his beam across the arena
     const n = d > 3.5 ? 3 : 2, dur = clamp(2.6 - d * .1, 1.9, 2.6); let k = 0;
@@ -331,7 +331,7 @@ const PAT = {
       Snd.charge(1); } } };
   } },
   eclipse: { sig: true, make(d, den) { // the jackal king's corona of fire turns away from you, and the arena dims a little
-    let acc = 0, ang = Math.random() * TAU, on = false, c0 = null; const sp = 17 + 2.4 * d, arms = d >= 3 ? 4 : 3, iv = .17 / den, dir = Math.random() < .5 ? 1 : -1;
+    let acc = 0, ang = Math.random() * TAU, on = false, c0 = null; const sp = 17 + 2.4 * d, arms = d >= 5 ? 5 : 4, iv = .15 / den, dir = Math.random() < .5 ? 1 : -1;
     return { dur: 5, start(p) { R.eclipseT = p.dur + .6; c0 = farPoint(32, 22); mark(c0.x, c0.y, .9, 'ring'); mark(c0.x, c0.y, p.dur, 'orb'); },
       upd(p, dt) { if (p.t < .9) return; if (!on) { on = true; Snd.burst(); } acc += dt; ang += dt * 1.6 * dir;
         while (acc >= iv) { acc -= iv; if (p.t > p.dur - .4) continue; for (let k = 0; k < arms; k++) { const a = ang + k / arms * TAU; shot(c0.x, c0.y, Math.cos(a) * sp, Math.sin(a) * sp, 1.6, { shape: 'fire' }); } } } };
@@ -340,8 +340,9 @@ const PAT = {
     const cols = 8, w = 100 / cols, n = d > 3.2 ? 3 : 2, step = clamp(.32 - d * .02, .2, .32); let k = 0;
     return { dur: n * (cols * step + 1.1) + .5, upd(p) { while (k < n && p.t >= k * (cols * step + 1.1)) { const kk = k++, rev = kk % 2 === 1;
       const safe = randi(1, cols - 2), safe2 = d < 2.5 ? safe + (safe < cols - 2 ? 1 : -1) : -1;
+      for (const sc of [safe, safe2]) if (sc >= 0) W.marks.push({ type: 'safecol', x: sc * w + w / 2, w: w - 1.2, t: 0, dur: cols * step + .8 }); // v41: the open key is shown at once
       for (let c = 0; c < cols; c++) { const ci = rev ? cols - 1 - c : c; if (ci === safe || ci === safe2) continue; const x = ci * w;
-        later(c * step, () => { W.marks.push({ type: 'column', x: x + w / 2, w: w - 1.2, t: 0, dur: .5, from: 50 }); later(.5, () => { rectShot(x + .6, 102, w - 1.2, 120, 0, -(85 + 6 * d)); }); }); }
+        later(c * step, () => { W.marks.push({ type: 'column', x: x + w / 2, w: w - 1.2, t: 0, dur: .5, from: 0 }); later(.5, () => { rectShot(x + .6, 102, w - 1.2, 120, 0, -(85 + 6 * d)); }); }); }
       later(.5, () => Snd.rumble(.5)); } } };
   } },
   storm: { sig: true, make(d, den) { // the brood queen's sky splits: bolts strike marked columns, eggs hatch sparks
@@ -353,7 +354,7 @@ const PAT = {
       Snd.zapcharge(); } } };
   } },
   silk: { sig: true, make(d, den) { // the silk queen strings threads across the arena; they snap taut
-    let acc = .2; const iv = 1.35 / (1 + .1 * (d - 1)) / den, n = d >= 3.5 ? 3 : 2;
+    let acc = .2; const iv = 1.05 / (1 + .1 * (d - 1)) / den, n = d >= 5 ? 4 : 3;
     return { dur: 6, upd(p, dt) { acc += dt; while (acc >= iv) { acc -= iv; if (p.t > p.dur - 1.6) continue;
       for (let k = 0; k < n; k++) { let a, b, tries = 0;
         do { a = edgePoint(0); b = edgePoint(0); tries++; } while (tries < 30 && (a.side === b.side || segPointDist(a.mx, a.my, b.mx, b.my, H.x, H.y) > (k === 0 ? 18 : 99)));
@@ -379,22 +380,22 @@ const PAT = {
   } },
   // older king attacks
   pears: { sig: true, make(d, den) { // lanterns fall beside you and burst at a marked spot
-    let acc = .2; const iv = .95 / (1 + .1 * (d - 1)) / den;
+    let acc = .2; const iv = .78 / (1 + .1 * (d - 1)) / den;
     return { dur: 6, upd(p, dt) { acc += dt; while (acc >= iv) { acc -= iv; if (p.t > p.dur - 1.6) continue;
-      const side = H.x < 50 ? 1 : -1, x = clamp(H.x + side * rand(24, 40), 8, 92), by = rand(35, 80), vy0 = 10 + 2 * d, ay = 34 + 4 * d;
+      const side = H.x < 50 ? 1 : -1, x = clamp(H.x + side * rand(16, 32), 8, 92), by = rand(35, 80), vy0 = 10 + 2 * d, ay = 34 + 4 * d;
       const tFall = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * ay * (by + 5))) / ay; mark(x, 0, .55, 'edge', 0); mark(x, by, .55 + tFall, 'ring');
       later(.55, () => { shot(x, -5, 0, vy0, 3.2, { shape: 'pear', ay, burstAt: by, seeds: 6 + Math.round(d * .6) }); Snd.spawn(); }); } } };
   } },
   chorus: { sig: true, make(d, den) {
-    const xs = [22, 50, 78], n = 8 + Math.round(d * .6), sp = 16 + 2.4 * d; let k = 0;
-    const cycles = d > 2.6 ? 3 : 2;
+    const xs = [22, 50, 78], n = 11 + Math.round(d * .8), sp = 18 + 2.8 * d; let k = 0;
+    const cycles = d > 4.6 ? 4 : 3;
     return { dur: cycles * 2.1 + .8, upd(p) { while (k < cycles * 3 && p.t >= k * .7) {
       const x = xs[(k % 3 + Math.floor(k / 3)) % 3]; k++; mark(x, 0, .55, 'edge', 0);
       later(.55, () => { const gap = randi(2, n - 5), base = Math.PI * .12; Snd.burst();
         for (let i = 0; i < n; i++) { if (i >= gap && i <= gap + 2) continue; const a = base + (Math.PI - 2 * base) * i / (n - 1); shot(x, -3, Math.cos(a) * sp, Math.sin(a) * sp, 1.5, { shape: 'note' }); } }); } } };
   } },
   hinge: { laser: true, sig: true, make(d) {
-    const w = warnT(d) * .85;
+    const w = warnT(d) * .95; // v41: .85 left too little time to find a diagonal gap
     return seqLasers(4, w + .42, (k) => cage(k % 2 ? 'cross' : 'diagx', d, { warn: w }));
   } },
   lasers: { laser: true, make(d) {
@@ -1948,6 +1949,7 @@ function drawBullets(c) {
 }
 // stone gargoyles perched on the arena walls (drawn outside the clip)
 function drawGargoyles(c) {
+  for (const g of W.garg) if (!g.dead && g.t < g.warn && g.fired < g.shots) { const P = gargPos(g), iv = g.side === 3 ? [1, 0] : g.side === 1 ? [-1, 0] : [0, 1]; bangMark(c, clamp(P.x + iv[0] * 7, 4.5, 95.5), clamp(P.y + iv[1] * 7, 4.5, 95.5), g.t / g.warn, clamp(g.t / .2, 0, 1)); }
   for (const g of W.garg) {
     const P = gargPos(g), wk = clamp(g.t / g.warn, 0, 1), crumble = g.dead ? clamp((g.t - g.deadT) / .5, 0, 1) : 0;
     const appear = clamp(g.t / .3, 0, 1), s = 4.4 * (.6 + .4 * appear), ink = '#0c0a09';
@@ -2075,6 +2077,18 @@ function hatch(c, x, y, w, h, a, gapU = 3.2) {
   for (let k = -h - gapU + off; k < w + gapU; k += gapU) { c.moveTo(x + k, y + h); c.lineTo(x + k + h, y); }
   c.stroke(); c.restore();
 }
+// v41: the warning for anything that flies at you: a red "!" in a circle; the pale ring around it counts down to the shot
+function bangMark(c, x, y, k, a = 1, s = 1) {
+  k = clamp(k, 0, 1); s *= 1.2; const r = 3 * s * (1 + .1 * Math.sin(G.time * 18) * (1 - k));
+  c.save(); c.globalAlpha *= clamp(a, 0, 1);
+  c.fillStyle = 'rgba(28,2,2,.82)'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  c.lineWidth = .6 * s; c.strokeStyle = '#ff3b2f'; c.stroke();
+  c.lineWidth = .5 * s; c.strokeStyle = 'rgba(255,220,205,.95)'; c.beginPath(); c.arc(x, y, r + .95 * s, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+  c.fillStyle = '#ff3b2f'; // the "!": a tapering bar and a dot
+  c.beginPath(); c.moveTo(x - .66 * s, y - 1.95 * s); c.lineTo(x + .66 * s, y - 1.95 * s); c.lineTo(x + .32 * s, y + .5 * s); c.lineTo(x - .32 * s, y + .5 * s); c.closePath(); c.fill();
+  c.beginPath(); c.arc(x, y + 1.32 * s, .44 * s, 0, TAU); c.fill();
+  c.restore();
+}
 // a countdown arc: fills clockwise as the strike comes
 function countArc(c, x, y, r, k, a = 1) {
   c.lineWidth = .55; c.strokeStyle = wcol(WARN.ember, .25 * a); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
@@ -2083,6 +2097,12 @@ function countArc(c, x, y, r, k, a = 1) {
 function drawMarksInside(c) {
   for (const m of W.marks) {
     const k = m.dur ? clamp(m.t / m.dur, 0, 1) : 0, pulse = .5 + .5 * Math.sin(G.time * 14);
+    if (m.type === 'safecol') { // v41: the one column that stays open: a pale lane with dashed edges
+      const fade = clamp(m.t / .25, 0, 1) * clamp((m.dur - m.t) / .3, 0, 1), x0 = m.x - m.w / 2;
+      c.fillStyle = wcol(WARN.safe, (.07 + .05 * pulse) * fade); c.fillRect(x0, 0, m.w, 100);
+      c.strokeStyle = wcol(WARN.safe, .7 * fade); c.lineWidth = .5; c.setLineDash([2, 2]); c.lineDashOffset = -G.time * 10;
+      c.beginPath(); c.moveTo(x0, 0); c.lineTo(x0, 100); c.moveTo(x0 + m.w, 0); c.lineTo(x0 + m.w, 100); c.stroke(); c.setLineDash([]);
+      continue; }
     if (m.type === 'column') { // a falling column: hatched lane, bright head line, chevrons falling the way the blades come
       const y0 = m.from || 0, x0 = m.x - m.w / 2;
       c.fillStyle = wcol(WARN.hot, .06 + .16 * k); c.fillRect(x0, y0, m.w, 100 - y0); hatch(c, x0, y0, m.w, 100 - y0, .12 + .25 * k);
@@ -2095,6 +2115,7 @@ function drawMarksInside(c) {
       c.strokeStyle = wcol(WARN.ember, .45 + .5 * k); c.lineWidth = .5; c.setLineDash([2.4, 1.6]); c.lineDashOffset = -G.time * 18; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
       // the countdown runs along the line
       c.strokeStyle = wcol(WARN.safe, .9); c.lineWidth = .9; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + Math.cos(m.a) * L * k, m.y + Math.sin(m.a) * L * k); c.stroke();
+      { let bx = m.x, by = m.y; for (let s2 = 0; s2 < 60 && (bx < 4.5 || bx > 95.5 || by < 4.5 || by > 95.5); s2++) { bx += Math.cos(m.a); by += Math.sin(m.a); } bangMark(c, bx, by, k); }
       continue; }
     if (m.type === 'nova') { c.strokeStyle = m.col; c.globalAlpha = 1 - k; c.lineWidth = 1.2; c.beginPath(); c.arc(m.x, m.y, m.r * (.3 + .7 * k), 0, TAU); c.stroke(); c.globalAlpha = 1; continue; }
     if (m.type === 'ring') { // something bursts HERE: a closing ring, four ticks, a countdown arc and the danger zone
@@ -2104,8 +2125,7 @@ function drawMarksInside(c) {
       c.strokeStyle = wcol(WARN.ember, .55 + .45 * k); c.lineWidth = .6; c.beginPath(); c.arc(m.x, m.y, R0, 0, TAU); c.stroke();
       c.save(); c.translate(m.x, m.y); c.rotate(G.time * 1.6); c.strokeStyle = wcol(WARN.safe, .8); c.lineWidth = .6;
       for (let q = 0; q < 4; q++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(R0 + .8, 0); c.lineTo(R0 + 2.6, 0); c.stroke(); } c.restore();
-      countArc(c, m.x, m.y, 2.6, k);
-      c.fillStyle = wcol(WARN.safe, .7 + .3 * pulse); c.beginPath(); c.arc(m.x, m.y, .8, 0, TAU); c.fill();
+      bangMark(c, m.x, m.y, k, 1, .85);
       continue; }
     if (m.type === 'wallwarn') { // a wall comes from this side: red bars with a marked gap, and the safe corridor drawn across the whole field
       const a = m.x - m.gap / 2, bb = m.x + m.gap / 2, vert = m.side < 2, th = 2.4 + 1.2 * k;
@@ -2146,6 +2166,7 @@ function drawMarksInside(c) {
       c.fillStyle = wcol(WARN.safe, (.75 + .25 * pulse) * fade); c.beginPath(); c.arc(cx, cy, 1.5, 0, TAU); c.fill();
       if (m.aim != null) { c.strokeStyle = wcol(WARN.ember, .55 * fade); c.lineWidth = .6; c.setLineDash([1.8, 1.8]); c.lineDashOffset = -G.time * 20; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(m.aim) * 26, cy + Math.sin(m.aim) * 26); c.stroke(); c.setLineDash([]); }
       if (m.type === 'emitter' && m.aim == null) { c.fillStyle = wcol(WARN.hot, .1 * fade); c.fillRect(cx - 4.5, 0, 9, 100); } // the curtain under the cloud
+      if (m.type === 'emitter' && m.t < .95) bangMark(c, clamp(cx, 5, 95), m.side === 2 ? 93 : 7, m.t / .85, clamp((.95 - m.t) / .15, 0, 1));
       continue; }
   }
 }
@@ -2153,14 +2174,12 @@ function drawMarksInside(c) {
 function drawEdgeMarks(c) {
   for (const m of W.marks) {
     if (m.type !== 'edge') continue;
-    const k = m.dur ? clamp(m.t / m.dur, 0, 1) : 0;
+    const k = m.dur ? clamp(m.t / m.dur, 0, 1) : 0, iv = [[0, 1], [-1, 0], [0, -1], [1, 0]][m.side] || [0, 1];
     c.save(); c.translate(m.x, m.y); c.rotate([Math.PI / 2, Math.PI, -Math.PI / 2, 0][m.side]);
     const g = c.createRadialGradient(0, 0, 0, 0, 0, 9); g.addColorStop(0, wcol(WARN.hot, .55)); g.addColorStop(1, wcol(WARN.hot, 0));
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, 9, -Math.PI / 2, Math.PI / 2); c.fill();
-    const push = 1.2 + 2.2 * k;
-    c.fillStyle = wcol(k > .7 ? WARN.safe : WARN.ember, .95); c.beginPath(); c.moveTo(push + 2.6, 0); c.lineTo(push - 1.4, -2.6); c.lineTo(push - .4, 0); c.lineTo(push - 1.4, 2.6); c.closePath(); c.fill();
-    c.lineWidth = .8; c.strokeStyle = wcol(WARN.safe, .9); c.beginPath(); c.arc(0, 0, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * k); c.stroke();
     c.restore();
+    bangMark(c, clamp(m.x + iv[0] * 4.6, 4.5, 95.5), clamp(m.y + iv[1] * 4.6, 4.5, 95.5), k); // v41: a red "!" where it comes in
   }
 }
 function drawPad(c) {

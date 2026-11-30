@@ -59,8 +59,8 @@ OMEN.flags = {
     const N = d < 4.6 ? 4 : 5, warn = twarn(N > 4 ? .95 : 1.05), n = d < 3.4 ? 5 : d < 5 ? 6 : 8;
     const seqs = N > 4 ? [['chkA', 'chkB', 'ring', 'core', 'rowA', 'rowB', 'chkA', 'chkB'], ['core', 'ring', 'colA', 'colB', 'chkB', 'chkA', 'rowB', 'rowA']]
       : [['chkA', 'chkB', 'ring', 'core', 'rowA', 'rowB', 'chkB', 'chkA'], ['ring', 'core', 'colB', 'colA', 'chkA', 'chkB', 'ring', 'core']];
-    const seq = pick(seqs).slice(0, n), beats = seq.map((p, i) => ({ p, t0: .4 + i * warn * .92 }));
-    if (d >= 5.2) beats.push({ p: 'aim', t0: .4 + n * warn * .92 }); // last: the stones of your own row and column
+    const seq = pick(seqs).slice(0, n), sp = warn * .92 + .14, beats = seq.map((p, i) => ({ p, t0: .4 + i * sp })); // v41: +.14 s to step across
+    if (d >= 5.2) beats.push({ p: 'aim', t0: .4 + n * sp }); // last: the stones of your own row and column
     return newHaz('flags', beats[beats.length - 1].t0 + warn + .7, { N, warnT: warn, beats, pats: this.pats(N).P });
   },
   cells(z, b) {
@@ -193,11 +193,11 @@ OMEN.echo = {
 OMEN.mill = {
   R: 6.6,
   spawn(d) {
-    const n = d < 3.6 ? 1 : 2, sp = Math.min((34 + 5 * d) * (R.speedK || 1), 78), dur = d < 3.6 ? 5.6 : d < 5.5 ? 6.6 : 7.4, ss = [];
+    const n = d < 3.6 ? 2 : 3, sp = Math.min((34 + 5 * d) * (R.speedK || 1), 78), dur = d < 3.6 ? 5.6 : d < 5.5 ? 6.6 : 7.4, ss = [];
     for (let i = 0; i < n; i++) {
       const side = randi(0, 3), q = rand(22, 78), e = [[q, -8], [108, q], [q, 108], [-8, q]][side];
       const tx = clamp(H.x + rand(-14, 14), 12, 88), ty = clamp(H.y + rand(-14, 14), 12, 88), ang = Math.atan2(ty - e[1], tx - e[0]);
-      ss.push({ x: e[0], y: e[1], vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t0: .2 + i * 1.6, warn: twarn(1.15), rot: rand(0, TAU), on: false, in: false });
+      ss.push({ x: e[0], y: e[1], vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, t0: .2 + i * 1.15, warn: twarn(1.15), rot: rand(0, TAU), on: false, in: false });
     }
     return newHaz('mill', dur, { ss, sp });
   },
@@ -266,8 +266,8 @@ OMEN.mill = {
 // it forks once). When it has crossed the floor, magma bursts out along its whole length for a moment.
 OMEN.faults = {
   spawn(d) {
-    const warn = twarn(1.1), beat = warn * .82 + .32, n = d < 3.4 ? 4 : d < 5 ? 5 : 6, vol = [];
-    for (let i = 0; i < n; i++) vol.push({ t0: .35 + i * beat, m: d >= 5.2 && i % 3 === 2 ? 2 : 1, fork: d >= 4.2 && i % 2 === 1 });
+    const warn = twarn(1.1), beat = warn * .64 + .22, n = d < 3.4 ? 5 : d < 5 ? 6 : 7, vol = [];
+    for (let i = 0; i < n; i++) vol.push({ t0: .35 + i * beat, m: d >= 4.4 && i % 2 === 1 ? 2 : 1, fork: d >= 4.2 && i % 2 === 1 });
     return newHaz('faults', vol[n - 1].t0 + warn + .9, { vol, warnT: warn });
   },
   crack(x0, y0, ang) { // a jagged line across the floor: short legs that wander around the heading
@@ -490,7 +490,7 @@ OMEN.mirrors = {
 OMEN.graves = {
   LEN: 24, HW: 4.6,
   spawn(d) {
-    const wr = twarn(.85), wf = twarn(1), n = d < 3.4 ? 4 : 5, m = d < 3.6 ? 1 : d < 5.5 ? 2 : 3, beat = wr + wf * .8 + .2, vol = [];
+    const wr = twarn(.85), wf = twarn(1), n = d < 3.4 ? 5 : 6, m = d < 3.6 ? 2 : 3, beat = (wr + wf) * .62 + .1, vol = [];
     for (let i = 0; i < n; i++) vol.push({ t0: .35 + i * beat, m, st: null });
     return newHaz('graves', vol[n - 1].t0 + wr + .12 + wf + 1.1, { vol, wr, wf });
   },
@@ -624,7 +624,7 @@ OMEN.wisps = {
 // moment and withers. One vine of every wave grows through where you stand.
 OMEN.brambles = {
   spawn(d) {
-    const warn = twarn(1.1), m = d < 4 ? 2 : 3, n = d < 5 ? 4 : 5, stand = 1.15, beat = warn + .75, wv = [];
+    const warn = twarn(1.1), m = d < 4 ? 3 : 4, n = d < 5 ? 5 : 6, stand = .95, beat = warn * .62 + .5, wv = [];
     for (let i = 0; i < n; i++) wv.push({ t0: .35 + i * beat, m });
     return newHaz('brambles', wv[n - 1].t0 + warn + stand + .75, { wv, warnT: warn, stand });
   },
@@ -692,7 +692,7 @@ OMEN.brambles = {
 OMEN.axe = {
   PX: 50, PY: -48, BANDS: [[54, 80], [82, 108], [110, 136]], A0: Math.PI / 2 - 1.08, A1: Math.PI / 2 + 1.08, SW: .55,
   spawn(d) {
-    const warn = twarn(1.15), n = d < 3.4 ? 3 : d < 5 ? 4 : 5, step = warn + this.SW * .6 + .1, sw = [];
+    const warn = twarn(1.15), n = d < 3.4 ? 4 : d < 5 ? 5 : 6, step = warn * .72 + this.SW * .5 + .05, sw = [];
     let b = randi(0, 2);
     for (let i = 0; i < n; i++) { if (i) b = (b + 1 + randi(0, 1)) % 3; sw.push({ t0: .45 + i * step, band: b, dir: i % 2 ? -1 : 1 }); }
     const chop = d >= 3.6 ? { t0: .45 + n * step + .15, x: null } : null;

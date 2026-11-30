@@ -118,8 +118,8 @@ function drawHound(c, x, y, ang, t, pose, a) { // pose: 0 walk, 1 crouch, 2 leap
 }
 MOB.hound = {
   spawn(d) {
-    const p = farPoint(36, 12), n = d < 4.6 ? 3 : 4, warn = twarn(.72);
-    newHaz('hound', .7 + n * (.75 + warn + .24 + .3) + .4, { x: p.x, y: p.y, ang: Math.atan2(H.y - p.y, H.x - p.x), n, i: 0, ph: 'rise', t1: 0, warnT: warn, sx: p.x, sy: p.y, tx: p.x, ty: p.y, orb: pick([-1, 1]) });
+    const p = farPoint(36, 12), n = d < 4.6 ? 4 : 5, warn = twarn(.72);
+    newHaz('hound', .7 + n * (.45 + warn + .24 + .15) + .4, { x: p.x, y: p.y, ang: Math.atan2(H.y - p.y, H.x - p.x), n, i: 0, ph: 'rise', t1: 0, warnT: warn, sx: p.x, sy: p.y, tx: p.x, ty: p.y, orb: pick([-1, 1]) });
     Snd.rumble(.5); Snd.fx('roar', .25, 1.6);
   },
   upd(z, h) {
@@ -129,18 +129,19 @@ MOB.hound = {
       const dx = z.x - H.x, dy = z.y - H.y, dd = Math.hypot(dx, dy) || 1, want = 27, an = Math.atan2(dy, dx) + z.orb * h * 1.6;
       const rr = dd + (want - dd) * Math.min(1, h * 3), nx = clamp(H.x + Math.cos(an) * rr, 6, 94), ny = clamp(H.y + Math.sin(an) * rr, 6, 94);
       z.ang = Math.atan2(H.y - ny, H.x - nx); z.x = nx; z.y = ny;
-      if (e >= .75) { const a2 = Math.atan2(H.y - z.y, H.x - z.x), L = Math.min(64, Math.hypot(H.x - z.x, H.y - z.y) + 20);
+      if (e >= .45) { const a2 = Math.atan2(H.y - z.y, H.x - z.x), L = Math.min(64, Math.hypot(H.x - z.x, H.y - z.y) + 20);
         z.sx = z.x; z.sy = z.y; z.tx = clamp(z.x + Math.cos(a2) * L, 5, 95); z.ty = clamp(z.y + Math.sin(a2) * L, 5, 95); z.ang = a2; z.ph = 'aim'; z.t1 = z.t; Snd.fx('roar', .3, 1.9); }
       return false;
     }
-    if (z.ph === 'aim') { if (e >= z.warnT) { z.ph = 'dash'; z.t1 = z.t; Snd.fx('hit-slash2', .5, .8); G.shake = Math.max(G.shake, .3); } return false; }
+    if (z.ph === 'aim') { if (e < z.warnT * .4) { const a2 = Math.atan2(H.y - z.sy, H.x - z.sx), L = Math.min(64, Math.hypot(H.x - z.sx, H.y - z.sy) + 20); z.tx = clamp(z.sx + Math.cos(a2) * L, 5, 95); z.ty = clamp(z.sy + Math.sin(a2) * L, 5, 95); z.ang = a2; } // v41: it tracks you, then locks
+      if (e >= z.warnT) { z.ph = 'dash'; z.t1 = z.t; Snd.fx('hit-slash2', .5, .8); G.shake = Math.max(G.shake, .3); } return false; }
     if (z.ph === 'dash') {
       const k = ease3(clamp(e / .24, 0, 1)), px = z.x, py = z.y; z.x = lerp(z.sx, z.tx, k); z.y = lerp(z.sy, z.ty, k);
       if (segPointDist(px, py, z.x, z.y, H.x, H.y) < 5 + hr * .4 && strike()) return true;
       if (e >= .24) { z.ph = 'rest'; z.t1 = z.t; burstParts(z.x, z.y, 8, '#5a4e46', 18, .4); }
       return false;
     }
-    if (z.ph === 'rest' && e >= .3) { z.i++; if (z.i >= z.n) { z.ph = 'gone'; z.t1 = z.t; } else { z.ph = 'stalk'; z.t1 = z.t; z.orb = -z.orb; } }
+    if (z.ph === 'rest' && e >= .15) { z.i++; if (z.i >= z.n) { z.ph = 'gone'; z.t1 = z.t; } else { z.ph = 'stalk'; z.t1 = z.t; z.orb = -z.orb; } }
     return false;
   },
   draw(c, z, a) {
@@ -188,20 +189,20 @@ function drawArcher(c, x, y, ang, draw, t, a) {
 }
 MOB.archer = {
   spawn(d) {
-    const p = farPoint(30, 12), n = d < 4.6 ? 3 : 4, per = d < 5 ? 3 : 4, aim = twarn(.85);
+    const p = farPoint(30, 12), n = d < 4.6 ? 4 : 5, per = d < 5 ? 4 : 5, aim = twarn(.85);
     newHaz('archer', n * (.5 + aim + per * .13 + .45) + .4, { x: p.x, y: p.y, n, i: 0, per, k: 0, ph: 'rise', t1: 0, aimT: aim, ang: Math.atan2(H.y - p.y, H.x - p.x), sp: 72 + d * 5 });
     Snd.fx('fog', .3, 1.3);
   },
   upd(z, h) {
     const e = z.t - z.t1;
-    if (z.ph === 'rise') { if (e >= .5) { z.ph = 'aim'; z.t1 = z.t; Snd.fx('bowshot', .25, .6); } return false; }
+    if (z.ph === 'rise') { if (e >= .35) { z.ph = 'aim'; z.t1 = z.t; Snd.fx('bowshot', .25, .6); } return false; }
     if (z.ph === 'aim') { if (e < z.aimT * .62) { const want = Math.atan2(H.y - z.y, H.x - z.x); let da = Math.atan2(Math.sin(want - z.ang), Math.cos(want - z.ang)); z.ang += da * Math.min(1, h * 10); }
       if (e >= z.aimT) { z.ph = 'fire'; z.t1 = z.t; z.k = 0; } return false; }
     if (z.ph === 'fire') {
-      while (z.k < z.per && e >= z.k * .13) { const sp = z.ang + (z.k % 2 ? 1 : -1) * .045 * Math.ceil(z.k / 2); shot(z.x + Math.cos(z.ang) * 9, z.y - 3.6 + Math.sin(z.ang) * 9, Math.cos(sp) * z.sp, Math.sin(sp) * z.sp, 1.25, { shape: 'shard' }); z.k++; Snd.fx('arrow', .4, 1 + z.k * .05); }
+      while (z.k < z.per && e >= z.k * .13) { const sp = z.ang + (z.k % 2 ? 1 : -1) * .075 * Math.ceil(z.k / 2); shot(z.x + Math.cos(z.ang) * 9, z.y - 3.6 + Math.sin(z.ang) * 9, Math.cos(sp) * z.sp, Math.sin(sp) * z.sp, 1.25, { shape: 'shard' }); z.k++; Snd.fx('arrow', .4, 1 + z.k * .05); }
       if (z.k >= z.per && e >= z.per * .13 + .12) { z.ph = 'vanish'; z.t1 = z.t; } return false;
     }
-    if (z.ph === 'vanish' && e >= .4) { z.i++; if (z.i >= z.n) { z.ph = 'gone'; z.t1 = z.t; return false; } const p = farPoint(30, 12); z.x = p.x; z.y = p.y; z.ph = 'rise'; z.t1 = z.t; burstParts(z.x, z.y, 10, '#d8ccb0', 16, .45); }
+    if (z.ph === 'vanish' && e >= .25) { z.i++; if (z.i >= z.n) { z.ph = 'gone'; z.t1 = z.t; return false; } const p = farPoint(30, 12); z.x = p.x; z.y = p.y; z.ph = 'rise'; z.t1 = z.t; burstParts(z.x, z.y, 10, '#d8ccb0', 16, .45); }
     return false;
   },
   draw(c, z, a) {
@@ -253,10 +254,10 @@ function drawKnight(c, x, y, face, swing, raise, t, a) { // swing: -1..1 through
   c.restore();
 }
 MOB.knight = {
-  R: 25, HALF: .95,
+  R: 28, HALF: 1.05,
   spawn(d) {
-    const p = farPoint(34, 14), n = d < 4.6 ? 3 : 4;
-    newHaz('knight', .6 + n * (1.5 + twarn(.85) + .2 + .4) + .4, { x: p.x, y: p.y, n, i: 0, ph: 'rise', t1: 0, warnT: twarn(.85), face: Math.atan2(H.y - p.y, H.x - p.x), sp: 15 + d * 2 });
+    const p = farPoint(34, 14), n = d < 4.6 ? 4 : 5;
+    newHaz('knight', .6 + n * (1.5 + twarn(.72) + .2 + .4) + .4, { x: p.x, y: p.y, n, i: 0, ph: 'rise', t1: 0, warnT: twarn(.72), face: Math.atan2(H.y - p.y, H.x - p.x), sp: 22 + d * 2.4 });
     Snd.fx('door', .35, .6);
   },
   upd(z, h) {
@@ -265,7 +266,7 @@ MOB.knight = {
     if (z.ph === 'walk') {
       const dx = H.x - z.x, dy = H.y - z.y, dd = Math.hypot(dx, dy) || 1; z.face = Math.atan2(dy, dx);
       if (dd > 17) { z.x = clamp(z.x + dx / dd * z.sp * h, 8, 92); z.y = clamp(z.y + dy / dd * z.sp * h, 10, 92); if (Math.floor(z.t * 3) !== z.stepN) { z.stepN = Math.floor(z.t * 3); Snd.fx('block', .12, .45); } }
-      if (dd < 21 || e >= 1.5) { z.ph = 'wind'; z.t1 = z.t; z.lock = z.face; Snd.charge(z.warnT); }
+      if (dd < 21 || e >= 1) { z.ph = 'wind'; z.t1 = z.t; z.lock = z.face; Snd.charge(z.warnT); }
       return false;
     }
     if (z.ph === 'wind') { if (e >= z.warnT) { z.ph = 'swing'; z.t1 = z.t; Snd.fx('hit-sword', .6, .7); G.shake = Math.max(G.shake, .45); } return false; }
@@ -274,7 +275,7 @@ MOB.knight = {
         if (dd < this.R + hr * .3 && da < this.HALF && strike()) return true; }
       if (e >= .2) { z.ph = 'recover'; z.t1 = z.t; } return false;
     }
-    if (z.ph === 'recover' && e >= .4) { z.i++; if (z.i >= z.n) { z.ph = 'gone'; z.t1 = z.t; } else { z.ph = 'walk'; z.t1 = z.t; } }
+    if (z.ph === 'recover' && e >= .25) { z.i++; if (z.i >= z.n) { z.ph = 'gone'; z.t1 = z.t; } else { z.ph = 'walk'; z.t1 = z.t; } }
     return false;
   },
   draw(c, z, a) {
@@ -534,3 +535,10 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     'PRACTICE': 'ÜBUNG', 'Run {0} · hits {1}': 'Durchgang {0} · Treffer {1}', 'End': 'Beenden', 'HIT': 'TREFFER',
   });
 }
+
+// ---------------------------------------------------------------- v41: a red "!" for the shots of the archer and the spears
+{ const _ad = MOB.archer.draw; MOB.archer.draw = function (c, z, a) { _ad.call(this, c, z, a);
+    if (z.ph === 'aim') { const e = z.t - z.t1; if (e >= z.aimT * .62) bangMark(c, clamp(z.x + Math.cos(z.ang) * 15, 4.5, 95.5), clamp(z.y - 3.6 + Math.sin(z.ang) * 15, 4.5, 95.5), e / z.aimT, a); } }; }
+{ const J = ALL.javelins, _jd = J.draw; J.draw = function (c, z, a) { _jd.call(this, c, z, a);
+    for (const s of z.sps) { if (s.x0 == null || s.go || s.gone) continue; const k = (z.t - s.t0) / s.ww; if (k < .62) continue;
+      bangMark(c, clamp(s.x0 + Math.cos(s.a) * 11, 4.5, 95.5), clamp(s.y0 + Math.sin(s.a) * 11, 4.5, 95.5), (k - .62) / .38, a, .8); } }; }

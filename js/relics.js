@@ -107,8 +107,8 @@ RELIC.threads = {
 // from the top) and then the old dry lane floods: the dry lane walks across, and its timing runs down the lane
 RELIC.sluice = {
   spawn(d) {
-    const q = relQ(d), L = 5, lw = 20, vf = Math.min((120 + 10 * d) * relK(), 185), warn = twarn(.95), beat = clamp(1.1 - q * .32, .7, 1.1), lead = clamp(.55 - q * .12, .4, .55);
-    const n = Math.round(6 + q * 4), dry0 = clamp(Math.floor(H.x / lw), 0, L - 1), T0 = .4 + warn, ev = [];
+    const q = relQ(d), L = 5, lw = 20, vf = Math.min((120 + 10 * d) * relK(), 185), warn = twarn(.95), beat = clamp(.9 - q * .3, .58, .9), lead = clamp(.55 - q * .12, .4, .55);
+    const n = Math.round(8 + q * 4), dry0 = clamp(Math.floor(H.x / lw), 0, L - 1), T0 = .4 + warn, ev = [];
     for (let i = 0; i < L; i++) if (i !== dry0) ev.push({ t: T0, lane: i, open: true });
     let dry = dry0, dir = dry0 < 2 ? 1 : dry0 > 2 ? -1 : (Math.random() < .5 ? 1 : -1);
     for (let i = 0; i < n; i++) {
@@ -193,7 +193,7 @@ RELIC.sluice = {
 // to turn back. At the end they stop dead and the sun fires along the line that glows (a cross, later)
 RELIC.orrery = {
   spawn(d) {
-    const q = relQ(d), sp = (1 + q * .4) * Math.min(relK(), 1.35), W0 = twarn(1.15), T1 = 3.4 + q * 1.2;
+    const q = relQ(d), sp = (1.25 + q * .45) * Math.min(relK(), 1.35), W0 = twarn(1.15), T1 = 3.4 + q * 1.2;
     const rings = [{ r: 17, n: 1 + (q > .5 ? 1 : 0), pr: 3.2, w: 1.05 * sp, col: '158,200,255' }, { r: 30, n: 2 + (q > .75 ? 1 : 0), pr: 4, w: -.72 * sp, col: '217,137,74' }, { r: 43, n: 3, pr: 4.6, w: .5 * sp, col: '232,213,144' }];
     rings.forEach((g) => { g.a = rand(0, TAU); g.flips = []; });
     rings[1].flips.push(W0 + T1 * .45); if (q > .5) rings[2].flips.push(W0 + T1 * .7); if (q > .9) rings[0].flips.push(W0 + T1 * .85);
@@ -273,8 +273,8 @@ RELIC.orrery = {
 // ringed by moths; wax drips burn where they land; at the path's end the lantern flares and the moths scatter
 RELIC.vigil = {
   spawn(d) {
-    const q = relQ(d), sp = Math.min((22 + 3.2 * d) * relK(), 44), warn = twarn(1.15), ws = [], nW = q > .55 ? 2 : 1;
-    const msp = Math.min((32 + 4 * d) * relK(), 60), dripIv = clamp(.5 - q * .12, .34, .5);
+    const q = relQ(d), sp = Math.min((28 + 3.6 * d) * relK(), 52), warn = twarn(1.15), ws = [], nW = q > .2 ? 2 : 1;
+    const msp = Math.min((32 + 4 * d) * relK(), 60), dripIv = clamp(.4 - q * .1, .28, .4);
     let tEnd = 0;
     for (let i = 0; i < nW; i++) {
       const E = i === 0 ? pick([{ x: -6, y: rand(15, 85) }, { x: 106, y: rand(15, 85) }, { x: rand(15, 85), y: -6 }]) : { x: 100 - ws[0].pts[0].x, y: 100 - ws[0].pts[0].y };
@@ -361,7 +361,7 @@ RELIC.vigil = {
 // Then the heavier pan crashes down over its half. Last: the beam cracks and both pans fall, one after the other
 RELIC.scales = {
   spawn(d) {
-    const q = relQ(d), n = Math.min(5, Math.round(3 + q * 2)), fill = clamp(1.3 - q * .35, .85, 1.3), hl = clamp(twarn(.6), .42, .62), rounds = [];
+    const q = relQ(d), n = Math.min(6, Math.round(4 + q * 2)), fill = clamp(1.05 - q * .3, .7, 1.05), hl = clamp(twarn(.6), .42, .62), rounds = [];
     let t = 1;
     for (let i = 0; i < n; i++) {
       const last = i === n - 1, coins = [];
@@ -451,10 +451,10 @@ RELIC.scales = {
 // strikes. Step out of the beam, or hide in the shadow a standing stone throws. The lamp moves to another wall
 RELIC.lamp = {
   spawn(d) {
-    const q = relQ(d), warn = twarn(1.15), seg = clamp(3.6 - q * .6, 2.8, 3.6), sides = q > .5 ? ['t', pick(['l', 'r']), 'b'] : ['t', pick(['l', 'r'])];
-    const half = (17 + q * 3) * Math.PI / 180, om = (.85 + q * .45) * Math.min(relK(), 1.3), tLit = clamp(.55 - q * .13, .38, .55), stones = [], nSt = q > .6 ? 3 : 4;
+    const q = relQ(d), warn = twarn(1.15), seg = clamp(3 - q * .5, 2.4, 3), sides = q > .25 ? ['t', pick(['l', 'r']), 'b'] : ['t', pick(['l', 'r'])];
+    const half = (20 + q * 3) * Math.PI / 180, om = (.85 + q * .45) * Math.min(relK(), 1.3), tLit = clamp(.42 - q * .1, .3, .42), stones = [], nSt = q > .6 ? 3 : 4;
     let g = 0; while (stones.length < nSt && g++ < 400) { const p = { x: rand(18, 82), y: rand(26, 74), r: 5.4 }; if (stones.every((s) => Math.hypot(s.x - p.x, s.y - p.y) > 25) && Math.hypot(p.x - H.x, p.y - H.y) > 9) stones.push(p); }
-    const segs = sides.map((s, i) => ({ side: s, t0: warn + i * (seg + .8), t1: warn + i * (seg + .8) + seg, ph: Math.random() < .5 ? -1 : 1 }));
+    const segs = sides.map((s, i) => ({ side: s, t0: warn + i * (seg + .4), t1: warn + i * (seg + .4) + seg, ph: Math.random() < .5 ? -1 : 1 }));
     Snd.fx('kindle', .3, 1.2);
     return newHaz('lamp', segs[segs.length - 1].t1 + .15, { warnT: warn, segs, stones, half, om, tLit, m: 0 });
   },
@@ -527,7 +527,7 @@ RELIC.lamp = {
 // with each breath. Between breaths it inhales hard. Last it gulps, then flares a ring with three gaps
 RELIC.blacksun = {
   spawn(d) {
-    const q = relQ(d), warn = twarn(1.1), arms = q < .35 ? 3 : q < .8 ? 4 : 5, csp = Math.min((30 + 4 * d) * relK(), 60), rate = 4.5 + q * 1.5, bd = clamp(1.7 - q * .2, 1.4, 1.7), gap = .85, nb = 3, om = 1.05 + q * .45;
+    const q = relQ(d), warn = twarn(1.1), arms = q < .35 ? 3 : q < .8 ? 4 : 5, csp = Math.min((30 + 4 * d) * relK(), 60), rate = 4.5 + q * 1.5, bd = clamp(1.7 - q * .2, 1.4, 1.7), gap = .55, nb = q > .45 ? 4 : 3, om = 1.05 + q * .45;
     const bursts = []; for (let i = 0; i < nb; i++) bursts.push({ t0: warn + i * (bd + gap), dir: i % 2 ? -1 : 1, a0: rand(0, TAU), acc: 0 });
     const tF = warn + nb * (bd + gap), nR = 22 + Math.round(q * 8), ring = [], wide = q < .5, gs = [];
     const g0 = Math.floor(rand(0, nR)); for (let i = 0; i < 3; i++) gs.push((g0 + Math.round(i * nR / 3)) % nR);
@@ -599,7 +599,7 @@ RELIC.blacksun = {
 // next beat. Last, the music stops and the masks fly at you, one after another
 RELIC.masque = {
   spawn(d) {
-    const q = relQ(d), m = Math.min(5, 3 + Math.round(q * 2)), beat = clamp(.68 - q * .16, .46, .68), warn = twarn(1.15), nb = Math.round(10 + q * 4), mfs = Math.min((85 + 6 * d) * relK(), 135), fw = twarn(.85);
+    const q = relQ(d), m = Math.min(5, 3 + Math.round(q * 2)), beat = clamp(.6 - q * .16, .4, .6), warn = twarn(1.15), nb = Math.round(10 + q * 4), mfs = Math.min((85 + 6 * d) * relK(), 135), fw = twarn(.85);
     const spots = [[26, 26], [74, 26], [26, 74], [74, 74], [50, 50]].slice(0, m === 5 ? 5 : 4).sort(() => Math.random() - .5).slice(0, m);
     const ds = spots.map(([cx, cy], i) => ({ cx, cy, r: 13, a0: Math.floor(rand(0, 8)) * Math.PI / 4, d0: i % 2 ? 1 : -1, tn: 3 + (i % 2), p: 0, pp: 0, s: -1, col: ['#9e1a24', '#7a1430', '#b0302a', '#8a1a40', '#6a1020'][i] }));
     const tF = warn + nb * beat;

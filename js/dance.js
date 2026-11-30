@@ -150,9 +150,9 @@ DN.vow = {
 // whip across the arena, body after head
 DN.eels = {
   spawn(d) {
-    const q = dnQ(d), beat = dnBeat(d), n = Math.round(4 + q * 3), v = 74 + q * 34, nb = Math.round(9 + q * 4), E = [];
+    const q = dnQ(d), beat = dnBeat(d), n = Math.round(6 + q * 3), v = 74 + q * 34, nb = Math.round(9 + q * 4), E = [];
     let t = .1, side = Math.floor(Math.random() * 4);
-    for (let i = 0; i < n; i++) { side = (side + 1 + Math.floor(Math.random() * 3)) % 4; E.push({ tw: t, side, v, nb, gap: 4.3 }); t += beat * (1.35 - q * .25); }
+    for (let i = 0; i < n; i++) { side = (side + 1 + Math.floor(Math.random() * 3)) % 4; E.push({ tw: t, side, v, nb, gap: 4.3 }); t += beat * (1.02 - q * .2); }
     return newHaz('eels', 99, { E, warn: twarn(.85), beat, st: 'on' });
   },
   path(e) { // the path is chosen when it is shown, through where the Soul is then
@@ -300,8 +300,21 @@ DN.bells = {
       const B = z.bs[T.b];
       if (t >= T.tw && !T.g) { // the gap is chosen when the toll is shown: the first near the Soul, the next ones a step round the ring
         const dh = Math.max(10, Math.hypot(H.x - B.x, H.y - B.y)), prev = T.grp ? z.T[z.T.indexOf(T) - 1] : null;
-        const base = prev && prev.g ? prev.g[0] + (prev.g.length > 1 ? .75 : 0) + (Math.random() < .5 ? 1 : -1) * rand(.4, .65) : Math.atan2(H.y - B.y, H.x - B.x) + (dh < 20 ? 0 : rand(-.45, .45));
+        // v41: a gap always opens inside the arena (from a corner bell a step round the ring could point out of the box)
+        const rr = clamp(dh, 16, 60), inb = (an) => { const x = B.x + Math.cos(an) * rr, y = B.y + Math.sin(an) * rr; return x > 7 && x < 93 && y > 7 && y < 93; };
+        const fits = (b0) => (z.two ? [b0 - .75, b0 + .75] : [b0]).some(inb);
+        // where you will stand: in the gap of a ring from another bell that has yet to reach you, else right here
+        let sx = H.x, sy = H.y; const pv0 = z.T[z.T.indexOf(T) - 1];
+        if (pv0 && pv0.g && pv0.b !== T.b) { const A = z.bs[pv0.b], da = Math.hypot(H.x - A.x, H.y - A.y);
+          if (pv0.t + da / z.vr > t - .1) { const ha = Math.atan2(H.y - A.y, H.x - A.x); let ga = pv0.g[0]; for (const g of pv0.g) if (dnAng(ha, g) < dnAng(ha, ga)) ga = g; sx = clamp(A.x + Math.cos(ga) * da, 6, 94); sy = clamp(A.y + Math.sin(ga) * da, 6, 94); } }
+        const here = Math.atan2(sy - B.y, sx - B.x);
+        let base;
+        if (prev && prev.g) { const p0 = prev.g[0] + (prev.g.length > 1 ? .75 : 0), st = clamp(rand(16, 26) / dh, .22, .65), sg = Math.random() < .5 ? 1 : -1; base = p0 + sg * st; if (!fits(base)) base = p0 - sg * st; if (!fits(base)) base = here + sg * st * .5; if (!fits(base)) base = here; }
+        else { base = here + (dh < 20 || z.T.indexOf(T) > 0 ? 0 : rand(-.45, .45)); if (!fits(base)) base = here; } // a new bell opens its first gap right where you stand
         T.half = Math.max(.28, 7.5 / dh); T.g = z.two ? [base - .75, base + .75] : [base]; Snd.charge((T.t - T.tw) * .6);
+        const ix = z.T.indexOf(T), pv = ix > 0 ? z.T[ix - 1] : null; // v41: two rings from two bells never cross you at the same moment
+        if (pv && pv.b !== T.b) { const pB = z.bs[pv.b], arrP = pv.t + Math.hypot(H.x - pB.x, H.y - pB.y) / z.vr, arr = T.t + dh / z.vr, need = arrP + .5 - arr;
+          if (need > 0) for (let j = ix; j < z.T.length; j++) { z.T[j].t += need; if (j > ix) z.T[j].tw += need; } }
       }
       if (t < T.t) { alive = true; continue; }
       if (!T.rung) { T.rung = true; B.rung = t; Snd.gong(); G.shake = Math.max(G.shake, .3); buzz(8); }
@@ -425,8 +438,8 @@ DN.weight = {
         else if (hgt > 0) { dnGlow(c, b.x, DN_FLOOR - hgt / 2, 34, .5); c.fillStyle = `rgb(${DN_HOT})`; c.beginPath(); c.moveTo(b.x - 15, DN_FLOOR + 1); c.quadraticCurveTo(b.x, DN_FLOOR - hgt * 2, b.x + 15, DN_FLOOR + 1); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,235,245,.9)'; c.lineWidth = .5; c.stroke(); }
         continue;
       }
-      if (t < b.t0 - .45) continue;
-      if (t < b.t0) { const k = (t - (b.t0 - .45)) / .45, ex = b.side > 0 ? 96 : 4; c.fillStyle = `rgba(255,${Math.round(120 + 120 * k)},${Math.round(170 + 60 * k)},${(.4 + .5 * k).toFixed(3)})`; c.beginPath(); c.moveTo(ex - b.side * 2.4, DN_FLOOR - 3); c.lineTo(ex + b.side * .8, DN_FLOOR - 6); c.lineTo(ex + b.side * .8, DN_FLOOR); c.closePath(); c.fill(); continue; }
+      if (t < b.t0 - .6) continue;
+      if (t < b.t0) { bangMark(c, b.side > 0 ? 94.5 : 5.5, DN_FLOOR - 9, (t - (b.t0 - .6)) / .6, 1, .85); continue; } // v41: a red "!" at the wall it slides from, .6 s ahead (was a small arrow, .45 s)
       const x = this.bx(b, t); if (x < -6 || x > 106) continue;
       dnGlow(c, x, DN_FLOOR - b.h / 2, 12, .35);
       c.fillStyle = '#f6eee6'; c.fillRect(x - 1.1, DN_FLOOR - b.h + 1.2, 2.2, b.h - 1.2);
@@ -523,7 +536,7 @@ function dnShadowed(S, P, rp, x, y, m) {
 }
 DN.shade = {
   spawn(d) {
-    const q = dnQ(d), beat = clamp(.68 - q * .12, .52, .68), n = Math.round(6 + q * 3), np = q > .55 ? 2 : 1, P = [];
+    const q = dnQ(d), beat = clamp(.58 - q * .12, .44, .58), n = Math.round(8 + q * 3), np = q > .45 ? 2 : 1, P = [];
     for (let i = 0; i < np; i++) { let p, k = 0; do { p = { x: rand(28, 72), y: rand(28, 72) }; k++; } while (k < 60 && (Math.hypot(p.x - H.x, p.y - H.y) < 12 || P.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < 34))); P.push(p); }
     const ph = [rand(0, TAU)], T = [], mv = []; let dir = Math.random() < .5 ? 1 : -1, t = 1.35;
     for (let i = 0; i < n; i++) {
@@ -585,8 +598,8 @@ DN.shade = {
 // boomerangs, often two at once, one each way. Their dotted loops are drawn first
 DN.waltz = {
   spawn(d) {
-    const q = dnQ(d), beat = dnBeat(d) + .3, n = Math.round(4 + q * 3), Tl = 1.6 - q * .3, lead = twarn(.8), T = [];
-    let t = .2; for (let i = 0; i < n; i++) { T.push({ tw: t, t0: t + lead, pair: Math.random() < (q > .3 ? .5 + q * .3 : .3) }); t += beat; }
+    const q = dnQ(d), beat = dnBeat(d) + .12, n = Math.round(6 + q * 3), Tl = 1.6 - q * .3, lead = twarn(.8), T = [];
+    let t = .2; for (let i = 0; i < n; i++) { T.push({ tw: t, t0: t + lead, pair: Math.random() < (q > .3 ? .55 + q * .3 : .4) }); t += beat; }
     return newHaz('waltz', 99, { T, Tl, lead, st: 'on' });
   },
   plan(T) { // a thrower on a wall away from the Soul, aimed near it
@@ -749,7 +762,7 @@ DN.margin = {
   spawn(d) {
     const q = dnQ(d), beat = dnBeat(d) + .22, n = Math.round(6 + q * 3), warn = twarn(1.1), S = [{ cx: 50, cy: 50, w: 76, h: 66, a: 0 }];
     let dir = Math.random() < .5 ? 1 : -1;
-    for (let i = 0; i < n; i++) { const p = S[i]; if (Math.random() < .3) dir = -dir; S.push({ cx: clamp(p.cx + rand(-14, 14), 33, 67), cy: clamp(p.cy + rand(-13, 13), 33, 67), a: p.a + dir * rand(.26, .5), w: Math.max(38, p.w * rand(.86, .94)), h: Math.max(32, p.h * rand(.86, .94)) }); }
+    for (let i = 0; i < n; i++) { const p = S[i]; if (Math.random() < .3) dir = -dir; S.push({ cx: clamp(p.cx + rand(-18, 18), 30, 70), cy: clamp(p.cy + rand(-17, 17), 30, 70), a: p.a + dir * rand(.3, .56), w: Math.max(30, p.w * rand(.82, .9)), h: Math.max(26, p.h * rand(.82, .9)) }); }
     const T0 = warn + .3, end = T0 + n * beat + .1;
     return newHaz('margin', end + .3, { S, warn, T0, beat, end, st: 'on' });
   },

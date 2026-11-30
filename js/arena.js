@@ -56,7 +56,7 @@ const SET = {};
 // ---- Barrage: waves of the chapter's missiles in lanes; one lane (two early on) stays open, never far from the last one
 SET.barrage = {
   spawn(d) {
-    const n = d < 3 ? 3 : d < 4.6 ? 4 : 5, warn = twarn(.95), sp = 60 + d * 6, step = warn * .95, L = 7, waves = [];
+    const n = d < 3 ? 4 : d < 4.6 ? 5 : 6, warn = twarn(.95), sp = 60 + d * 6, step = warn * .78, L = 7, waves = [];
     let gap = clamp(Math.round(H.y / (100 / L) - .5), 0, L - 1), dir = Math.random() < .5 ? 0 : 1;
     for (let i = 0; i < n; i++) {
       if (i) gap = clamp(gap + pick([-2, -1, 1, 2]), 0, L - 1);
@@ -94,10 +94,8 @@ SET.barrage = {
           const g = w.vert ? c.createLinearGradient(0, w.dir ? 100 : 0, 0, w.dir ? 0 : 100) : c.createLinearGradient(w.dir ? 100 : 0, 0, w.dir ? 0 : 100, 0);
           g.addColorStop(0, 'rgba(255,90,60,.55)'); g.addColorStop(1, 'rgba(255,90,60,0)');
           c.fillStyle = g; if (w.vert) c.fillRect(q - 2, 0, 4, 100); else c.fillRect(0, q - 2, 100, 4);
-          c.fillStyle = '#ffb090'; c.beginPath(); // an arrowhead at the edge
-          const e = w.dir ? 98 : 2, s = w.dir ? -1 : 1;
-          if (w.vert) { c.moveTo(q - 2.4, e); c.lineTo(q + 2.4, e); c.lineTo(q, e + s * 3.4); } else { c.moveTo(e, q - 2.4); c.lineTo(e, q + 2.4); c.lineTo(e + s * 3.4, q); }
-          c.fill(); c.restore();
+          c.restore();
+          const e = w.dir ? 95 : 5; bangMark(c, w.vert ? q : e, w.vert ? e : q, k, a); // v41: a red "!" where each missile comes in
         }
         continue;
       }
@@ -113,7 +111,7 @@ SET.barrage = {
 // ---- Falling Weights: a checkerboard of iron, then the other half; a free square is always next to you
 SET.weights = {
   spawn(d) {
-    const n = d < 3 ? 2 : d < 4.6 ? 3 : 4, warn = twarn(1), step = warn + .62, waves = []; // one wave lands before the next is marked
+    const n = d < 3 ? 3 : d < 4.6 ? 4 : 5, warn = twarn(1), step = warn + .34, waves = []; // one wave lands before the next is marked
     let p = Math.random() < .5 ? 0 : 1;
     for (let i = 0; i < n; i++) {
       const cells = [];
@@ -399,8 +397,8 @@ MOB.bell = {
 // ---- the orrery mite digs out of the floor and fires two rings of sparks
 MOB.orb = {
   spawn(d) {
-    const p = farPoint(30, 16), warn = twarn(.9), n = d < 3.4 ? 2 : 3;
-    newHaz('orb', .9 + n * (warn + .25) + .6, { x: p.x, y: p.y, n, k: 0, warnT: warn, sp: 24 + d * 2.4, cnt: d < 3 ? 8 : d < 4.6 ? 10 : 12 });
+    const p = farPoint(26, 16), warn = twarn(.9), n = d < 3.4 ? 3 : 4;
+    newHaz('orb', .9 + n * (warn + .25) + .6, { x: p.x, y: p.y, n, k: 0, warnT: warn, sp: 30 + d * 3, cnt: d < 3 ? 10 : d < 4.6 ? 12 : 14 });
     Snd.rumble(.6);
   },
   upd(z) {
@@ -432,7 +430,7 @@ MOB.orb = {
 // ---- the inkling dashes along a marked lane, from one side, then the other
 MOB.ink = {
   spawn(d) {
-    const n = d < 3 ? 3 : 4, warn = twarn(.95), beat = warn + .45, ds = [], s0 = Math.random() < .5 ? 0 : 1;
+    const n = d < 3 ? 4 : 5, warn = twarn(.95), beat = warn * .75 + .3, ds = [], s0 = Math.random() < .5 ? 0 : 1;
     for (let i = 0; i < n; i++) ds.push({ side: (s0 + i) % 2, t0: .2 + i * beat, y: null, hit: false });
     newHaz('ink', ds[n - 1].t0 + warn + 1.2, { ds, warnT: warn, sp: 120 + d * 6 });
   },
@@ -465,8 +463,8 @@ MOB.ink = {
 // ---- the mourner rises from a puddle and breathes violet fire in a marked cone
 MOB.hood = {
   spawn(d) {
-    const p = farPoint(34, 14), warn = twarn(1), n = d < 3.4 ? 2 : 3;
-    newHaz('hood', .6 + n * (warn + .75) + .3, { x: p.x, y: p.y, n, warnT: warn, br: [], k: 0, half: .36, len: 64 });
+    const p = farPoint(30, 14), warn = twarn(.85), n = d < 3.4 ? 3 : 4;
+    newHaz('hood', .6 + n * (warn + .75) + .3, { x: p.x, y: p.y, n, warnT: warn, br: [], k: 0, half: .44, len: 70 });
     Snd.fx('dark-cast', .4, 1.3);
   },
   upd(z) {
@@ -498,7 +496,7 @@ MOB.hood = {
 // ---- the quarry hand: its shadow trails you, turns red and stops, then the fist falls
 MOB.hand = {
   spawn(d) {
-    const n = d < 3 ? 3 : 4, track = 1, lock = clamp(.55 - (d - 2) * .035, .4, .55);
+    const n = d < 3 ? 4 : 5, track = .7, lock = clamp(.55 - (d - 2) * .035, .4, .55);
     newHaz('hand', .5 + n * (track + lock + .5) + .2, { n, i: 0, track, lock, x: clamp(H.x, 10, 90), y: clamp(H.y, 10, 90), t1: .5, ph: 'track', r: 8.5 });
     Snd.fx('hit-crush2', .35, .7);
   },
@@ -526,7 +524,7 @@ MOB.hand = {
 // ---- the purse strider tosses heavy coins onto marked spots (one where you stand)
 MOB.purse = {
   spawn(d) {
-    const p = farPoint(30, 16), warn = twarn(1), n = d < 3.4 ? 2 : 3, per = d < 4.6 ? 3 : 4;
+    const p = farPoint(30, 16), warn = twarn(1), n = d < 3.4 ? 3 : 4, per = d < 4.6 ? 4 : 5;
     newHaz('purse', .6 + n * (warn + .45) + .6, { x: p.x, y: p.y, n, per, k: 0, warnT: warn, coins: [] });
     Snd.fx('fog', .25, 1.6);
   },
