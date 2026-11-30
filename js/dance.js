@@ -674,9 +674,8 @@ DN.web = {
   spawn(d) {
     const q = dnQ(d), beat = clamp(1.3 - q * .1, 1.2, 1.3), plan = []; // v50: slower still (v49 .85 .. .95 s, before .48 .. .62)
     const add = (type, n) => { for (let i = 0; i < n; i++) plan.push({ type, i }); };
-    add('color', 2 + (q > .5 ? 1 : 0)); if (q > .35) add('band', 4); add('ring', 4); add('color', 3); // v50: one step fewer at the start (each step is slower now)
+    add('color', 15); // v51: only the colours, one of three in turn, as long as the whole attack was (no band, rings or spider)
     let t = .75; for (const b of plan) { b.t = t; t += beat; }
-    const sp = { type: 'spider', t: t + .35 }; plan.push(sp);
     return newHaz('web', 99, { plan, beat, wd: beat * .9, c0: Math.floor(Math.random() * 3), st: 'on' });
   },
   pick(z, b, idx) { // which cells: chosen when the warning appears, around where the Soul is then
@@ -688,6 +687,7 @@ DN.web = {
   },
   upd(z, h) {
     const t = z.t, m = hitR() * .35;
+    if (t > z.plan[z.plan.length - 1].t + .4) { dnEnd(z); return false; } // the last colour has burned
     z.plan.forEach((b, i) => {
       if (!b.picked && t >= b.t - (b.type === 'spider' ? 1.2 : z.wd)) { b.picked = true; this.pick(z, b, i); if (b.type === 'spider') Snd.charge(.7); }
     });
@@ -805,7 +805,7 @@ const DN_DESC = {
   moth: 'A great moth locks on with a white line and <b class="r">dashes on the beat</b>. Its burning dust stays in the air for a moment.',
   shade: 'A sun circles the arena and <b class="r">burns on the beat</b>. Only the shadow of the standing stones is safe, and it turns with the sun.',
   waltz: 'Masks throw scythes that <b class="r">loop out and back</b>, often two at once, one each way. Their dotted loops are drawn first.',
-  web: 'Cells of the web <b class="r">burn on the beat</b>: one colour of three in turn, a band, rings closing in. Step into the cells that just burned.',
+  web: 'Cells of the web <b class="r">burn on the beat</b>, one colour of three in turn. Step into the cells that just burned.',
   margin: 'The page burns in from the edges. <b>Stay inside the frame</b>: it turns, shifts and shrinks on every beat. Its next place is outlined in white.',
 };
 Object.assign(ALL, DN);
@@ -861,7 +861,7 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     moth: 'Eine riesige Motte zielt mit einer weißen Linie und <b class="r">stürzt im Takt</b> auf dich zu. Ihr glühender Staub bleibt kurz in der Luft.',
     shade: 'Eine Sonne kreist um die Arena und <b class="r">brennt im Takt</b>. Nur der Schatten der Steine ist sicher, und er dreht sich mit der Sonne.',
     waltz: 'Masken werfen Sensen, die <b class="r">hinaus und zurück</b> fliegen, oft zwei zugleich in beide Richtungen. Ihre gepunkteten Schleifen erscheinen zuerst.',
-    web: 'Zellen des Netzes <b class="r">brennen im Takt</b>: eine von drei Farben nach der anderen, ein Band, Ringe, die sich schließen. Tritt in die Zellen, die gerade gebrannt haben.',
+    web: 'Zellen des Netzes <b class="r">brennen im Takt</b>, eine von drei Farben nach der anderen. Tritt in die Zellen, die gerade gebrannt haben.',
     margin: 'Die Seite brennt von den Rändern her. <b>Bleib im Rahmen</b>: Er dreht, verschiebt und verkleinert sich in jedem Takt. Sein nächster Platz ist weiß umrissen.',
   });
   for (const id in DN) { PAT_NAME[id] = DN_NAME[id]; PAT_DESC[id] = DN_DESC[id]; }
