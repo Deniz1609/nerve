@@ -9,7 +9,7 @@ const KING_ATK = ['brands', 'pikes', 'starlines', 'rose', 'maws', 'eyes', 'dial'
 const REMOVED_PAT = ['walls', 'vise'];
 const KB = {};
 const kbQ = (d) => clamp((d - 3.2) / 3.4, 0, 1.3);
-const kbBeat = (d) => clamp(.58 - (d - 3) * .035, .44, .58); // v42: was down to .27 s
+const kbBeat = (d) => clamp(.5 - (d - 3) * .04, .34, .5); // v43 (v41 .27, v42 .44)
 function kbEdge(px, py, a) { // where the line through a point enters the box, walking back along its direction
   const dx = Math.cos(a), dy = Math.sin(a); let t = 1e9;
   if (dx > 1e-6) t = Math.min(t, px / dx); else if (dx < -1e-6) t = Math.min(t, (px - 100) / dx);
@@ -284,9 +284,9 @@ kbDef('masks', {
 // ---- 9 · SPINDLE SWEEP (the Grey Tithe): spindles in the corners fire a thread of light that swings across where you stand
 kbDef('spindles', {
   spawn(d) {
-    const q = kbQ(d), beat = kbBeat(d) + .42, warn = twarn(1.05), n = Math.round(4 + q * 2), fd = .66, vol = [], C = [{ x: 1, y: 1 }, { x: 99, y: 1 }, { x: 99, y: 99 }, { x: 1, y: 99 }];
+    const q = kbQ(d), beat = kbBeat(d) + .36, warn = twarn(1.05), n = Math.round(5 + q * 2), fd = .66, vol = [], C = [{ x: 1, y: 1 }, { x: 99, y: 1 }, { x: 99, y: 99 }, { x: 1, y: 99 }];
     for (let i = 0; i < n; i++) vol.push({ t0: .15 + i * beat, mk: (z) => {
-      const far = [0, 1, 2, 3].filter((k) => Math.hypot(C[k].x - H.x, C[k].y - H.y) > 45), ci = far.length ? pick(far) : Math.floor(rand(0, 4)), cs = q > .5 && i % 2 ? [ci, (ci + 2) % 4] : [ci], o = [];
+      const far = [0, 1, 2, 3].filter((k) => Math.hypot(C[k].x - H.x, C[k].y - H.y) > 45), ci = far.length ? pick(far) : Math.floor(rand(0, 4)), cs = [ci], o = []; // v43: one thread at a time (two crossing threads could leave no way out)
       for (const k of cs) { const P = C[k], s = Math.random() < .5 ? 1 : -1, ah = Math.atan2(H.y - P.y, H.x - P.x), sw = .84; o.push({ x: P.x, y: P.y, a: ah + s * sw / 2, sw: -s * sw / fd, w: 6, len: 150, t0: z.t, tf: z.t + warn, te: z.t + warn + fd, col: '210,215,230' }); }
       return o;
     } });

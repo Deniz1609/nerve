@@ -10,7 +10,7 @@ const DN = {};
 const DN_OF = ['vow', 'eels', 'arms', 'bells', 'weight', 'moth', 'shade', 'waltz', 'web', 'margin']; // one per chapter
 const DN_HOT = '255,46,122';
 const dnQ = (d) => clamp((d - 3) / 3.6, 0, 1.25);
-const dnBeat = (d) => clamp(.62 - (d - 3) * .03, .5, .62); // v42: a beat a human can follow (was down to .36 s)
+const dnBeat = (d) => clamp(.56 - (d - 3) * .035, .42, .56); // v43: quick, but each beat still readable (v41 .36, v42 .5)
 const dnT = (z) => (z.st === 'out' ? z.life + z.t : z.t);
 const dnAng = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return Math.abs(d); };
 const dnPulse = (t, beat) => (t < 0 ? 0 : Math.pow(1 - (t % beat) / beat, 4));

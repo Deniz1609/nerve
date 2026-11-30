@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 42;
+const GAME_V = 43;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================

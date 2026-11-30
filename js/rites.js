@@ -394,7 +394,7 @@ spawnSword = function (kind, spell) {
 // a foe grows fiercer as the fight goes on: each attack it starts is a little harder than the one before
 const _startPatternR = startPattern;
 startPattern = function (tr, type, side) {
-  const keep = R.d; R.d = keep * (1 + Math.min(R.n || 0, 8) * .015); // v42: a gentler climb (+12 % at most)
+  const keep = R.d; R.d = keep * (1 + Math.min(R.n || 0, 8) * .02); // v43: +16 % at most
   try { _startPatternR(tr, type, side); } finally { R.d = keep; }
 };
 

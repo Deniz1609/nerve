@@ -542,3 +542,23 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
 { const J = ALL.javelins, _jd = J.draw; J.draw = function (c, z, a) { _jd.call(this, c, z, a);
     for (const s of z.sps) { if (s.x0 == null || s.go || s.gone) continue; const k = (z.t - s.t0) / s.ww; if (k < .62) continue;
       bangMark(c, clamp(s.x0 + Math.cos(s.a) * 11, 4.5, 95.5), clamp(s.y0 + Math.sin(s.a) * 11, 4.5, 95.5), (k - .62) / .38, a, .8); } }; }
+
+// ---------------------------------------------------------------- v43: the slow, dull attacks are gone
+// (they let you stand around; what is left asks for quick hands). Foes that knew them keep the rest of their pool.
+const DULL_PAT = ['eclipse', 'shatter', 'sprinkler', 'coins', 'bounce', 'pears', 'ramcharge', 'organ', 'pages', 'silk', 'mill', 'beacon'];
+REMOVED_PAT.push(...DULL_PAT);
+ALL_PATTERNS.splice(0, ALL_PATTERNS.length, ...ALL_PATTERNS.filter((k) => !REMOVED_PAT.includes(k)));
+(() => {
+  const FILL = ['arrows', 'aimed', 'sleet', 'burst', 'phantom', 'spiral'];
+  for (const id in BOSSES) {
+    const B = BOSSES[id]; if (!B.pool || B.pool === ALL_PATTERNS) continue;
+    B.pool = B.pool.filter((k) => !REMOVED_PAT.includes(k));
+    const real = new Set(B.pool.filter((k) => k !== 'mobs' && k !== 'minions' && k !== 'lasers'));
+    for (const k of FILL) { if (real.size >= 5) break; if (!real.has(k)) { real.add(k); B.pool.push(k); } }
+  }
+})();
+{ const _cpX = choosePattern; choosePattern = function (...a) { // a removed attack can never come back in (the second phase adds the chapter's own)
+    if (!R || !R.pool) return _cpX.apply(this, a);
+    const keep = R.pool, ok = keep.filter((k) => !REMOVED_PAT.includes(k)); R.pool = ok.length ? ok : ['arrows'];
+    try { return _cpX.apply(this, a); } finally { R.pool = keep; } }; }
+{ const _piX = practiceItems; practiceItems = function () { return _piX().map(([n, l]) => [n, l.filter((it) => !(it[0] === 'pat' && REMOVED_PAT.includes(it[1])))]); }; }
