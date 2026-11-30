@@ -129,7 +129,7 @@ DN.vow = {
       if (s.gold) { // where it will come from: the far side, round the Soul
         c.strokeStyle = `rgba(255,206,90,${(.2 + .5 * k).toFixed(3)})`; c.lineWidth = .5; c.beginPath(); c.arc(cx, cy, 17, s.a, s.a + s.turn * Math.PI, s.turn < 0); c.stroke();
         const fa = s.a + s.turn * Math.PI; c.fillStyle = `rgba(255,226,140,${(.4 + .5 * k).toFixed(3)})`;
-        c.save(); c.translate(cx + Math.cos(fa) * 17, cy + Math.sin(fa) * 17); c.rotate(fa + s.turn * Math.PI / 2); c.beginPath(); c.moveTo(1.6, 0); c.lineTo(-1, -1.2); c.lineTo(-1, 1.2); c.closePath(); c.fill(); c.restore();
+        c.save(); c.translate(cx + Math.cos(fa) * 17, cy + Math.sin(fa) * 17); c.rotate(fa + Math.PI); c.beginPath(); c.moveTo(3, 0); c.lineTo(-.9, -1.25); c.lineTo(.1, 0); c.lineTo(-.9, 1.25); c.closePath(); c.fill(); c.restore(); // v45: it points at the Soul, where the blow lands
       }
     }
     for (const s of z.sps) if (s.st >= 1 && s.st < 3) dnSpear(c, cx + Math.cos(s.ang) * s.r, cy + Math.sin(s.ang) * s.r, s.ang + Math.PI, s.gold);

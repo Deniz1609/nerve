@@ -769,7 +769,7 @@ function prepInfo() {
   const Wp = stats.weapon, sp = (run.eq.spells || []).filter((id) => SPELLS[id]).slice(0, stats.slots);
   openModal(`<div class="dialog info-sheet">
     <h2 class="riso">${b.name}</h2>
-    <div class="ic-table">${row(tl('Health'), fmt(cfg.hp))}${row(tl('Each hit on you'), `<span class="r">${fmt(cfg.dmg)}</span> / ${fmt(stats.maxHP)} HP`)}${cfg.debuff ? row(tl('Curse'), DEBUFFS[cfg.debuff].name) : ''}</div>
+    <div class="ic-table">${row(tl('Health'), fmt(cfg.hp))}${row(tl('Each hit on you'), `<span class="r">-1</span> / ${Math.round(stats.maxHP / HEART)} ${tl('hearts')}`)}${cfg.debuff ? row(tl('Curse'), DEBUFFS[cfg.debuff].name) : ''}</div>
     ${cfg.debuff ? `<p class="ic-note">${DEBUFFS[cfg.debuff].desc}</p>` : ''}
     <h3>${tl('Attacks')}</h3><ul class="ic-list">${att}</ul>
     ${hz ? `<h3>${tl('Obstacles')}</h3><ul class="ic-list">${hz}</ul>` : ''}
@@ -1019,12 +1019,11 @@ function hubHTML() {
       <div class="bf-right">
         <div class="bf-souls" id="bfSouls">${soulsHTML(run.souls)}</div>
         <div class="bf-hp" id="bfHp">${hpBarHTML(run.hp, stats.maxHP, 'fire-hp')}</div>
-        <div class="bf-flask" id="bfFlask"><img src="art/w/flask.webp" alt="" draggable="false"><b>${run.vials}</b><small>/ ${run.vialMax}</small></div>
       </div>
     </div>
     <div class="grow"></div>
     <div class="bf-grid">
-      ${tile('firerest', 'rest', tl('Rest'))}${tile('firelevel', 'levelup', tl('Level Up'))}${tile('fireinv', 'swords', tl('Inventory'))}${tile('firetravel', 'journey', tl('Journey'))}
+      ${tile('firelevel', 'levelup', tl('Level Up'))}${tile('fireinv', 'swords', tl('Inventory'))}${tile('firetravel', 'journey', tl('Journey'))}
       ${tile('how', 'book', tl('Info'))}${tile('settings', 'gear', LANG === 'de' ? 'Optionen' : tl('Settings'))}${tile('firequit', 'door', tl('Save & Quit'), 'quit')}${tile('fireexit', 'leave', tl('Leave'), 'exit')}
     </div>`;
 }
@@ -1097,7 +1096,7 @@ function levelHTML() {
   return `<div class="fp-head"><h2 class="riso">${tl('Level Up')}</h2>${infoBtn('lvinfo', 'sq small')}</div>
     <div class="lv-top"><div><span>${tl('Level')}</span>${d(L0, L0 + n)}</div><div><span>${tl('Souls')}</span><b>${fmt(run.souls - cost)}</b></div><div><span>${tl('Required')}</span><b class="${canAdd ? '' : 'r'}">${fmt(next)}</b></div></div>
     <div class="lv-list">${STAT_KEYS.map(row).join('')}</div>
-    <div class="lv-der"><span>HP ${d(hpFor(base.vig), hpFor(s.vig))}</span><span>FP ${d(fpFor(base.mnd), fpFor(s.mnd))}</span><span>${tl('Slots')} ${d(slotsFor(base.mnd), slotsFor(s.mnd))}</span><span>${tl('Damage')} ${d(ar0, ar1)}</span></div>
+    <div class="lv-der"><span>${tl('Hearts')} ${d(heartsFor(base.vig), heartsFor(s.vig))}</span><span>FP ${d(fpFor(base.mnd), fpFor(s.mnd))}</span><span>${tl('Slots')} ${d(slotsFor(base.mnd), slotsFor(s.mnd))}</span><span>${tl('Damage')} ${d(ar0, ar1)}</span></div>
     <div class="row"><button class="btn ghost" data-a="fireback">${tl('Back')}</button><button class="btn ${n ? '' : 'off'}" data-a="lvok">${tl('Confirm')}${n ? ` · ${fmt(cost)}` : ''}</button></div>`;
 }
 function statInfo() {
@@ -1110,7 +1109,7 @@ function lvlConfirm() {
   const L0 = charLevel(run.stats), n = STAT_KEYS.reduce((a, k) => a + lvlAdd[k], 0); if (!n) return deny(tl('Raise an attribute first.'));
   let cost = 0; for (let i = 0; i < n; i++) cost += levelCost(L0 + i);
   if (cost > run.souls) return deny(tl('Not enough souls.'));
-  const hp0 = hpFor(run.stats.vig);
+  const hp0 = heartsFor(run.stats.vig) * HEART;
   run.souls -= cost; for (const k of STAT_KEYS) run.stats[k] += lvlAdd[k];
   refreshStats(); run.hp = Math.min(stats.maxHP, run.hp + Math.max(0, stats.maxHP - hp0));
   lvlAdd = Object.fromEntries(STAT_KEYS.map((k) => [k, 0])); saveRun(); Snd.levelup(); buzz([20, 30, 40]);

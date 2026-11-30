@@ -8,7 +8,7 @@
 // v36: five attributes. Faith is part of Intelligence now, Endurance is gone (old saves: see fgMigrate in forge.js)
 const STAT_KEYS = ['vig', 'mnd', 'str', 'dex', 'int'];
 const STAT_INFO = {
-  vig: { name: 'Vigor', short: 'VIG', desc: 'Raises your maximum HP.' },
+  vig: { name: 'Vigor', short: 'VIG', desc: 'Gives you more hearts: three at first, one more at 20 Vigor and every 4 after, up to ten.' },
   mnd: { name: 'Mind', short: 'MND', desc: 'Raises FP for spells, and opens more spell slots at 14, 22 and 32.' },
   str: { name: 'Strength', short: 'STR', desc: 'Damage of heavy weapons. Axes, hammers and greatswords need it.' },
   dex: { name: 'Dexterity', short: 'DEX', desc: 'Damage of nimble weapons. Daggers, katanas and estocs need it.' },

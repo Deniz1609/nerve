@@ -150,9 +150,9 @@ castSpell = function (sw) {
   const S = SPELLS[sw.spell]; if (!S || !['buff', 'regen', 'tear'].includes(S.kind)) return _castSpellF(sw);
   const p = spellPower(S.id, run.stats), col = SCHOOL[S.school].col;
   R.fp = Math.max(0, R.fp - S.fp); Snd.cast(S.school); buzz(12); burstParts(sw.x, sw.y, 18, col, 34, .55);
-  if (S.cost) { const c = Math.round(stats.maxHP * S.cost); run.hp = Math.max(1, run.hp - c); pop(H.x, H.y - 6, '-' + c, '#c04a7a'); }
+  if (S.cost) { const c = Math.round(HEAL_REF * S.cost); run.hp = Math.max(1, run.hp - c); pop(H.x, H.y - 6, heartTxt(c, '-'), '#c04a7a'); }
   if (S.kind === 'buff') { R.sbuff = { fx: S.fx, mul: fgBuffMul(S, p), t: S.dur, T: S.dur, col, name: S.name, n: 0, fxN: 5 }; pop(H.x, H.y - 7, tl('EDGE'), col, true); Snd.fx('kindle', .4, 1.3); }
-  else if (S.kind === 'regen') { R.regen = { t: S.dur, rate: stats.maxHP * Math.min(.8, S.pow * p) / S.dur, acc: 0 }; pop(H.x, H.y - 7, tl('MENDING'), col, true); Snd.heal(); }
+  else if (S.kind === 'regen') { R.regen = { t: S.dur, rate: HEAL_REF * Math.min(.8, S.pow * p) / S.dur, acc: 0 }; pop(H.x, H.y - 7, tl('MENDING'), col, true); Snd.heal(); }
   else { R.tearT = S.dur; pop(H.x, H.y - 7, tl('LAST TEAR'), col, true); Snd.fx('kindle', .5, .9); }
 };
 { const _dieF = die; die = function (...a) { // the Last Tear: one deadly blow is forgiven
@@ -195,7 +195,7 @@ function fgBuffHit(dmg) {
   const B = R.boss, ba = bossArena();
   if (bf.fx === 'fire') { B.burnT = Math.max(B.burnT || 0, 3); B.burnDps = Math.max(B.burnDps || 0, dmg * .25 / 3); }
   else if (bf.fx === 'bolt') { G.bolt = Math.max(G.bolt || 0, .22); Snd.zap(); }
-  else if (bf.fx === 'holy') { const v = Math.round(stats.maxHP * .02); heal(v); pop(H.x, H.y - 7, '+' + v, '#ffd98a'); }
+  else if (bf.fx === 'holy') { const v = Math.round(HEAL_REF * .02); heal(v); pop(H.x, H.y - 7, heartTxt(v), '#ffd98a'); }
   else if (bf.fx === 'frost' || bf.fx === 'bleed') {
     bf.n = (bf.n || 0) + 1; if (bf.n < (bf.fxN || 5)) return; bf.n = 0;
     if (bf.fx === 'frost') { B.freezeT = 6; pop(ba.x, ba.y - 10, tl('FROSTBITE'), WFX.frost.col, true); Snd.freeze(); bossHit(B.max * .04 * fgElMul(['frost']), WFX.frost.col, true); }
@@ -232,7 +232,7 @@ update = function (rdt) {
   if (!R || G.phase !== 'play') return;
   if (R.sbuff && R.sbuff.t > 0) { R.sbuff.t -= rdt; if (R.sbuff.t <= 0) { R.sbuff = null; pop(H.x, H.y - 7, tl('The edge fades'), '#b8b0a4'); } }
   if (R.tearT > 0) R.tearT = Math.max(0, R.tearT - rdt);
-  if (R.regen) { const v = R.regen.rate * rdt; R.regen.acc += v; heal(v); R.regen.t -= rdt; if (R.regen.acc >= stats.maxHP * .05) { pop(H.x, H.y - 7, '+' + Math.round(R.regen.acc), '#ffd98a'); R.regen.acc = 0; } if (R.regen.t <= 0) R.regen = null; }
+  if (R.regen) { const v = R.regen.rate * rdt; R.regen.acc += v; heal(v); R.regen.t -= rdt; if (R.regen.acc >= HEAL_REF * .05) { pop(H.x, H.y - 7, heartTxt(R.regen.acc), '#ffd98a'); R.regen.acc = 0; } if (R.regen.t <= 0) R.regen = null; }
 };
 // the weapon glows in its coating's colour; a small badge shows what is on it and for how long
 const fgRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`; };

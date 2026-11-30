@@ -524,7 +524,7 @@ function applyLangData() {
   if (LANG !== 'de') return;
   const set = (obj, map, field = 'name') => { for (const k in map) if (obj[k]) { if (Array.isArray(map[k])) { obj[k][field] = map[k][0]; if (map[k][1] != null) obj[k][map[k][2] || 'lore'] = map[k][1]; } else obj[k][field] = map[k]; } };
   // attributes
-  const ST = { vig: ['Vitalität', 'VIT', 'Erhöht deine maximalen HP.'], mnd: ['Konzentration', 'KON', 'Erhöht die FP für Zauber und öffnet bei 14, 22 und 32 weitere Zauberplätze.'],
+  const ST = { vig: ['Vitalität', 'VIT', 'Gibt dir mehr Herzen: drei zu Beginn, eins mehr bei 20 Vitalität und alle 4 danach, bis zu zehn.'], mnd: ['Konzentration', 'KON', 'Erhöht die FP für Zauber und öffnet bei 14, 22 und 32 weitere Zauberplätze.'],
     str: ['Stärke', 'STÄ', 'Schaden schwerer Waffen. Äxte, Hämmer und Großschwerter brauchen sie.'],
     dex: ['Geschicklichkeit', 'GES', 'Schaden flinker Waffen. Dolche, Katanas und Estocs brauchen sie.'], int: ['Intelligenz', 'INT', 'Macht jedes Zaubers: Zauberei, Wunder, Pyromantie und Flüche. Manche Waffen skalieren damit.'] };
   for (const k in ST) if (STAT_INFO[k]) Object.assign(STAT_INFO[k], { name: ST[k][0], short: ST[k][1], desc: ST[k][2] });

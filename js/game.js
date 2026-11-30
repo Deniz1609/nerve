@@ -598,7 +598,7 @@ function landHit(f) {
     }
   } else if (fx === 'fire') { B.burnT = Math.max(B.burnT || 0, 3); B.burnDps = Math.max(B.burnDps || 0, dmg * .25 / 3); }
   else if (fx === 'bolt') { G.bolt = Math.max(G.bolt || 0, .22); Snd.zap(); }
-  else if (fx === 'holy') { const v = Math.round(stats.maxHP * .02); heal(v); pop(H.x, H.y - 7, '+' + v, '#ffd98a'); }
+  else if (fx === 'holy') { const v = Math.round(HEAL_REF * .02); heal(v); pop(H.x, H.y - 7, heartTxt(v), '#ffd98a'); }
   techHit();
 }
 function spellLand(f) {
@@ -616,12 +616,12 @@ function castSpell(sw) {
   const S = SPELLS[sw.spell], p = spellPower(S.id, run.stats), col = SCHOOL[S.school].col;
   R.fp = Math.max(0, R.fp - S.fp); Snd.cast(S.school); buzz(12);
   burstParts(sw.x, sw.y, 16, col, 32, .5);
-  if (S.cost) { const c = Math.round(stats.maxHP * S.cost); run.hp = Math.max(1, run.hp - c); pop(H.x, H.y - 6, '-' + c, '#c04a7a'); }
+  if (S.cost) { const c = Math.round(HEAL_REF * S.cost); run.hp = Math.max(1, run.hp - c); pop(H.x, H.y - 6, heartTxt(c, '-'), '#c04a7a'); }
   const shoot = (dmg) => flyToBoss(sw.x + rand(-3, 3), sw.y, dmg, 'spell', { spell: S.id, col });
   switch (S.kind) {
     case 'pct': if (R.boss) shoot(R.boss.max * S.pct); break;
     case 'dmg': for (let i = 0; i < (S.n || 1); i++) later(i * .16, () => { if (G.phase === 'play') shoot(S.pow * p * rand(.95, 1.05)); }); break;
-    case 'heal': { const v = Math.round(stats.maxHP * Math.min(.8, S.pow * p)); heal(v); pop(H.x, H.y - 7, '+' + v, col, true); Snd.heal(); break; }
+    case 'heal': { const v = Math.round(HEAL_REF * Math.min(.8, S.pow * p)); heal(v); pop(H.x, H.y - 7, heartTxt(v), col, true); Snd.heal(); break; }
     case 'shield': R.shield += 1; pop(H.x, H.y - 7, tl('WARDED'), col, true); break;
     case 'slow': R.slowT = S.pow; pop(50, 30, tl('STILLNESS'), col, true); break;
     case 'clear': clearAround(H.x, H.y, S.pow); W.marks.push({ type: 'nova', x: H.x, y: H.y, r: S.pow, col, t: 0, dur: .45 }); break;
@@ -1430,14 +1430,14 @@ function hurt() {
     R.shield--; H.inv = 1; Snd.block(); buzz(25); burstParts(H.x, H.y, 18, '#ffd98a', 34, .5); pop(H.x, H.y - 6, tl('BLOCKED'), '#ffd98a');
     const sab = stats.shield && stats.shield.ab;
     if (sab === 'parry') { R.fp = Math.min(stats.maxFP, (R.fp || 0) + 20); pop(H.x, H.y + 6, '+20 FP', '#7fa8ff'); }
-    else if (sab === 'mend') { const v = Math.round(stats.maxHP * .06); heal(v); pop(H.x, H.y + 6, '+' + v, '#ffd98a'); }
+    else if (sab === 'mend') { const v = Math.round(HEAL_REF * .06); heal(v); pop(H.x, H.y + 6, heartTxt(v), '#ffd98a'); }
     else if (sab === 'ward' && !R.wardBack) { R.wardBack = true; R.shield++; }
     G.shake = Math.max(G.shake, .45); return false;
   }
   if (R.mode === 'catch') return false;
-  const dmg = Math.round(R.dmg * rand(.95, 1.05));
+  const dmg = R.dmg; // v45: one heart, always
   run.hp = Math.max(0, run.hp - dmg); R.flawless = false; run.st.hits++; if (stats.weapon.ab === 'grief') R.grief = true;
-  pop(H.x, H.y - 6, '-' + dmg, '#e04848');
+  pop(H.x, H.y - 6, heartTxt(dmg, '-'), '#e04848');
   if (Math.random() < .6) setTimeout(() => bossSay('hit'), 250);
   H.inv = stats.iframes; G.hitstop = .12; G.shake = 1; G.flash = 1;
   Snd.hit(); buzz([60, 40, 60]); burstParts(H.x, H.y, 22, '#c0182a', 40, .55, 1.2);
@@ -2386,7 +2386,7 @@ function weaponAbility(ab, dmg, col, ba) {
   else if (ab === 'echo' && Math.random() < .3) later(.18, () => { if (G.phase === 'play' && R.boss) { const b1 = bossArena(); bossHit(dmg * .6, col, true); pop(b1.x + rand(-8, 8), b1.y + 6, fmtDmg(dmg * .6), col || '#c8b4ff'); } });
   else if (ab === 'kindle') R.fp = Math.min(stats.maxFP, (R.fp || 0) + 15);
   else if (ab === 'storm' && R.hitN % 3 === 0) { R.stunT = Math.max(R.stunT, 1); pop(ba.x, ba.y - 12, tl('STUNNED'), '#ffe27a', true); G.bolt = .3; }
-  else if (ab === 'drink') { const v = Math.round(stats.maxHP * .03); heal(v); pop(H.x, H.y - 7, '+' + v, '#c0182a'); }
+  else if (ab === 'drink') { const v = Math.round(HEAL_REF * .03); heal(v); pop(H.x, H.y - 7, heartTxt(v), '#c0182a'); }
   else if (ab === 'mirror') { let n = 0; for (const b of W.bullets) if (!b.fade && Math.hypot(b.x - H.x, b.y - H.y) < 18) { b.fade = true; b.t = 0; n++; } if (n) burstParts(H.x, H.y, 14, '#c8b4ff', 30, .4); }
 }
 // some kings rise again at half health: a breath, a roar, and then they fight harder and burn

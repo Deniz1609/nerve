@@ -61,13 +61,12 @@ hubHTML = function () {
       <div class="bf-right">
         <div class="bf-souls" id="bfSouls">${soulsHTML(run.souls)}</div>
         <div class="bf-hp" id="bfHp">${hpBarHTML(run.hp, stats.maxHP, 'fire-hp')}</div>
-        <div class="bf-flask" id="bfFlask"><img src="art/w/flask.webp" alt="" draggable="false"><b>${run.vials}</b><small>/ ${run.vialMax}</small></div>
       </div>
     </div>
     <div class="grow"></div>
     <div class="shrine">${['keeper', 'smith', 'merchant', 'crone'].map(npc).join('')}</div>
     <div class="bf-grid">
-      ${tile('firerest', 'rest', tl('Rest'))}${tile('fireinv', 'swords', tl('Inventory'))}${tile('firetravel', 'journey', tl('Journey'))}${tile('fireexit', 'leave', tl('Leave'), 'exit')}
+      ${tile('fireinv', 'swords', tl('Inventory'))}${tile('firetravel', 'journey', tl('Journey'))}${tile('fireexit', 'leave', tl('Leave'), 'exit')}
       ${tile('how', 'book', tl('Info'))}${tile('settings', 'gear', LANG === 'de' ? 'Optionen' : tl('Settings'))}${tile('firequit', 'door', tl('Save & Quit'), 'quit')}
     </div>`;
 };

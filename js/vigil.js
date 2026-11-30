@@ -54,12 +54,11 @@ const TIPS = {
   fire: [
     ['#bfLv', 'Your <b>level</b>. Talk to the <b>Firekeeper</b> to raise it with souls.'],
     ['#bfSouls', 'Your <b>souls</b>. Foes leave them. If you die, they stay where you fell: win that fight to take them back.'],
-    ['#bfFlask', 'Your <b>healing flasks</b>. In a fight they appear in the arena: touch one to drink it. Resting refills them.'],
+    ['#bfHp', 'Your <b>hearts</b>. Every hit takes one. Each fight starts with all of them; Vigor gives you more.'],
     ['.npc[data-k="keeper"]', 'The <b>Firekeeper</b> levels you up.'],
     ['.npc[data-k="smith"]', 'The <b>Smith</b> reinforces and infuses your weapons.'],
     ['.npc[data-k="merchant"]', 'The <b>Merchant</b> sells spells, weapons and flask shards.'],
     ['.npc[data-k="crone"]', 'The <b>Old Mother</b> trades a king’s soul for its weapon.'],
-    ['[data-a="firerest"]', '<b>Rest</b>: full health and full flasks.'],
     ['[data-a="fireexit"]', '<b>Leave</b> to return to the road.'],
   ],
   map: [

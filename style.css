@@ -980,3 +980,18 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 .pr-flask svg{flex-shrink:0}
 .pr-flask span{font:600 11px var(--serif);letter-spacing:.03em}
 .pr-flask b{font:700 14px var(--serif);color:#e9cf86}
+
+/* v45: hearts instead of the health bar (painted in js/hearts.js) */
+#hHP{display:none!important}
+#hud.catch #hHearts{visibility:hidden}
+.hearts{display:flex;flex-wrap:wrap;gap:1px 2px;align-items:center;max-width:100%}
+.hrt{position:relative;display:block;flex:none;width:26px;height:25px;background:var(--hrt-e) center/contain no-repeat}
+.hrt b{position:absolute;inset:0;background:var(--hrt-f) center/contain no-repeat}
+.hearts.mini .hrt{width:17px;height:16px}
+.bf-hp .hrt{width:27px;height:26px}
+.hrt.break{animation:hrtShake .5s}
+.hrt.break b{animation:hrtBreak .5s ease-out forwards}
+@keyframes hrtBreak{0%{transform:scale(1);opacity:1}30%{transform:scale(1.4);opacity:1}100%{transform:scale(.55) translateY(7px) rotate(14deg);opacity:0}}
+@keyframes hrtShake{0%,100%{transform:none}20%{transform:translateX(-2px)}45%{transform:translateX(2px)}70%{transform:translateX(-1px)}}
+.pr-flask,[data-a="rushdrink"]{display:none!important}
+#hHearts .hearts{flex-wrap:nowrap} #hHearts .hearts.many .hrt{width:23px;height:22px}
