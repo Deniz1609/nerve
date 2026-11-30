@@ -209,9 +209,9 @@ RITE.skulls = {
 // ---- HUNTING SPEARS: one spear after another from the edges, aimed at you, the beat quickening; then a ring at once
 RITE.javelins = {
   spawn(d) {
-    const n = Math.min(16, 8 + Math.round((d - 2) * 2)), ww = clamp(.66 - (d - 2) * .04, .46, .66), sp = Math.min((92 + 8 * d) * (R.speedK || 1), 150);
-    let t = .35, iv = clamp(.62 - (d - 2) * .03, .46, .62); const sps = [];
-    for (let i = 0; i < n; i++) { sps.push({ t0: t, ww }); t += iv; iv = Math.max(.27, iv * .93); }
+    const n = Math.min(16, 8 + Math.round((d - 2) * 2)), ww = clamp(.78 - (d - 2) * .03, .62, .78), sp = Math.min((74 + 5 * d) * (R.speedK || 1), 108);
+    let t = .35, iv = clamp(.72 - (d - 2) * .025, .56, .72); const sps = [];
+    for (let i = 0; i < n; i++) { sps.push({ t0: t, ww }); t += iv; iv = Math.max(.44, iv * .95); }
     const m = d < 3 ? 3 : d < 4.5 ? 5 : 7, tf = t + .55; // the finale: a ring of spears, all aimed where you stand, each from its own side
     const rot = rand(0, TAU); for (let i = 0; i < m; i++) sps.push({ t0: tf, ww: ww + .45, ring: rot + i / m * TAU });
     return newHaz('javelins', tf + ww + .45 + 1.4, { sps, sp, len: 9 });
@@ -394,7 +394,7 @@ spawnSword = function (kind, spell) {
 // a foe grows fiercer as the fight goes on: each attack it starts is a little harder than the one before
 const _startPatternR = startPattern;
 startPattern = function (tr, type, side) {
-  const keep = R.d; R.d = keep * (1 + Math.min(R.n || 0, 10) * .022);
+  const keep = R.d; R.d = keep * (1 + Math.min(R.n || 0, 8) * .015); // v42: a gentler climb (+12 % at most)
   try { _startPatternR(tr, type, side); } finally { R.d = keep; }
 };
 

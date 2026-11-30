@@ -10,7 +10,7 @@ const DN = {};
 const DN_OF = ['vow', 'eels', 'arms', 'bells', 'weight', 'moth', 'shade', 'waltz', 'web', 'margin']; // one per chapter
 const DN_HOT = '255,46,122';
 const dnQ = (d) => clamp((d - 3) / 3.6, 0, 1.25);
-const dnBeat = (d) => clamp(.54 - (d - 3) * .04, .36, .54);
+const dnBeat = (d) => clamp(.62 - (d - 3) * .03, .5, .62); // v42: a beat a human can follow (was down to .36 s)
 const dnT = (z) => (z.st === 'out' ? z.life + z.t : z.t);
 const dnAng = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return Math.abs(d); };
 const dnPulse = (t, beat) => (t < 0 ? 0 : Math.pow(1 - (t % beat) / beat, 4));
@@ -536,13 +536,13 @@ function dnShadowed(S, P, rp, x, y, m) {
 }
 DN.shade = {
   spawn(d) {
-    const q = dnQ(d), beat = clamp(.58 - q * .12, .44, .58), n = Math.round(8 + q * 3), np = q > .45 ? 2 : 1, P = [];
+    const q = dnQ(d), beat = clamp(1.05 - q * .15, .88, 1.05), n = Math.round(6 + q * 2), np = q > .45 ? 2 : 1, P = []; // v42: was .44-.58 s a beat
     for (let i = 0; i < np; i++) { let p, k = 0; do { p = { x: rand(28, 72), y: rand(28, 72) }; k++; } while (k < 60 && (Math.hypot(p.x - H.x, p.y - H.y) < 12 || P.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < 34))); P.push(p); }
     const ph = [rand(0, TAU)], T = [], mv = []; let dir = Math.random() < .5 ? 1 : -1, t = 1.35;
     for (let i = 0; i < n; i++) {
       T.push(t); const jump = q > .6 && i > 1 && i < n - 1 && Math.random() < .2;
       if (Math.random() < .25) dir = -dir;
-      ph.push(ph[i] + (jump ? Math.PI : dir * rand(.45, .8))); mv.push(beat * (jump ? .7 : .45)); t += beat * (jump ? 1.5 : 1);
+      ph.push(ph[i] + (jump ? Math.PI : dir * rand(.35, .6))); mv.push(beat * (jump ? .6 : .38)); t += beat * (jump ? 1.5 : 1);
     }
     return newHaz('shade', T[n - 1] + .45, { P, ph, T, mv, beat, rp: 6.5, st: 'on' });
   },

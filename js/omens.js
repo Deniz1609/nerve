@@ -12,7 +12,7 @@
 //  graves   Toppling Graves      tombstones burst from the floor, then fall over the way their shadow shows
 //  wisps    Wisp Circle          wisps circle you and dash through where you stand, one by one, then all at once
 //  brambles Bramble Growth       thorned vines grow across the arena along the paths their shoots mark
-//  axe      Headsman’s Axe       a great axe swings high or low through the arena, then chops down a column
+//  axe      Headsman’s Axe       two axes swing at once in two of three bands (v42: no chop at the end)
 // =====================================================================
 const OMEN = {};
 const OMEN_NAME = { flags: 'Penitent Flagstones', echo: 'Pursuing Shade', mill: 'Millstone', faults: 'Fault Lines', hymn: 'Funeral Hymn',
@@ -27,7 +27,7 @@ const OMEN_DESC = {
   graves: 'Tombstones <b class="r">burst from the floor</b>, then fall over the way their shadow points.',
   wisps: 'Wisps circle you, then <b class="r">dash through where you stand</b>, one by one. At the end they all come at once.',
   brambles: 'Shoots mark the paths of thorned vines; then the vines <b class="r">burst along them</b> and stay a moment.',
-  axe: 'A great axe swings through the arena, <b>high or low</b>: the marked band is where it cuts. Then it chops down a column.',
+  axe: 'Two great axes swing through the arena at once, each in a <b>marked band</b>. Stand in the band that stays dark.',
 };
 const omClock = (o) => { if (typeof keepClock === 'function') keepClock(o, 'draw'); };
 const omHit = (inside) => (inside && H.inv <= 0 ? strike() : false);
@@ -692,11 +692,12 @@ OMEN.brambles = {
 OMEN.axe = {
   PX: 50, PY: -48, BANDS: [[54, 80], [82, 108], [110, 136]], A0: Math.PI / 2 - 1.08, A1: Math.PI / 2 + 1.08, SW: .55,
   spawn(d) {
-    const warn = twarn(1.15), n = d < 3.4 ? 4 : d < 5 ? 5 : 6, step = warn * .72 + this.SW * .5 + .05, sw = [];
-    let b = randi(0, 2);
-    for (let i = 0; i < n; i++) { if (i) b = (b + 1 + randi(0, 1)) % 3; sw.push({ t0: .45 + i * step, band: b, dir: i % 2 ? -1 : 1 }); }
-    const chop = d >= 3.6 ? { t0: .45 + n * step + .15, x: null } : null;
-    return newHaz('axe', (chop ? chop.t0 : sw[n - 1].t0) + warn + this.SW + 1, { sw, chop, warnT: warn });
+    const warn = twarn(1.05), n = d < 3.4 ? 3 : d < 5 ? 4 : 5, step = warn * .6 + this.SW + .55, sw = [];
+    let free = randi(0, 2);
+    for (let i = 0; i < n; i++) { if (i) free = (free + 1 + randi(0, 1)) % 3; const dir = i % 2 ? -1 : 1; // v42: two axes at once; the free band moves each time
+      for (let b = 0, m = 0; b < 3; b++) if (b !== free) { sw.push({ t0: .45 + i * step, band: b, dir: m ? -dir : dir }); m++; } }
+    const chop = null; // v42: no falling chop at the end
+    return newHaz('axe', (chop ? chop.t0 : sw[sw.length - 1].t0) + warn + this.SW + 1, { sw, chop, warnT: warn });
   },
   ang(s, k) { const q = clamp(k / this.SW, 0, 1), e = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2; return s.dir > 0 ? lerp(this.A0, this.A1, e) : lerp(this.A1, this.A0, e); },
   upd(z) {
@@ -835,5 +836,5 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     graves: 'Grabsteine <b class="r">brechen aus dem Boden</b>, dann kippen sie in die Richtung, in die ihr Schatten zeigt.',
     wisps: 'Irrlichter kreisen um dich, dann <b class="r">stoßen sie durch die Stelle, an der du stehst</b>, eines nach dem anderen. Am Ende alle zugleich.',
     brambles: 'Triebe zeigen die Wege dorniger Ranken; dann <b class="r">brechen die Ranken</b> an ihnen entlang hervor und bleiben einen Moment.',
-    axe: 'Eine riesige Axt schwingt durch die Arena, <b>hoch oder tief</b>: Das markierte Band ist, wo sie schneidet. Dann schlägt sie eine Spalte herab.' });
+    axe: 'Zwei riesige Äxte schwingen zugleich durch die Arena, jede in einem <b>markierten Band</b>. Stell dich in das Band, das dunkel bleibt.' });
 }

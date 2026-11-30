@@ -228,7 +228,8 @@ function soulsFor(w, k, j = 1, secret = false) {
 }
 function bossDamage(w, k, j = 1, secret = false) {
   const f = secret ? .42 : k >= 5 ? .37 : k === 4 ? .32 : .29; // three to four hits kill you, kings in three
-  return Math.round(expHP(Math.min(ngW(w, j), 14)) * f * ngK(j, .05));
+  const early = 1 + .45 * clamp((5 - Math.min(ngW(w, j), 14)) / 4, 0, 1); // v42: chapters 1-4 hit harder (x1.45 .. x1.11)
+  return Math.round(expHP(Math.min(ngW(w, j), 14)) * f * ngK(j, .05) * early);
 }
 
 // ---------------------------------------------------------------- the character's derived numbers

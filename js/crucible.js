@@ -65,7 +65,7 @@ function bossTell() {
 
 // ---------------------------------------------------------------- attacks that left the arena too empty
 // measured (v40): with a player who hardly moves, these hit least often. More of them, closer together.
-const PAT_DENSE = { bounce: 1.4, margin: 1.4, weight: 1.35, pears: 1.35, mill: 1.35, sprinkler: 1.3, shatter: 1.3, coins: 1.3, burst: 1.25, chorus: 1.25, axe: 1.25, rain: 1.15, ramcharge: 1.15, eclipse: 1.15 };
+const PAT_DENSE = { bounce: 1.2, margin: 1.25, weight: 1.1, pears: 1.15, mill: 1.15, burst: 1.1, chorus: 1.1, ramcharge: 1.1 }; // v42: more of them, not faster
 { const _startPatternC = startPattern;
   startPattern = function (tr, type, side) { const k = PAT_DENSE[type]; if (!k || !R) return _startPatternC(tr, type, side); const d0 = R.d; R.d = d0 * k; try { return _startPatternC(tr, type, side); } finally { R.d = d0; } }; }
 

@@ -9,7 +9,7 @@ const KING_ATK = ['brands', 'pikes', 'starlines', 'rose', 'maws', 'eyes', 'dial'
 const REMOVED_PAT = ['walls', 'vise'];
 const KB = {};
 const kbQ = (d) => clamp((d - 3.2) / 3.4, 0, 1.3);
-const kbBeat = (d) => clamp(.48 - (d - 3) * .045, .27, .48);
+const kbBeat = (d) => clamp(.58 - (d - 3) * .035, .44, .58); // v42: was down to .27 s
 function kbEdge(px, py, a) { // where the line through a point enters the box, walking back along its direction
   const dx = Math.cos(a), dy = Math.sin(a); let t = 1e9;
   if (dx > 1e-6) t = Math.min(t, px / dx); else if (dx < -1e-6) t = Math.min(t, (px - 100) / dx);

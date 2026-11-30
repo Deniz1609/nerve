@@ -488,7 +488,7 @@ Object.assign(DE, {
   'Beat the dealer': 'Den Geber schlagen',
   'Push (tie)': 'Unentschieden',
   'Dealer draws to 17': 'Der Geber zieht bis 17',
-  'Embers fall from above. Keep moving.': 'Glut fällt von oben. Bleib in Bewegung.',
+  'Embers fall in straight lanes. Stand in a gap between them; halfway the lanes shift.': 'Glut fällt in geraden Bahnen. Stell dich in eine Lücke dazwischen; nach der Hälfte verschieben sich die Bahnen.',
   'Ash drives in at a slant. Watch its angle.': 'Asche treibt schräg herein. Achte auf den Winkel.',
   'A mark flashes on the edge, then shards fly at where you are.': 'Am Rand blitzt eine Markierung auf, dann fliegen Splitter auf deine Position.',
   'Flames burst into rings of sparks. Slip between them.': 'Flammen zerbersten zu Funkenringen. Schlüpf zwischen ihnen hindurch.',

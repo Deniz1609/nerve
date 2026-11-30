@@ -613,7 +613,7 @@ const PAT_NAME = { rain: 'Ember rain', sleet: 'Ash sleet', aimed: 'Hunting shard
   lasers: 'Light cages', cross: 'Cross cages', diag: 'Slanted cages', chase: 'Hunting cages', gargoyles: 'Gargoyles', arrows: 'Arrow volleys', phantom: 'Phantom blades',
   ramcharge: 'Landslide', shatter: 'Glass panes', iris: 'Closing iris', chorus: 'Hymn of moths', coins: 'Rain of silver', beacon: 'Lighthouse beam', eclipse: 'Eclipse', organ: 'Organ pipes',
   pears: 'Lantern fall', storm: 'Split sky', hinge: 'Checkmate', silk: 'Silk threads', howl: 'The pack', pages: 'Falling laws' };
-const PAT_DESC = { rain: 'Embers fall from above. Keep moving.', sleet: 'Ash drives in at a slant. Watch its angle.', aimed: 'A mark flashes on the edge, then shards fly at where you are.',
+const PAT_DESC = { rain: 'Embers fall in straight lanes. Stand in a gap between them; halfway the lanes shift.', sleet: 'Ash drives in at a slant. Watch its angle.', aimed: 'A mark flashes on the edge, then shards fly at where you are.',
   burst: 'Flames burst into rings of sparks. Slip between them.', walls: 'Stone slabs slide across with one gap. Find it early.', bounce: 'Shots bounce off the walls for a while.',
   sprinkler: 'A fountain sprays fire in turning arcs.', spiral: 'Embers spin out from the middle.', lasers: 'Faint lines turn red and fire. Stand in the gap before they do.',
   cross: 'Lines in both directions. Find the square that stays dark.', diag: 'Slanted lines. Find the dark gap between them.', chase: 'Cages that follow you, one after another.',
@@ -704,7 +704,7 @@ function fightExtras(w, k, j = 1) {
   const p = clamp(i / 39, 0, 1); // 0 at the first foe, 1 at the last king (a new journey keeps the pace: Dark Souls rules)
   return { haz: hazardsFor(w, k, j), hazIv: clamp(7.4 - i * .08, 4.2, 7.4) * (k >= 5 ? .85 : 1), gapK: clamp(.9 - i * .01, .5, .9),
     rest: clamp(.3 - p * .12, .14, .3) * (k >= 5 ? .85 : 1), // v39: hardly a breath between two attacks
-    spd: 1.3 + .16 * Math.min(p, 1.5), // v39: quick from the first foe, quicker at the end
+    spd: 1 + .12 * Math.min(p, 1.5), // v42: shots fly as designed (v39 made every one 30-46 % faster); a little quicker towards the end
     side: false }; // one attack at a time
 }
 function levelCfg(n) {
