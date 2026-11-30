@@ -330,7 +330,7 @@ OMEN.faults = {
 OMEN.hymn = {
   L: 7,
   spawn(d) {
-    const warn = twarn(1.05), sp = Math.min((44 + 5.5 * d) * (R.speedK || 1), 92), n = d < 3.4 ? 5 : d < 5 ? 6 : 7, beat = clamp(1.35 - (d - 2) * .07, .85, 1.35), ch = [];
+    const warn = twarn(1), sp = Math.min((62 + 7 * d) * (R.speedK || 1), 150), n = d < 3.4 ? 6 : d < 5 ? 7 : 9, beat = clamp(1 - (d - 2) * .06, .62, 1), ch = []; // v47: quicker chords, closer together
     const G2 = 100 / (this.L + 1), slots = []; for (let i = 0; i < this.L; i++) { slots.push((i + 1) * G2); if (d >= 3.6 && i < this.L - 1) slots.push((i + 1.5) * G2); }
     let free = Math.floor(slots.length / 2);
     for (let i = 0; i < n; i++) {
