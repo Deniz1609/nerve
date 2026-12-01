@@ -435,6 +435,7 @@ function addExtraFoes(A, nodes, links, stopIds) {
   let c = 0; for (let s = 0; s < stopIds.length; s++) { const nd = nodes[stopIds[s]]; if (nd.type === 'level' && nd.k < 5) nd.num = ++c; const ex = nodes.find((q) => q.extra && q.boss === A.extra[s]); if (ex) ex.num = ++c; }
 }
 function canVisit(id, g) {
+  if (run.map.nodes[id] && run.map.nodes[id].type === 'start') return false; // v63: the grave you rose from is not a place to go (it showed the danger panel)
   if (settings.dev && id !== run.at) return true; // dev mode: every foe, any time
   const n = run.map.nodes[id]; if (id === run.at) return n.type === 'fire' || n.type === 'merchant';
   g = g || mapGraph();

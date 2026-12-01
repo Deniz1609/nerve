@@ -85,7 +85,7 @@ function heartsHTML(cur, max, cls = '', breakAt = -1) {
   for (let i = 0; i < n; i++) { const f = clamp(v - i, 0, 1); s += `<i class="hrt${i === breakAt ? ' break' : ''}${f <= 0 ? ' off' : ''}"><b style="clip-path:inset(${((1 - f) * 100).toFixed(1)}% 0 0 0)"></b></i>`; }
   return `<span class="hearts ${cls}${n > 7 ? " many" : ""}" aria-label="${Math.ceil(v)} / ${n}">${s}</span>`;
 }
-hpBarHTML = function (cur, max, cls = '') { return `<div class="hpline ${cls}">${heartsHTML(cur, max, cls === 'mini' ? 'mini' : '')}</div>`; };
+hpBarHTML = function (cur, max, cls = '') { return `<div class="hpline ${cls}">${heartsHTML(max, max, cls === 'mini' ? 'mini' : '')}</div>`; }; // v63: outside a fight the hearts are always full (every fight starts full)
 
 // in a fight: the hearts sit where the bar was; the one you lose cracks and falls away
 { const _updateHUDH = updateHUD;

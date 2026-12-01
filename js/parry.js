@@ -3,7 +3,7 @@
 // SILENT PRAYER v56-v60 - the user's list of 1.12 (the file kept its name from the parry, which v60 removed):
 //  - removed: Phantom Blades, The Pack, Pursuing Shade, Toppling Graves, the Inkling, the Wake Mourner, Moth Vigil
 //  - Bone Archer: painted in detail, aims where you are going and locks later
-//  - Knot Hangman: ends with four ropes thrown at once in a fan
+//  - Knot Hangman: ends with four ropes thrown at once in a fan (v63: the Gallows, waves of six-rope fans, the last one swings)
 //  - Purse Strider throws more coins; Quarry Hand tracks closely and only stops at the last moment
 //  - Barrage: the open lane of each wave is one lane from the last open lane of the same direction
 //  - Spike Rams: the rolling cascade leaves time to step through; a double ram never closes the last way out
@@ -181,45 +181,69 @@ drawArcher = function (c, x, y, ang, draw, t, a) {
   c.restore();
 };
 
-// ---------------------------------------------------------------- Knot Hangman: four ropes at the end
+// ---------------------------------------------------------------- Knot Hangman: the Gallows (v63)
+// The finale is a run of rope fans, one right after another: six ropes each, the middle one thrown at you, so every
+// wave makes you move. The next fan is warned the moment the last one snaps. The last fan swings after it snaps,
+// half a gap to one side (the swing is marked by a wedge and an arrow), so you have to move with its gap.
 { const _rs = MOB.rope.spawn, _ru = MOB.rope.upd, _rd = MOB.rope.draw, _rside = MOB.rope.side;
+  const GW = { N: 6, SPR: .26, TAUT: .34, SWING: .55, L: 170 };
   MOB.rope.spawn = function (d) {
     _rs.call(this, d); const z = W.haz[W.haz.length - 1]; if (!z || z.kind !== 'rope') return;
-    z.tf = .6 + (z.n - 1) * z.gapT + z.warnT + .4; z.fw = twarn(1); z.life = z.tf + z.fw + .55;
+    z.tf = .6 + (z.n - 1) * z.gapT + z.warnT + .4; z.fw = twarn(1); z.nw = d < 4.6 ? 3 : 4;
+    z.life = z.tf + z.nw * z.fw + GW.SWING + .6; z.waves = [];
   };
+  const wave = (z, last) => { // a fan aimed at the Soul, one rope right on it
+    const hx = sideX(z.side), hy = z.y - 4, aim = Math.atan2(H.y - hy, H.x - hx), s = randi(2, 3);
+    z.waves.push({ t0: z.t, ang: Array.from({ length: GW.N }, (_, k) => aim + (k - s) * GW.SPR), sw: last ? (Math.random() < .5 ? -1 : 1) * GW.SPR * .5 : 0, snap: false });
+    Snd.fx('fog', .3, 1.1 + z.waves.length * .08); Snd.charge(z.fw);
+  };
+  const swingOf = (z, w) => { const f = z.t - w.t0 - z.fw; return w.sw ? w.sw * ease3(clamp(f / GW.SWING, 0, 1)) : 0; };
   MOB.rope.upd = function (z, h) {
     if (_ru.call(this, z, h)) return true;
-    if (z.tf == null || z.t < z.tf) return false;
-    const hx = sideX(z.side), hy = z.y - 4;
-    if (!z.fin) {
-      const aim = Math.atan2(H.y - hy, H.x - hx), spr = .34, shift = pick([-1, 0, 1, 2]);
-      z.fin = { t0: z.t, ang: [-1, 0, 1, 2].map((k) => aim + (k - shift + .5) * spr - spr * .5 + rand(-.04, .04)) };
-      Snd.fx('fog', .35, 1.1); Snd.charge(z.fw);
+    if (z.tf == null || z.t < z.tf || !z.waves) return false;
+    if (z.waves.length < z.nw && z.t >= z.tf + z.waves.length * z.fw) wave(z, z.waves.length === z.nw - 1);
+    const hx = sideX(z.side), hy = z.y - 4, hr = hitR();
+    for (const w of z.waves) {
+      const f = z.t - w.t0 - z.fw; if (f < 0) continue;
+      if (!w.snap) { w.snap = true; Snd.crack(); Snd.fx('hit-slash2', .5, .7); G.shake = Math.max(G.shake, .45); }
+      if (f < (w.sw ? GW.SWING + .1 : GW.TAUT)) { const o = swingOf(z, w);
+        for (const an of w.ang) if (segPointDist(hx, hy, hx + Math.cos(an + o) * GW.L, hy + Math.sin(an + o) * GW.L, H.x, H.y) < 2.2 + hr * .4) { if (strike()) return true; } }
     }
-    const k = z.t - z.fin.t0 - z.fw;
-    if (k >= 0 && !z.fin.snap) { z.fin.snap = true; Snd.crack(); Snd.fx('hit-slash2', .5, .7); G.shake = Math.max(G.shake, .45); }
-    if (k >= 0 && k < .16) { const hr = hitR(); for (const an of z.fin.ang) if (segPointDist(hx, hy, hx + Math.cos(an) * 160, hy + Math.sin(an) * 160, H.x, H.y) < 2.2 + hr * .4) { if (strike()) return true; } }
     return false;
   };
   MOB.rope.draw = function (c, z, a) {
     _rd.call(this, c, z, a);
-    if (!z.fin) return;
-    const hx = sideX(z.side), hy = z.y - 4, e = z.t - z.fin.t0, k = clamp(e / z.fw, 0, 1), f = e - z.fw;
-    if (f > .4) return;
-    c.save(); c.globalAlpha = a * (f > .2 ? 1 - (f - .2) / .2 : 1);
-    for (const an of z.fin.ang) {
-      c.save(); c.translate(hx, hy); c.rotate(an);
-      if (f < 0) { teleFill(c, k); c.fillRect(0, -2.6, 160, 5.2); teleLine(c, k); c.beginPath(); c.moveTo(0, -2.6); c.lineTo(160, -2.6); c.moveTo(0, 2.6); c.lineTo(160, 2.6); c.stroke();
-        const sag = 9 * (1 - k * .8); c.strokeStyle = '#7a3020'; c.lineWidth = .9; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(40 * (.4 + k * .6), sag, 70 * (.4 + k * .6), 0); c.stroke(); // the rope flies out, slack
-        c.strokeStyle = '#b05a3a'; c.lineWidth = .35; c.setLineDash([1.2, 1]); c.stroke(); c.setLineDash([]);
-      } else { if (f < .16) { teleFill(c, 1, true); c.fillRect(0, -2.6, 160, 5.2); }
-        c.strokeStyle = '#8a3a24'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(0, 0); c.lineTo(160, 0); c.stroke(); c.strokeStyle = '#e0a070'; c.lineWidth = .35; c.setLineDash([1.4, 1]); c.stroke(); c.setLineDash([]); }
+    if (!z.waves) return;
+    const hx = sideX(z.side), hy = z.y - 4;
+    for (const w of z.waves) {
+      const e = z.t - w.t0, k = clamp(e / z.fw, 0, 1), f = e - z.fw, end = w.sw ? GW.SWING + .1 : GW.TAUT;
+      if (f > end + .25) continue;
+      c.save(); c.globalAlpha = a * (f > end ? 1 - (f - end) / .25 : 1);
+      if (f < 0 && w.sw) { // the swing to come: a faint wedge from each rope toward where it will end, and an arrow
+        c.save(); c.translate(hx, hy); teleFill(c, k * .6);
+        for (const an of w.ang) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, GW.L, Math.min(an, an + w.sw), Math.max(an, an + w.sw)); c.closePath(); c.fill(); }
+        const mid = w.ang[Math.floor(GW.N / 2)] + w.sw * .5, r0 = 34; c.strokeStyle = `rgba(255,236,200,${(.5 + .5 * k).toFixed(2)})`; c.lineWidth = .9;
+        c.beginPath(); c.arc(0, 0, r0, mid - w.sw * .6, mid + w.sw * .6, w.sw < 0); c.stroke();
+        const ta = mid + w.sw * .6, tx = Math.cos(ta) * r0, ty = Math.sin(ta) * r0, dir = ta + Math.sign(w.sw) * Math.PI / 2;
+        c.beginPath(); c.moveTo(tx + Math.cos(dir) * 2.6, ty + Math.sin(dir) * 2.6); c.lineTo(tx + Math.cos(dir + 2.5) * 2.2, ty + Math.sin(dir + 2.5) * 2.2); c.lineTo(tx + Math.cos(dir - 2.5) * 2.2, ty + Math.sin(dir - 2.5) * 2.2); c.closePath(); c.fillStyle = c.strokeStyle; c.fill();
+        c.restore();
+      }
+      const o = f >= 0 ? swingOf(z, w) : 0;
+      for (const an of w.ang) {
+        c.save(); c.translate(hx, hy); c.rotate(an + o);
+        if (f < 0) { teleFill(c, k); c.fillRect(0, -2.6, GW.L, 5.2); teleLine(c, k); c.beginPath(); c.moveTo(0, -2.6); c.lineTo(GW.L, -2.6); c.moveTo(0, 2.6); c.lineTo(GW.L, 2.6); c.stroke();
+          const sag = 9 * (1 - k * .8); c.strokeStyle = '#7a3020'; c.lineWidth = .9; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(40 * (.4 + k * .6), sag, 70 * (.4 + k * .6), 0); c.stroke(); // the rope flies out, slack
+          c.strokeStyle = '#b05a3a'; c.lineWidth = .35; c.setLineDash([1.2, 1]); c.stroke(); c.setLineDash([]);
+        } else { if (f < end) { teleFill(c, 1, true); c.fillRect(0, -2.6, GW.L, 5.2); }
+          c.strokeStyle = '#8a3a24'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(0, 0); c.lineTo(GW.L, 0); c.stroke(); c.strokeStyle = '#e0a070'; c.lineWidth = .35; c.setLineDash([1.4, 1]); c.stroke(); c.setLineDash([]); }
+        c.restore();
+      }
       c.restore();
     }
-    c.restore();
   };
   MOB.rope.side = function (c, z, a) {
-    if (z.fin && z.t - z.fin.t0 < z.fw + .4) { const h = Math.min(sideRoom() * 1.15, 30), f = z.t - z.fin.t0 > z.fw - .25 ? 3 : 2; sheet(c, 'mob/rope', 4, f, sideX(z.side), z.y + h * .45, h, { ay: 1, flip: z.side === 1, a }); return; }
+    const w = z.waves && z.waves[z.waves.length - 1];
+    if (w && z.t - w.t0 < z.fw + .4) { const h = Math.min(sideRoom() * 1.15, 30), f = z.t - w.t0 > z.fw - .25 ? 3 : 2; sheet(c, 'mob/rope', 4, f, sideX(z.side), z.y + h * .45, h, { ay: 1, flip: z.side === 1, a }); return; }
     _rside.call(this, c, z, a);
   };
 }
@@ -564,11 +588,11 @@ RELIC.masque.draw = function (c, z, a) {
 
 // ---------------------------------------------------------------- texts
 { const de = typeof LANG !== 'undefined' && LANG === 'de';
-  MOBS.rope.desc += de ? ' Zuletzt wirft er <b class="r">vier Seile</b> zugleich im Fächer: Stell dich dazwischen.' : ' Last, he throws <b class="r">four ropes</b> at once in a fan: stand between them.';
+  MOBS.rope.desc += de ? ' Zuletzt wirft er <b class="r">Fächer aus sechs Seilen</b>, einen nach dem anderen, das mittlere auf dich: Weich jedes Mal in eine Lücke aus. Der letzte Fächer <b class="r">schwingt</b> zur Seite: Geh mit seiner Lücke mit.' : ' Last, he throws <b class="r">fans of six ropes</b>, one after another, the middle one at you: step into a gap each time. The last fan <b class="r">swings</b> to one side: move with its gap.';
   MOBS.hand.desc += de ? ' Er folgt dir auch noch rot; in dem Moment, in dem er <b>stehen bleibt</b>, weich aus.' : ' It follows you even while red; the moment it <b>stops</b>, step away.';
-  MOBS.hound.desc = de ? 'Steigt aus der Asche und <b class="r">springt dich an</b>, wieder und wieder, kaum eine Pause dazwischen. Jeder Sprung zeigt zuerst seine Linie: Geh von ihr.' : 'Rises from the ash and <b class="r">lunges at you</b> again and again, hardly a breath between. Each lunge shows its line first: step off it.';
-  MOBS.knight.desc = de ? 'Geht auf dich zu und <b class="r">schlägt drei Mal hintereinander</b>, jeder Hieb neu gezielt. Jeder Bogen ist zuerst markiert: Geh hinter ihn oder außer Reichweite.' : 'Walks at you and <b class="r">cuts three times in a row</b>, each cut aimed anew. Every arc is marked first: get behind it or out of reach.';
-  DN_DESC.moth = de ? 'Eine riesige Motte zielt mit einer weißen Linie und <b class="r">stürzt</b> auf dich zu, wieder und wieder in schnellem Takt. Ihr glühender Staub bleibt kurz in der Luft.' : 'A great moth locks on with a white line and <b class="r">dashes</b> at you, again and again in a quick rhythm. Its burning dust stays in the air for a moment.';
+  MOBS.hound.desc = de ? '<b>Zwei</b> Hunde steigen aus der Asche und <b class="r">springen dich</b> abwechselnd an, wieder und wieder, kaum eine Pause dazwischen. Jeder Sprung zeigt zuerst seine Linie: Geh von ihr.' : '<b>Two</b> hounds rise from the ash and <b class="r">lunge at you</b> in turn, again and again, hardly a breath between. Each lunge shows its line first: step off it.';
+  MOBS.knight.desc = de ? '<b>Zwei</b> Ritter gehen auf dich zu und wechseln sich ab: Jeder <b class="r">schlägt drei Mal hintereinander</b>, jeder Hieb neu gezielt. Jeder Bogen ist zuerst markiert: Geh hinter ihn oder außer Reichweite.' : '<b>Two</b> knights walk at you and take turns: each <b class="r">cuts three times in a row</b>, each cut aimed anew. Every arc is marked first: get behind it or out of reach.';
+  DN_DESC.moth = de ? '<b>Zwei</b> riesige Motten zielen mit weißen Linien und <b class="r">stürzen</b> abwechselnd auf dich zu, wieder und wieder in schnellem Takt. Ihr glühender Staub bleibt kurz in der Luft.' : '<b>Two</b> great moths lock on with white lines and <b class="r">dash</b> at you in turn, again and again in a quick rhythm. Their burning dust stays in the air for a moment.';
   PAT_DESC.moth = DN_DESC.moth;
 
   const orr = de ? 'Planeten kreisen um die Sonne. Ein roter Strahl zeigt, wo der nächste Planet ankommt und <b class="r">feuert</b>. Zuletzt fliegen die Planeten aus der Bahn, und die Sonne sendet einen Ring: Schlüpf durch eine Lücke.'
@@ -688,7 +712,7 @@ function houndAim(z) {
 }
 MOB.hound.upd = function (z, h) {
   const e = z.t - z.t1, hr = hitR();
-  if (z.ph === 'rise') { if (z.t >= .7) houndAim(z); return false; }
+  if (z.ph === 'rise') { if (z.t >= (z.rise || .7)) houndAim(z); return false; }
   if (z.ph === 'aim') {
     if (e < z.warnT * (z.i ? .25 : .45)) { /* the quick lunges lock sooner, so the short warning still leaves time to step off */ const a2 = Math.atan2(H.y - z.sy, H.x - z.sx), L = Math.min(70, Math.hypot(H.x - z.sx, H.y - z.sy) + 22); z.tx = clamp(z.sx + Math.cos(a2) * L, 5, 95); z.ty = clamp(z.sy + Math.sin(a2) * L, 5, 95); z.ang = a2; }
     if (e >= z.warnT) { z.ph = 'dash'; z.t1 = z.t; Snd.fx('hit-slash2', .45, .85 + z.i * .03); G.shake = Math.max(G.shake, .25); }
@@ -795,3 +819,42 @@ function spellRowHTML() {
 #perkrow[data-n="3"] .spbar b,#perkrow[data-n="4"] .spbar b{white-space:normal;line-height:1.08;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:8px;letter-spacing:0}
 #perkrow[data-n="3"] .spbar.lng b,#perkrow[data-n="4"] .spbar.lng b{font-size:6.8px;overflow-wrap:anywhere}`;
   document.head.appendChild(st); }
+
+// ================================================================ v63: the dog-like foes come in pairs
+// Two Ash Hounds, two Grave Knights, two moths. They take turns: the second hound and the second moth start half a
+// beat later, so their strikes alternate; a knight never raises its sword while the other one is cutting.
+{ const _hs = MOB.hound.spawn;
+  MOB.hound.spawn = function (d) {
+    const i0 = W.haz.length; _hs.call(this, d); const a = W.haz[i0]; if (!a || a.kind !== 'hound') return;
+    a.n = d < 4.6 ? 6 : 7; const off = (a.wN + .23) / 2, cyc = a.wN + .25;
+    const p = farPoint(36, 12), b = newHaz('hound', 0, Object.assign({}, a, { x: p.x, y: p.y, sx: p.x, sy: p.y, tx: p.x, ty: p.y, ang: Math.atan2(H.y - p.y, H.x - p.x), rise: .7 + off, t: 0 }));
+    a.life = .7 + a.warnT + .25 + (a.n - 1) * cyc + .7; b.life = a.life + off; a.pair = b; b.pair = a;
+  }; }
+{ const _ks = MOB.knight.spawn, _ku2 = MOB.knight.upd, busy = (q) => q && W.haz.includes(q) && (q.ph === 'wind' || q.ph === 'swing' || q.ph === 'recover');
+  MOB.knight.spawn = function (d) {
+    const i0 = W.haz.length; _ks.call(this, d); const a = W.haz[i0]; if (!a || a.kind !== 'knight') return;
+    a.n = d < 4.6 ? 1 : 2; const p = farPoint(34, 14), b = newHaz('knight', 0, Object.assign({}, a, { x: p.x, y: p.y, face: Math.atan2(H.y - p.y, H.x - p.x), t: 0 }));
+    a.life = b.life = 99; a.pair = b; b.pair = a;
+  };
+  MOB.knight.upd = function (z, h) {
+    if (z.ph === 'gone') { if (!z.goneT) { z.goneT = 1; z.life = Math.min(z.life, z.t + .6); } return false; }
+    if (z.ph === 'walk' && busy(z.pair)) { // wait for the other knight's combo, still closing in
+      const dx = H.x - z.x, dy = H.y - z.y, dd = Math.hypot(dx, dy) || 1; z.face = Math.atan2(dy, dx);
+      if (dd > 24) { z.x = clamp(z.x + dx / dd * z.sp * .6 * h, 8, 92); z.y = clamp(z.y + dy / dd * z.sp * .6 * h, 10, 92); }
+      return false;
+    }
+    return _ku2.call(this, z, h);
+  }; }
+{ const _ms2 = DN.moth.spawn, _mu2 = DN.moth.upd;
+  DN.moth.spawn = function (d) {
+    const a = _ms2.call(this, d); let b = _ms2.call(this, d), k = 0;
+    while (k++ < 8 && Math.hypot(b.x0 - a.x0, b.y0 - a.y0) < 50) { W.haz.splice(W.haz.indexOf(b), 1); b = _ms2.call(this, d); } // from another wall
+    a.n = b.n = Math.round(a.n * .7); b.ph = 'wait'; b.delay = (a.leadN + .3) / 2; a.pair = b; b.pair = a; b.second = true;
+    return a;
+  };
+  DN.moth.upd = function (z, h) {
+    if (z.ph === 'wait') { z.ft += h; if (z.ft >= z.delay) { z.ph = 'in'; z.ft = 0; } return false; }
+    const r = _mu2.call(this, z, h);
+    const o = z.pair; if (!z.second && o && W.haz.includes(o) && o.life > o.t + .06) z.life = Math.max(z.life, z.t + .1); // the attack lasts until both moths are gone
+    return r;
+  }; }
