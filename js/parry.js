@@ -109,7 +109,7 @@ pyWrap(DN.moth, (z, pre) => {
 }, (z, kill) => {
   z.trail.length = 0;
   if (kill) { z.dead = true; burstParts(z.x, z.y, 22, '#ffb3d2', 40, .6); dnEnd(z); return; }
-  z.x = clamp(z.x - Math.cos(z.an) * 7, 4, 96); z.y = clamp(z.y - Math.sin(z.an) * 7, 4, 96); z.k++; z.ph = 'rest'; z.ft = -.45;
+  z.kvx = -Math.cos(z.an) * 95; z.kvy = -Math.sin(z.an) * 95; z.k++; z.ph = 'rest'; z.ft = -.5; // v57: thrown well back, so its next dash comes from a distance
 });
 // knock-back drift, and the studs over each foe
 for (const [o, dy] of [[MOB.hound, -15], [MOB.knight, -19], [DN.moth, -8]]) {
@@ -123,7 +123,7 @@ function lessonWanted() { return run && !run.rush && !(typeof PRC !== 'undefined
 function lessonStart() {
   R.lesson = { n: 0, miss: 0, wait: .9, slow: false, hitBoss: true };
   const el = document.createElement('div'); el.className = 'pylesson';
-  el.innerHTML = `<div><small>${tl('NEW: PARRY')}</small><b>${tl('When the hound lunges, move INTO it just as it reaches you.')}</b><span class="pyl-n"></span></div><button class="btn ghost small" data-a="pyskip">${tl('Skip')}</button>`;
+  el.innerHTML = `<div><small>${tl('NEW: PARRY')}</small><b>${tl('When the hound flashes blue, move INTO it just as it reaches you.')}</b><span class="pyl-n"></span></div><button class="btn ghost small" data-a="pyskip">${tl('Skip')}</button>`;
   app.appendChild(el); R.lesson.el = el; lessonCount();
 }
 function lessonCount() { const L = R && R.lesson; if (!L || !L.el) return; const s = L.el.querySelector('.pyl-n'); if (s) s.textContent = tl('Parries {0} / 3', L.n); }
@@ -132,7 +132,7 @@ function lessonEnd(skipped) {
   run.tips.parry = true; saveRun();
   for (const z of W.haz) if (z.lesson && z.ph !== 'gone') { z.ph = 'gone'; z.t1 = z.t; z.life = z.t + .45; }
   const el = L.el;
-  if (el) { if (!skipped) { el.querySelector('b').textContent = tl('Three parries and it falls. Hounds, knights and moths can all be parried.'); el.querySelector('.pyl-n').textContent = ''; const bt = el.querySelector('button'); if (bt) bt.remove(); }
+  if (el) { if (!skipped) { el.querySelector('b').textContent = tl('Three parries and it falls. Whatever flashes blue can be parried: hounds, knights and moths.'); el.querySelector('.pyl-n').textContent = ''; const bt = el.querySelector('button'); if (bt) bt.remove(); }
     setTimeout(() => el.remove(), skipped ? 0 : 2600); }
   R.lesson = null; R.main.gap = Math.max(R.main.gap > 50 ? 0 : R.main.gap, 1.4); R.hazT = Math.max(3, R.hazIv || 5); R.swordT = 2.2; if (R.side) R.side.gap = 2;
 }
@@ -147,7 +147,7 @@ function lessonTick(h) {
   }
   if (hd.ph === 'gone' && L.n >= 3 && !L.done) { L.done = true; L.wait = .5; }
   const e = hd.t - hd.t1, now = (hd.ph === 'aim' && e > hd.warnT - .32) || hd.ph === 'dash';
-  if (now !== L.slow) { L.slow = now; const b = L.el && L.el.querySelector('b'); if (b) b.textContent = tl(now ? 'Now! Move into it!' : 'When the hound lunges, move INTO it just as it reaches you.'); if (L.el) L.el.classList.toggle('now', now); }
+  if (now !== L.slow) { L.slow = now; const b = L.el && L.el.querySelector('b'); if (b) b.textContent = tl(now ? 'Now! Move into it!' : 'When the hound flashes blue, move INTO it just as it reaches you.'); if (L.el) L.el.classList.toggle('now', now); }
 }
 { const _beginPlayP = beginPlay; beginPlay = function (resume) { _beginPlayP(resume); if (!resume && R && !R.lesson && lessonWanted()) lessonStart(); }; }
 { const _hurtP = hurt; hurt = function (...a) {
@@ -183,7 +183,7 @@ Object.assign(A, { pyskip: () => { Snd.select(); lessonEnd(true); } });
     const L = R.lesson, hd = L && L.slow && W.haz.find((z) => z.lesson);
     if (hd) { // a gold arrow from the Soul into the hound: this way, now
       const an = Math.atan2(hd.y - H.y, hd.x - H.x), pul = .6 + .4 * Math.sin(G.time * 18);
-      c.save(); c.translate(H.x, H.y); c.rotate(an); c.globalAlpha = pul; c.fillStyle = '#ffd870'; c.strokeStyle = '#3a2208'; c.lineWidth = .4;
+      c.save(); c.translate(H.x, H.y); c.rotate(an); c.globalAlpha = pul; c.fillStyle = '#8fd0ff'; c.strokeStyle = '#0a2238'; c.lineWidth = .4;
       c.beginPath(); c.moveTo(5, -1); c.lineTo(11, -1); c.lineTo(11, -3); c.lineTo(15.5, 0); c.lineTo(11, 3); c.lineTo(11, 1); c.lineTo(5, 1); c.closePath(); c.fill(); c.stroke(); c.restore();
     }
   }; }
@@ -717,20 +717,20 @@ RELIC.masque.draw = function (c, z, a) {
 
 // ---------------------------------------------------------------- texts
 { const de = typeof LANG !== 'undefined' && LANG === 'de';
-  MOBS.hound.desc += de ? ' Oder <b>pariere</b>: Beweg dich in ihn hinein, wenn er dich erreicht. Drei Paraden töten ihn.' : ' Or <b>parry</b>: move into it as it reaches you. Three parries kill it.';
-  MOBS.knight.desc += de ? ' Oder <b>pariere</b>: Beweg dich in ihn hinein, wenn das Schwert kommt. Drei Paraden fällen ihn.' : ' Or <b>parry</b>: move into it as the sword comes. Three parries fell it.';
+  MOBS.hound.desc += de ? ' Oder <b>pariere</b>, wenn er <b style="color:#8fd0ff">blau</b> aufblitzt: Beweg dich in ihn hinein, wenn er dich erreicht. Drei Paraden töten ihn.' : ' Or <b>parry</b> when it flashes <b style="color:#8fd0ff">blue</b>: move into it as it reaches you. Three parries kill it.';
+  MOBS.knight.desc += de ? ' Oder <b>pariere</b>, wenn er <b style="color:#8fd0ff">blau</b> aufblitzt: Beweg dich in ihn hinein, wenn das Schwert kommt. Drei Paraden fällen ihn.' : ' Or <b>parry</b> when it flashes <b style="color:#8fd0ff">blue</b>: move into it as the sword comes. Three parries fell it.';
   MOBS.rope.desc += de ? ' Zuletzt wirft er <b class="r">vier Seile</b> zugleich im Fächer: Stell dich dazwischen.' : ' Last, he throws <b class="r">four ropes</b> at once in a fan: stand between them.';
   MOBS.hand.desc += de ? ' Er folgt dir auch noch rot; in dem Moment, in dem er <b>stehen bleibt</b>, weich aus.' : ' It follows you even while red; the moment it <b>stops</b>, step away.';
-  const mothAdd = de ? ' <b>Pariere</b> sie: Beweg dich in sie hinein, wenn sie dich erreicht. Drei Paraden töten sie.' : ' <b>Parry</b> it: move into it as it reaches you. Three parries kill it.';
+  const mothAdd = de ? ' <b>Pariere</b> sie, wenn sie <b style="color:#8fd0ff">blau</b> aufblitzt: Beweg dich in sie hinein, wenn sie dich erreicht. Drei Paraden töten sie.' : ' <b>Parry</b> it when it flashes <b style="color:#8fd0ff">blue</b>: move into it as it reaches you. Three parries kill it.';
   DN_DESC.moth += mothAdd; PAT_DESC.moth = DN_DESC.moth;
   const orr = de ? 'Planeten kreisen um die Sonne. Ein roter Strahl zeigt, wo der nächste Planet ankommt und <b class="r">feuert</b>. Zuletzt fliegen die Planeten aus der Bahn, und die Sonne sendet einen Ring: Schlüpf durch eine Lücke.'
     : 'Planets circle the sun. A red ray shows where the next planet arrives and <b class="r">fires</b>. Last, the planets fly off their orbits and the sun sends out a ring: slip through a gap.';
   RELIC_DESC.orrery = orr; if (HAZARDS.orrery) HAZARDS.orrery.desc = orr;
   if (de) Object.assign(DE, {
     'PARRY': 'PARADE', 'RIPOSTE': 'GEGENSTOSS', 'NEW: PARRY': 'NEU: PARIEREN',
-    'When the hound lunges, move INTO it just as it reaches you.': 'Wenn der Hund springt, beweg dich IN ihn hinein, genau wenn er dich erreicht.',
+    'When the hound flashes blue, move INTO it just as it reaches you.': 'Wenn der Hund blau aufblitzt, beweg dich IN ihn hinein, genau wenn er dich erreicht.',
     'Now! Move into it!': 'Jetzt! Hinein!', 'Parries {0} / 3': 'Paraden {0} / 3',
-    'Three parries and it falls. Hounds, knights and moths can all be parried.': 'Drei Paraden, und er fällt. Hunde, Ritter und Motten lassen sich parieren.',
+    'Three parries and it falls. Whatever flashes blue can be parried: hounds, knights and moths.': 'Drei Paraden, und er fällt. Was blau aufblitzt, lässt sich parieren: Hunde, Ritter und Motten.',
   });
 }
 
@@ -741,7 +741,119 @@ RELIC.masque.draw = function (c, z, a) {
 .pylesson small{font:600 9px var(--serif);letter-spacing:.24em;color:#d9ab4c}
 .pylesson b{font:600 14px var(--serif);color:#f0e2c0;line-height:1.3}
 .pylesson .pyl-n{font:500 12px var(--body);color:#d8ccb0}
-.pylesson.now{border-color:#ffd870;background:rgba(40,26,6,.9)}
-.pylesson.now b{color:#ffe08a}
+.pylesson.now{border-color:#8fd0ff;background:rgba(6,22,40,.9);box-shadow:0 0 18px rgba(120,196,255,.45)}
+.pylesson.now b{color:#bfe6ff}
 .pylesson .btn{flex:0 0 auto;min-height:34px;padding:0 14px}`;
   document.head.appendChild(st); }
+
+// ================================================================ v57: the parry, polished, and shown in blue
+// - every parryable strike is announced in blue: a ring closes on the foe and a blue glint flashes over it just before
+//   the strike; while the strike can be parried the foe burns blue and a dotted blue line runs from the Soul into it
+// - the input is kinder: a flick into the foe up to .2 s before contact still counts (a buffered parry)
+// - a parry lands with weight: blue sparks and a shockwave, a short slow-motion, a blue flash, a ringing steel sound;
+//   the foe reels with blue sparks circling it; the third parry shatters it and a blue cut runs through it
+const PB = '120,196,255';
+Object.assign(PY, { flick: null, slowT: 0, flash: 0, bfx: [] });
+function pyWin(z) { // where a foe can be parried, and whether its window is coming (soon 0..1) or open now
+  if (z.dead || z.ph === 'gone' || z.st === 'out') return null;
+  const e = z.t - (z.t1 || 0);
+  if (z.kind === 'hound') { if (z.ph === 'dash') return { x: z.x, y: z.y, open: true, key: 'h' + z.i }; if (z.ph === 'aim' && e > z.warnT - .34) return { x: z.x, y: z.y, soon: clamp((e - z.warnT + .34) / .34, 0, 1), key: 'h' + z.i }; }
+  if (z.kind === 'knight') { if (z.ph === 'swing' && e < .2) return { x: z.x, y: z.y - 3, open: true, key: 'k' + z.i }; if (z.ph === 'wind' && e > z.warnT - .34) return { x: z.x, y: z.y - 3, soon: clamp((e - z.warnT + .34) / .34, 0, 1), key: 'k' + z.i }; }
+  if (z.kind === 'moth') { if (z.ph === 'dash') return { x: z.x, y: z.y, open: true, key: 'm' + z.k }; if (z.ph === 'aim' && z.ft > z.lead - .34) return { x: z.x, y: z.y, soon: clamp((z.ft - z.lead + .34) / .34, 0, 1), key: 'm' + z.k }; }
+  return null;
+}
+{ const _pt = pyTrack; pyTrack = function (h) { // remember the last fresh flick, so a parry a moment early still lands
+    _pt(h);
+    const sp = Math.hypot(H.vx, H.vy);
+    if (sp > 38 && PY.t - PY.moveT < .2) PY.flick = { t: PY.t, vx: H.vx / sp, vy: H.vy / sp };
+  }; }
+pyToward = function (fx, fy) {
+  const dx = fx - H.x, dy = fy - H.y, d = Math.hypot(dx, dy) || 1, sp = Math.hypot(H.vx, H.vy), along = (H.vx * dx + H.vy * dy) / d;
+  if (along > PY.MIN && along > sp * .6 && PY.t - PY.moveT < PY.FRESH) return true;
+  const f = PY.flick; return !!(f && PY.t - f.t < .2 && (f.vx * dx + f.vy * dy) / d > .57);
+};
+pyFx = function (x, y, kill) {
+  Snd.fx('parry', 1, kill ? .7 : 1.12); Snd.fx('block', .55, kill ? 1.2 : 1.7); if (kill) { Snd.fx('hit-crush2', .5, 1.3); if (Snd.impact) Snd.impact(1.4); }
+  burstParts(x, y, kill ? 26 : 16, '#d8f0ff', kill ? 48 : 36, kill ? .6 : .45, kill ? 1.3 : 1.05);
+  burstParts(x, y, kill ? 14 : 8, '#5ab0ff', kill ? 30 : 22, .5, .9);
+  G.hitstop = Math.max(G.hitstop || 0, kill ? .14 : .09); G.shake = Math.max(G.shake, kill ? .55 : .3); buzz(kill ? 60 : 28);
+  if (typeof wgPunch === 'function') wgPunch(kill ? 1.035 : 1.02, kill ? 220 : 160);
+  H.inv = Math.max(H.inv, .5); PY.slowT = kill ? .32 : .2; PY.flash = kill ? .55 : .38;
+  pop(x, y - 7, tl(kill ? 'RIPOSTE' : 'PARRY'), '#9fd8ff', true);
+  const mx = (x + H.x) / 2, my = (y + H.y) / 2, an = Math.atan2(y - H.y, x - H.x);
+  PY.bfx.push({ k: 'ring', x: mx, y: my, t: 0, life: kill ? .6 : .45, r: kill ? 26 : 16 });
+  PY.bfx.push({ k: 'star', x: mx, y: my, t: 0, life: .28, an, s: kill ? 1.5 : 1 });
+  if (kill) PY.bfx.push({ k: 'cut', x, y, t: 0, life: .4, an: an + rand(-.4, .4) });
+};
+{ const _pl = pyLand; pyLand = function (z, fx, fy, hit) { const k = _pl(z, fx, fy, hit); z.reel = G.time + (k ? 0 : .55); return k; }; }
+pyPips = function (c, z, x, y, a) {
+  if (!z.parries && !z.lesson) return;
+  c.save(); c.globalAlpha = a;
+  for (let i = 0; i < 3; i++) { const px = x + (i - 1) * 3.4, on = i < (z.parries || 0);
+    if (on) { c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(glowSprite(PB, .5), px - 3, y - 3, 6, 6); c.restore(); }
+    c.fillStyle = on ? '#8fd0ff' : 'rgba(8,16,26,.8)'; c.strokeStyle = on ? '#eaf8ff' : 'rgba(150,210,255,.55)'; c.lineWidth = .35;
+    c.beginPath(); c.moveTo(px, y - 1.5); c.lineTo(px + 1.2, y); c.lineTo(px, y + 1.5); c.lineTo(px - 1.2, y); c.closePath(); c.fill(); c.stroke(); }
+  c.restore();
+};
+{ const _uB = update;
+  update = function (h) {
+    const live = R && G.phase === 'play', slow = live && PY.slowT > 0;
+    if (live) { PY.slowT = Math.max(0, PY.slowT - h); PY.flash = Math.max(0, PY.flash - h * 1.7); for (const f of PY.bfx) f.t += h; PY.bfx = PY.bfx.filter((f) => f.t < f.life); }
+    _uB(slow ? h * .3 : h);
+    if (!R || G.phase !== 'play') return;
+    for (const z of W.haz) { const w = pyWin(z); if (w && z.pyKey !== w.key) { z.pyKey = w.key; Snd.fx('parry', .3, 2.3); } } // a bright ting: the blue window is coming
+  }; }
+{ const _dB = drawHaz;
+  drawHaz = function (c) {
+    _dB(c);
+    if (!R) return;
+    const t = G.time;
+    for (const z of W.haz) {
+      const w = pyWin(z);
+      if (z.reel && t < z.reel && !z.dead) { // the foe reels: blue sparks circling over it
+        const k = (z.reel - t) / .55, fx = z.x, fy = (z.kind === 'knight' ? z.y - 3 : z.y) - (z.kind === 'moth' ? 6 : 12);
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(k * 1.5, 0, 1);
+        for (let i = 0; i < 3; i++) { const an = t * 9 + i * TAU / 3, sx = fx + Math.cos(an) * 3.6, sy = fy + Math.sin(an) * 1.3; c.drawImage(glowSprite(PB, .7), sx - 1.6, sy - 1.6, 3.2, 3.2); }
+        c.restore();
+      }
+      if (!w) continue;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      if (w.soon != null) { // a blue ring closes on the foe; a glint opens over it as the window arrives
+        const k = w.soon, r = 4 + (1 - k) * 12;
+        c.globalAlpha = .25 + .6 * k; c.strokeStyle = `rgb(${PB})`; c.lineWidth = .5 + .6 * k; c.beginPath(); c.arc(w.x, w.y, r, 0, TAU); c.stroke();
+        if (k > .55) { const g = (k - .55) / .45, gx = w.x, gy = w.y - 9;
+          c.globalAlpha = g; c.drawImage(glowSprite(PB, .8), gx - 5, gy - 5, 10, 10);
+          c.fillStyle = '#eaf8ff'; c.beginPath(); c.moveTo(gx, gy - 3.2 * g); c.lineTo(gx + .7, gy); c.lineTo(gx, gy + 3.2 * g); c.lineTo(gx - .7, gy); c.closePath(); c.fill();
+          c.beginPath(); c.moveTo(gx - 3.2 * g, gy); c.lineTo(gx, gy - .7); c.lineTo(gx + 3.2 * g, gy); c.lineTo(gx, gy + .7); c.closePath(); c.fill(); }
+      } else { // the window is open: the foe burns blue, a dotted line runs from the Soul into it
+        const pul = .7 + .3 * Math.sin(t * 30);
+        c.globalAlpha = pul; c.drawImage(glowSprite(PB, .65), w.x - 9, w.y - 9, 18, 18);
+        c.strokeStyle = '#cfeeff'; c.lineWidth = 1; c.beginPath(); c.arc(w.x, w.y, 6.5, 0, TAU); c.stroke();
+        const dx = w.x - H.x, dy = w.y - H.y, d = Math.hypot(dx, dy);
+        if (d > 7 && d < 60) { c.globalAlpha = .55 * pul; c.strokeStyle = `rgb(${PB})`; c.lineWidth = .45; c.setLineDash([1.2, 1.4]); c.beginPath(); c.moveTo(H.x + dx / d * 4, H.y + dy / d * 4); c.lineTo(w.x - dx / d * 6.5, w.y - dy / d * 6.5); c.stroke(); c.setLineDash([]); }
+      }
+      c.restore();
+    }
+    if (PY.bfx.length || PY.flash > 0) {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      if (PY.flash > 0) { c.fillStyle = `rgba(${PB},${(PY.flash * .22).toFixed(3)})`; c.fillRect(-20, -20, 140, 140); }
+      for (const f of PY.bfx) {
+        const k = clamp(f.t / f.life, 0, 1);
+        if (f.k === 'ring') { const r = 2 + (1 - Math.pow(1 - k, 3)) * f.r;
+          c.globalAlpha = 1 - k; c.strokeStyle = '#e6f6ff'; c.lineWidth = 1.8 * (1 - k) + .2; c.beginPath(); c.arc(f.x, f.y, r, 0, TAU); c.stroke();
+          c.strokeStyle = `rgb(${PB})`; c.lineWidth = 3.4 * (1 - k) + .2; c.globalAlpha = (1 - k) * .45; c.beginPath(); c.arc(f.x, f.y, r * .85, 0, TAU); c.stroke(); }
+        else if (f.k === 'star') { const L = (6 + 10 * k) * f.s; c.globalAlpha = 1 - k; c.save(); c.translate(f.x, f.y); c.rotate(f.an + Math.PI / 2);
+          c.drawImage(glowSprite(PB, .9), -L * .6, -L * .6, L * 1.2, L * 1.2); c.fillStyle = '#ffffff';
+          c.beginPath(); c.moveTo(0, -L); c.lineTo(.8, 0); c.lineTo(0, L); c.lineTo(-.8, 0); c.closePath(); c.fill();
+          c.beginPath(); c.moveTo(-L * .55, 0); c.lineTo(0, -.6); c.lineTo(L * .55, 0); c.lineTo(0, .6); c.closePath(); c.fill(); c.restore(); }
+        else if (f.k === 'cut') { const L = 34 * clamp(k / .25, 0, 1), w2 = 2.4 * (1 - k); c.save(); c.translate(f.x, f.y); c.rotate(f.an);
+          c.globalAlpha = (1 - k) * .6; c.strokeStyle = `rgb(${PB})`; c.lineWidth = w2 * 2.6; c.beginPath(); c.moveTo(-L / 2, 0); c.lineTo(L / 2, 0); c.stroke();
+          c.globalAlpha = 1 - k; c.strokeStyle = '#ffffff'; c.lineWidth = w2; c.beginPath(); c.moveTo(-L / 2, 0); c.lineTo(L / 2, 0); c.stroke(); c.restore(); }
+      }
+      c.restore();
+    }
+  }; }
+// a parried moth reels harmlessly: its body does not hurt until it takes aim again
+{ const _mu2 = DN.moth.upd; DN.moth.upd = function (z, h) {
+    if (!(z.ph === 'rest' && z.parries && z.ft < .12)) return _mu2.call(this, z, h);
+    const s0 = strike; strike = () => false; try { return _mu2.call(this, z, h); } finally { strike = s0; } }; }

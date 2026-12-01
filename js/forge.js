@@ -29,16 +29,15 @@ const FG_INF = {
   cold: { name: 'Cold', col: '#9fd2f0', base: 1, fx: 'frost', fxN: 5, coal: 'verdigris', desc: 'Every 5 hits the foe freezes. Strength and Dexterity count a step less; Intelligence adds a little.' },
   fire: { name: 'Fire', col: '#ff7a2a', base: 1.04, fx: 'fire', coal: 'tallow', desc: 'Every hit burns the foe. Strength counts a step more; Dexterity no longer counts.' },
   lightning: { name: 'Lightning', col: '#ffe27a', base: .97, fx: 'bolt', coal: 'beacon', desc: 'Every hit calls lightning (20% more damage). Dexterity counts a step more; Strength no longer counts.' },
-  sacred: { name: 'Sacred', col: '#ffd98a', base: .94, fx: 'holy', coal: 'beacon', desc: 'Its hits are holy and heal you 2% of your HP. Scales with Intelligence (B); Strength and Dexterity count a step less.' },
   blood: { name: 'Blood', col: '#d0203a', base: .95, fx: 'bleed', fxN: 5, fxPct: .07, coal: 'lacquer', desc: 'Every 5 hits the foe bleeds 7% of its health. Dexterity counts a step more, Strength a step less.' },
   poison: { name: 'Poison', col: '#9aaa44', base: .95, fx: 'poison', fxN: 3, coal: 'lacquer', desc: 'Every 3 hits the foe is poisoned and loses health for 20 s. Strength and Dexterity count a step less.' },
 };
 // the infusions of older saves, and what each became
-const FG_INF_OLD = { leaden: 'heavy', even: 'quality', bare: 'quality', rime: 'cold', lucid: 'magic', ember: 'fire', crimson: 'blood', storm: 'lightning', hallowed: 'sacred', rot: 'poison', abyssal: 'magic' };
+const FG_INF_OLD = { leaden: 'heavy', even: 'quality', bare: 'quality', rime: 'cold', lucid: 'magic', ember: 'fire', crimson: 'blood', storm: 'lightning', hallowed: 'lightning', sacred: 'lightning', rot: 'poison', abyssal: 'magic' };
 // a king's coal teaches the Smith new infusions (from: the chapter, counted from 0, whose king carries it)
 const FG_COAL = {
   verdigris: { name: 'Glintstone Coal', col: '#7fa8ff', from: 1, inf: ['magic', 'cold'] }, tallow: { name: 'Red-Hot Coal', col: '#ff7a2a', from: 3, inf: ['fire'] },
-  beacon: { name: 'Sanctified Coal', col: '#ffe27a', from: 5, inf: ['lightning', 'sacred'] }, lacquer: { name: 'Black Coal', col: '#d0203a', from: 7, inf: ['blood', 'poison'] },
+  beacon: { name: 'Sanctified Coal', col: '#ffe27a', from: 5, inf: ['lightning'] }, lacquer: { name: 'Black Coal', col: '#d0203a', from: 7, inf: ['blood', 'poison'] },
 };
 // resins coat the weapon for one whole fight
 const FG_RESIN = {
@@ -261,8 +260,8 @@ draw = function () {
 
 // ---------------------------------------------------------------- the old curve: souls for levels, prices, and saves
 function fgInfMigrate(r) {
-  if (!r || r.fgv >= 2) return r;
-  r.fgv = 2;
+  if (!r || r.fgv >= 3) return r;
+  r.fgv = 3; // v57: 3 = the Sacred infusion is gone (weapons and gems become Lightning)
   for (const k in r.up || {}) { const v = r.up[k] && r.up[k].inf; if (v && !FG_INF[v]) r.up[k].inf = FG_INF_OLD[v] || null; }
   const M = r.mats || {}; for (const old in FG_INF_OLD) { const n = M['g_' + old]; if (n) { M['g_' + FG_INF_OLD[old]] = (M['g_' + FG_INF_OLD[old]] || 0) + n; } delete M['g_' + old]; }
   if (r.coat && !FG_RESIN[r.coat]) r.coat = null;
@@ -719,7 +718,7 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     cold: ['Kälte', 'Alle 5 Treffer erstarrt der Feind. STÄ und GES zählen eine Stufe weniger; INT zählt ein wenig.'], fire: ['Feuer', 'Jeder Treffer verbrennt den Feind. STÄ zählt eine Stufe mehr; GES zählt nicht mehr.'],
     lightning: ['Blitz', 'Jeder Treffer ruft einen Blitz (20% mehr Schaden). GES zählt eine Stufe mehr; STÄ zählt nicht mehr.'], sacred: ['Heilig', 'Ihre Treffer sind heilig und heilen dich um 2% deiner LP. Skaliert mit INT (B); STÄ und GES zählen eine Stufe weniger.'],
     blood: ['Blut', 'Alle 5 Treffer blutet der Feind 7% seiner Lebenskraft. GES zählt eine Stufe mehr, STÄ eine weniger.'], poison: ['Gift', 'Alle 3 Treffer wird der Feind vergiftet und verliert 20 s lang Lebenskraft. STÄ und GES zählen eine Stufe weniger.'] };
-  for (const k in inf) { FG_INF[k].name = inf[k][0]; FG_INF[k].desc = inf[k][1]; Object.assign(MATS['g_' + k], { name: 'Edelstein: ' + inf[k][0], desc: 'Der Schmied setzt ihn in eine Waffe: ' + inf[k][1] }); }
+  for (const k in inf) { if (!FG_INF[k]) continue; FG_INF[k].name = inf[k][0]; FG_INF[k].desc = inf[k][1]; Object.assign(MATS['g_' + k], { name: 'Edelstein: ' + inf[k][0], desc: 'Der Schmied setzt ihn in eine Waffe: ' + inf[k][1] }); }
   const coal = { verdigris: 'Glanzsteinkohle', tallow: 'Rotglutkohle', beacon: 'Geweihte Kohle', lacquer: 'Schwarze Kohle' };
   for (const k in coal) { FG_COAL[k].name = coal[k]; Object.assign(MATS['c_' + k], { name: coal[k], desc: 'Die Glut eines Königs, noch lebendig. Der Schmied nimmt sie und lernt ' + (FG_COAL[k].inf.length > 1 ? 'zwei Veredelungen: ' : 'eine Veredelung: ') + FG_COAL[k].inf.map((i) => FG_INF[i].name).join(' und ') + '.' }); }
   const res = { pyre: ['Scheiterharz', 'verbrennt jeder Treffer den Feind und macht 12% mehr Schaden'], storm: ['Sturmharz', 'ruft jeder Treffer einen Blitz und macht 15% mehr Schaden'], rime: ['Raureiföl', 'erstarrt der Feind alle 5 Treffer'],

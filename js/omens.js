@@ -691,9 +691,9 @@ OMEN.brambles = {
 // A great axe hangs from above the arena. Each swing cuts a curved band (high, middle or low) from one side to the
 // other: the band glows first, with arrows the way it will swing. Last, from d 3.6, it chops straight down a column.
 OMEN.axe = {
-  PX: 50, PY: -48, BANDS: [[54, 80], [82, 108], [110, 136]], A0: Math.PI / 2 - 1.08, A1: Math.PI / 2 + 1.08, SW: .55,
+  PX: 50, PY: -48, BANDS: [[54, 80], [82, 108], [110, 136]], A0: Math.PI / 2 - 1.08, A1: Math.PI / 2 + 1.08, SW: .34, // v57: the swing takes .34 s (was .55)
   spawn(d) {
-    const warn = twarn(1.05), n = d < 3.4 ? 3 : d < 5 ? 4 : 5, step = warn * .6 + this.SW + .55, sw = [];
+    const warn = twarn(1.05), n = d < 3.4 ? 4 : d < 5 ? 5 : 6, step = warn * .42 + this.SW + .32, sw = []; // v57: faster (step was warn * .6 + SW + .55)
     let free = randi(0, 2);
     for (let i = 0; i < n; i++) { if (i) free = (free + 1 + randi(0, 1)) % 3; const dir = i % 2 ? -1 : 1; // v42: two axes at once; the free band moves each time
       for (let b = 0, m = 0; b < 3; b++) if (b !== free) { sw.push({ t0: .45 + i * step, band: b, dir: m ? -dir : dir }); m++; } }
