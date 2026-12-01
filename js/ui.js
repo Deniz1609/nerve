@@ -698,6 +698,7 @@ function respawnFoes() {
 }
 function enterSelected() {
   const id = mapView.sel; if (id == null || typeof id === 'string' || !canVisit(id) || mapView.anim) return;
+  mapView.sel = null; renderNodePanel(); // v65: the panel goes as soon as you set off
   walkTo(id, () => enterNode(run.map.nodes[id]));
 }
 function fightExtras(w, k, j = 1) {

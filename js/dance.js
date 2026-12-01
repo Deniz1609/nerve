@@ -59,8 +59,8 @@ function vowBend(z, h) {
   const k = ease(Math.min(1, z.t / .45)); H.x = z.gx + (50 - z.gx) * k; H.y = z.gy + (50 - z.gy) * k;
   z.hx = H.x; z.hy = H.y;
 }
-function dnSpear(c, x, y, ang, gold) {
-  c.save(); c.translate(x, y); c.rotate(ang);
+function dnSpear(c, x, y, ang, gold, sc) {
+  c.save(); c.translate(x, y); c.rotate(ang); if (sc) c.scale(sc, sc);
   const col = gold ? '255,206,90' : DN_HOT;
   dnGlow(c, 0, 0, 12, .4, col);
   c.strokeStyle = `rgba(${col},.4)`; c.lineWidth = .35; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(-6, i * .7); c.lineTo(-14, i * .7); c.stroke(); }
@@ -125,11 +125,11 @@ DN.vow = {
       c.strokeStyle = s.gold ? `rgba(255,206,90,${(.25 + .55 * k).toFixed(3)})` : dnWarnLine(k); c.lineWidth = .45 + .5 * k; c.setLineDash([1.6, 1.3]);
       c.beginPath(); c.moveTo(cx + ca * 9, cy + sa * 9); c.lineTo(cx + ca * 72, cy + sa * 72); c.stroke(); c.setLineDash([]);
       const ex = cx + ca * (47 - k * 3), ey = cy + sa * (47 - k * 3); // the spear waits at the wall, trembling
-      dnSpear(c, ex + rand(-.15, .15) * k, ey + rand(-.15, .15) * k, s.a + Math.PI, s.gold);
+      dnSpear(c, ex + rand(-.15, .15) * k, ey + rand(-.15, .15) * k, s.a + Math.PI, s.gold, 1.35); // v65: a little bigger
       if (s.gold) { // where it will come from: the far side, round the Soul
         c.strokeStyle = `rgba(255,206,90,${(.2 + .5 * k).toFixed(3)})`; c.lineWidth = .5; c.beginPath(); c.arc(cx, cy, 17, s.a, s.a + s.turn * Math.PI, s.turn < 0); c.stroke();
         const fa = s.a + s.turn * Math.PI; c.fillStyle = `rgba(255,226,140,${(.4 + .5 * k).toFixed(3)})`;
-        c.save(); c.translate(cx + Math.cos(fa) * 17, cy + Math.sin(fa) * 17); c.rotate(fa + Math.PI); c.beginPath(); c.moveTo(3, 0); c.lineTo(-.9, -1.25); c.lineTo(.1, 0); c.lineTo(-.9, 1.25); c.closePath(); c.fill(); c.restore(); // v45: it points at the Soul, where the blow lands
+        c.save(); c.translate(cx + Math.cos(fa) * 17, cy + Math.sin(fa) * 17); c.rotate(fa + Math.PI); c.scale(1.4, 1.4); c.beginPath(); c.moveTo(3, 0); c.lineTo(-.9, -1.25); c.lineTo(.1, 0); c.lineTo(-.9, 1.25); c.closePath(); c.fill(); c.restore(); // v45: it points at the Soul, where the blow lands
       }
     }
     for (const s of z.sps) if (s.st >= 1 && s.st < 3) dnSpear(c, cx + Math.cos(s.ang) * s.r, cy + Math.sin(s.ang) * s.r, s.ang + Math.PI, s.gold);

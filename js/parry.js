@@ -882,35 +882,9 @@ DN.vow.spawn = function (d) {
   Snd.fx('kindle', .35, 1.4);
   return z;
 };
-{ const _vd = DN.vow.draw;
-  DN.vow.draw = function (c, z, a) {
-    _vd.call(this, c, z, a);
-    const t = dnT ? dnT(z) : z.t, cx = 50, cy = 50;
-    c.save(); c.globalAlpha = a; c.lineCap = 'round';
-    for (const s of z.sps) {
-      const t0 = s.t0 - s.lead; if (t < t0 || s.st >= 3) continue;
-      const k = clamp((t - t0) / s.lead, 0, 1), fa = s.gold ? s.a + s.turn * Math.PI : s.a, col = s.gold ? '255,206,90' : '255,90,140';
-      // where it lands on the shield ring: a bracket that tightens as it comes
-      const w = .55 - .25 * k, rr = VOW_R + 2.2;
-      c.strokeStyle = `rgba(${col},${(.35 + .6 * k).toFixed(3)})`; c.lineWidth = .7 + .5 * k;
-      c.beginPath(); c.arc(cx, cy, rr, fa - w, fa + w); c.stroke();
-      for (const sd of [-1, 1]) { const ea = fa + sd * w; c.beginPath(); c.moveTo(cx + Math.cos(ea) * rr, cy + Math.sin(ea) * rr); c.lineTo(cx + Math.cos(ea) * (rr + 1.6), cy + Math.sin(ea) * (rr + 1.6)); c.stroke(); }
-      if (!s.gold) continue;
-      // the path round the Soul: a bright arc with chevrons running the way it turns
-      const R0 = 17, a0 = s.a, a1 = s.a + s.turn * Math.PI;
-      c.strokeStyle = `rgba(255,206,90,${(.18 + .3 * k).toFixed(3)})`; c.lineWidth = 2.4; c.beginPath(); c.arc(cx, cy, R0, Math.min(a0, a1), Math.max(a0, a1)); c.stroke();
-      c.strokeStyle = `rgba(255,240,190,${(.4 + .5 * k).toFixed(3)})`; c.lineWidth = .45; c.beginPath(); c.arc(cx, cy, R0, Math.min(a0, a1), Math.max(a0, a1)); c.stroke();
-      const run = ((t * 1.6) % 1) / 6;
-      for (let j = 0; j < 6; j++) { const u = j / 6 + run; if (u > 1) continue; const an = a0 + s.turn * Math.PI * u, px = cx + Math.cos(an) * R0, py = cy + Math.sin(an) * R0, dir = an + s.turn * Math.PI / 2;
-        c.save(); c.translate(px, py); c.rotate(dir); c.strokeStyle = `rgba(255,236,170,${((.3 + .6 * k) * Math.sin(Math.PI * u)).toFixed(3)})`; c.lineWidth = .55;
-        c.beginPath(); c.moveTo(-.9, -1.3); c.lineTo(.5, 0); c.lineTo(-.9, 1.3); c.stroke(); c.restore(); }
-      if (s.st === 0) { // a ghost of the spear where it turns in towards you
-        c.save(); c.globalAlpha = a * (.25 + .4 * k); dnSpear(c, cx + Math.cos(a1) * R0, cy + Math.sin(a1) * R0, a1 + Math.PI, true); c.restore(); }
-    }
-    c.restore();
-  }; }
-DN_DESC.vow = (typeof LANG !== 'undefined' && LANG === 'de') ? 'Deine Seele <b class="g">kniet</b> in der Mitte und hebt einen Schild. <b>Drück in Richtung eines Speers</b>, um ihn abzuwehren. Die Speere kommen <b class="r">einer nach dem anderen</b>, schnell; eine Klammer am Ring zeigt, wo jeder trifft. Goldene Speere schwingen herum und treffen von der anderen Seite.'
-  : 'Your soul <b class="g">kneels</b> in the middle and takes up a shield. <b>Push toward a spear</b> to face it. Spears come <b class="r">one after another</b>, fast; a bracket on the ring shows where each one lands. Gold spears swing round and strike from the other side.';
+/* v65: the v64 extra marks (brackets, chevrons, ghost spear) were taken out again at the user's request */
+DN_DESC.vow = (typeof LANG !== 'undefined' && LANG === 'de') ? 'Deine Seele <b class="g">kniet</b> in der Mitte und hebt einen Schild. <b>Drück in Richtung eines Speers</b>, um ihn abzuwehren. Die Speere kommen <b class="r">einer nach dem anderen</b>, schnell. Goldene Speere schwingen herum und treffen von der anderen Seite.'
+  : 'Your soul <b class="g">kneels</b> in the middle and takes up a shield. <b>Push toward a spear</b> to face it. Spears come <b class="r">one after another</b>, fast. Gold spears swing round and strike from the other side.';
 if (typeof PAT_DESC !== 'undefined') PAT_DESC.vow = DN_DESC.vow;
 
 // ---- no glowing slash and ring over the foe when you strike it
