@@ -411,6 +411,7 @@ function showPractice() {
   show(`<div class="screen prc-scr"><div class="sec-h"><span class="riso">${tl('Practice')}</span></div>
     <p class="st-note">${tl('Pick an attack: it comes again and again, and every hit is counted. Nothing is lost or saved.')}</p>
     <div class="prc-ch"><small>${tl('Strength of chapter')}</small><div class="seg">${seg}</div></div>
+    <button class="prc-item prc-all" data-a="prgo" data-k="all:all"><span><b>${tl('All attacks')}</b><small>${tl('Every attack, minion and obstacle in the game, one after another, like one long fight.')}</small></span>${svg('rest', 1.2)}</button>
     ${secs}<div class="grow"></div><button class="btn ghost" data-a="title">${tl('Back')}</button></div>`);
 }
 function practiceStart(key) {
@@ -424,12 +425,21 @@ function practiceStart(key) {
   document.querySelectorAll('.dream,.dveil').forEach((e) => e.remove()); if (typeof dreamWakeEnd === 'function') dreamWakeEnd();
   G.phase = 'ready'; G.say = null;
   R.practice = { kind, id, n: 0, hits: 0, wait: .6 }; R.pool = []; R.haz = []; R.mobs = kind === 'mob' ? [id] : []; R.side = null; R.spells = []; R.swordT = 1e9;
-  const name = kind === 'pat' ? tl(PAT_NAME[id] || id) : kind === 'mob' ? tl(MOBS[id].name) : tl(HAZARDS[id].name);
+  if (kind === 'all') { R.practice.all = practiceItems().flatMap(([, l]) => l); R.practice.i = 0; R.mobs = []; } // v55: every item once, in the list's order
+  const name = kind === 'all' ? tl('All attacks') : kind === 'pat' ? tl(PAT_NAME[id] || id) : kind === 'mob' ? tl(MOBS[id].name) : tl(HAZARDS[id].name);
   PRC.tag = document.createElement('div'); PRC.tag.className = 'prtag';
   PRC.tag.innerHTML = `<div><small>${tl('PRACTICE')} · ${tl('Chapter {0}', w)}</small><b>${name}</b><span class="prt-n"></span></div><button class="btn ghost small" data-a="prend">${tl('End')}</button>`;
   app.appendChild(PRC.tag);
 }
 function practiceFire(Q) {
+  if (Q.all) { // the run through everything: the next item, or the end
+    if (Q.i >= Q.all.length) {
+      Q.done = true; Snd.victory && Snd.victory(); announce(Q.hits ? tl('All {0} done', Q.all.length) : tl('Flawless'));
+      return;
+    }
+    const it = Q.all[Q.i++]; Q.kind = it[0]; Q.id = it[1]; R.mobs = Q.kind === 'mob' ? [Q.id] : [];
+    const b = PRC.tag && PRC.tag.querySelector('b'); if (b) b.textContent = it[2];
+  }
   Q.n++;
   if (Q.kind === 'pat') { R.n++; R.lastType = Q.id; announce(tl(PAT_NAME[Q.id] || Q.id)); R.main.pre = { type: Q.id, t: 0, dur: .45 }; }
   else if (Q.kind === 'mob') { R.mobs = [Q.id]; R.lastMob = null; R.main.pre = { type: 'mobs', t: 0, dur: .3 }; }
@@ -451,9 +461,10 @@ function practiceEnd() {
       R.main.gap = 99; R.hazT = 99; R.swordT = 1e9; if (R.side) R.side.gap = 99; run.hp = stats.maxHP;
       const inBox = W.bullets.some((b) => b.x > -3 && b.x < 103 && b.y > -3 && b.y < 103);
       if (attacksLive() || R.main.p || R.main.pre || W.haz.length || inBox) Q.wait = .9;
-      else if ((Q.wait -= h) <= 0) { Q.wait = .9; practiceFire(Q); }
+      else if (!Q.done && (Q.wait -= h) <= 0) { Q.wait = .9; practiceFire(Q); }
     }
-    const el = PRC.tag && PRC.tag.querySelector('.prt-n'), txt = tl('Run {0} · hits {1}', Q.n, Q.hits);
+    const el = PRC.tag && PRC.tag.querySelector('.prt-n'),
+      txt = !Q.all ? tl('Run {0} · hits {1}', Q.n, Q.hits) : Q.done ? tl('All {0} done · hits {1}', Q.all.length, Q.hits) : tl('Attack {0} of {1} · hits {2}', Q.i, Q.all.length, Q.hits);
     if (el && el.textContent !== txt) el.textContent = txt;
   }; }
 { const _hurtC = hurt;
@@ -513,6 +524,10 @@ Object.assign(A, {
 .prc-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 10px;background:linear-gradient(180deg,#17120e,#0d0a07);border:1px solid rgba(200,160,90,.22);color:#e6dccb;font:500 14px var(--body);text-align:left}
 .prc-item svg{width:15px;height:15px;color:#c8a860;flex-shrink:0}
 .prc-item:active{border-color:#d9ab4c}
+.prc-all{margin-top:4px;padding:12px 12px;border-color:rgba(217,171,76,.55)}
+.prc-all span{display:flex;flex-direction:column;gap:3px}
+.prc-all b{font:600 15px var(--serif);letter-spacing:.06em;color:#e9cf86}
+.prc-all small{font:400 12px var(--body);color:#b3a68c;line-height:1.35}
 .prtag{position:absolute;left:8px;right:8px;top:calc(var(--st) + 6px);z-index:25;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;background:rgba(8,6,4,.82);border:1px solid rgba(217,171,76,.4);pointer-events:auto}
 .prtag div{display:flex;flex-direction:column;min-width:0}
 .prtag small{font:600 9px var(--serif);letter-spacing:.22em;color:#a99878}
@@ -533,6 +548,8 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     'Pick an attack: it comes again and again, and every hit is counted. Nothing is lost or saved.': 'Wähl einen Angriff: Er kommt wieder und wieder, und jeder Treffer wird gezählt. Nichts geht verloren, nichts wird gespeichert.',
     'Make a character first: practice uses your gear.': 'Erstelle zuerst eine Figur: Die Übung nutzt deine Ausrüstung.',
     'PRACTICE': 'ÜBUNG', 'Run {0} · hits {1}': 'Durchgang {0} · Treffer {1}', 'End': 'Beenden', 'HIT': 'TREFFER',
+    'All attacks': 'Alle Angriffe', 'Every attack, minion and obstacle in the game, one after another, like one long fight.': 'Jeder Angriff, jeder Scherge und jedes Hindernis des Spiels, einer nach dem anderen, wie ein langer Kampf.',
+    'Attack {0} of {1} · hits {2}': 'Angriff {0} von {1} · Treffer {2}', 'All {0} done · hits {1}': 'Alle {0} geschafft · Treffer {1}', 'All {0} done': 'Alle {0} geschafft', 'Flawless': 'Makellos',
   });
 }
 

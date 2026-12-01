@@ -1,6 +1,6 @@
 // HEART SOULS offline cache: once the game has been opened with a connection, all of it works without one.
 // Bump CACHE whenever any file changes, so phones fetch the new version.
-const CACHE = 'heartsouls-v54';
+const CACHE = 'heartsouls-v55';
 const CORE = ['./', './index.html', './style.css', './manifest.webmanifest',
   './js/core.js', './js/lang_de.js', './js/souls.js', './js/lore.js', './js/art.js', './js/game.js', './js/casino.js', './js/ui.js', './js/shrine.js', './js/arena.js', './js/bosses2.js', './js/rites.js', './js/relics.js', './js/kings.js', './js/dance.js', './js/forge.js', './js/weight.js', './js/omens.js', './js/gilding.js', './js/desk.js', './js/vigil.js', './js/crucible.js', './js/hearts.js', './art/ui/hall.webp',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
