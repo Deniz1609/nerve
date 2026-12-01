@@ -123,7 +123,7 @@ function lessonWanted() { return run && !run.rush && !(typeof PRC !== 'undefined
 function lessonStart() {
   R.lesson = { n: 0, miss: 0, wait: .9, slow: false, hitBoss: true };
   const el = document.createElement('div'); el.className = 'pylesson';
-  el.innerHTML = `<div><small>${tl('NEW: PARRY')}</small><b>${tl('When the hound flashes blue, move INTO it just as it reaches you.')}</b><span class="pyl-n"></span></div><button class="btn ghost small" data-a="pyskip">${tl('Skip')}</button>`;
+  el.innerHTML = `<div><small>${tl('NEW: PARRY')}</small><b>${tl('You stand your ground. When the hound flashes blue, flick toward it.')}</b><span class="pyl-n"></span></div><button class="btn ghost small" data-a="pyskip">${tl('Skip')}</button>`;
   app.appendChild(el); R.lesson.el = el; lessonCount();
 }
 function lessonCount() { const L = R && R.lesson; if (!L || !L.el) return; const s = L.el.querySelector('.pyl-n'); if (s) s.textContent = tl('Parries {0} / 3', L.n); }
@@ -132,7 +132,7 @@ function lessonEnd(skipped) {
   run.tips.parry = true; saveRun();
   for (const z of W.haz) if (z.lesson && z.ph !== 'gone') { z.ph = 'gone'; z.t1 = z.t; z.life = z.t + .45; }
   const el = L.el;
-  if (el) { if (!skipped) { el.querySelector('b').textContent = tl('Three parries and it falls. Whatever flashes blue can be parried: hounds, knights and moths.'); el.querySelector('.pyl-n').textContent = ''; const bt = el.querySelector('button'); if (bt) bt.remove(); }
+  if (el) { if (!skipped) { el.querySelector('b').textContent = tl('Three parries and it falls. Whatever flashes blue must be parried: hounds, knights and moths.'); el.querySelector('.pyl-n').textContent = ''; const bt = el.querySelector('button'); if (bt) bt.remove(); }
     setTimeout(() => el.remove(), skipped ? 0 : 2600); }
   R.lesson = null; R.main.gap = Math.max(R.main.gap > 50 ? 0 : R.main.gap, 1.4); R.hazT = Math.max(3, R.hazIv || 5); R.swordT = 2.2; if (R.side) R.side.gap = 2;
 }
@@ -147,7 +147,7 @@ function lessonTick(h) {
   }
   if (hd.ph === 'gone' && L.n >= 3 && !L.done) { L.done = true; L.wait = .5; }
   const e = hd.t - hd.t1, now = (hd.ph === 'aim' && e > hd.warnT - .32) || hd.ph === 'dash';
-  if (now !== L.slow) { L.slow = now; const b = L.el && L.el.querySelector('b'); if (b) b.textContent = tl(now ? 'Now! Move into it!' : 'When the hound flashes blue, move INTO it just as it reaches you.'); if (L.el) L.el.classList.toggle('now', now); }
+  if (now !== L.slow) { L.slow = now; const b = L.el && L.el.querySelector('b'); if (b) b.textContent = tl(now ? 'Now! Flick toward it!' : 'You stand your ground. When the hound flashes blue, flick toward it.'); if (L.el) L.el.classList.toggle('now', now); }
 }
 { const _beginPlayP = beginPlay; beginPlay = function (resume) { _beginPlayP(resume); if (!resume && R && !R.lesson && lessonWanted()) lessonStart(); }; }
 { const _hurtP = hurt; hurt = function (...a) {
@@ -729,7 +729,7 @@ RELIC.masque.draw = function (c, z, a) {
   if (de) Object.assign(DE, {
     'PARRY': 'PARADE', 'RIPOSTE': 'GEGENSTOSS', 'NEW: PARRY': 'NEU: PARIEREN',
     'When the hound flashes blue, move INTO it just as it reaches you.': 'Wenn der Hund blau aufblitzt, beweg dich IN ihn hinein, genau wenn er dich erreicht.',
-    'Now! Move into it!': 'Jetzt! Hinein!', 'Parries {0} / 3': 'Paraden {0} / 3',
+    'Now! Flick toward it!': 'Jetzt! Hinein!', 'Parries {0} / 3': 'Paraden {0} / 3',
     'Three parries and it falls. Whatever flashes blue can be parried: hounds, knights and moths.': 'Drei Paraden, und er fällt. Was blau aufblitzt, lässt sich parieren: Hunde, Ritter und Motten.',
   });
 }
@@ -857,3 +857,165 @@ pyPips = function (c, z, x, y, a) {
 { const _mu2 = DN.moth.upd; DN.moth.upd = function (z, h) {
     if (!(z.ph === 'rest' && z.parries && z.ft < .12)) return _mu2.call(this, z, h);
     const s0 = strike; strike = () => false; try { return _mu2.call(this, z, h); } finally { strike = s0; } }; }
+
+// ================================================================ v58: you stand your ground, and the hound repainted
+// While a hound, a knight or a moth is on the field, the Soul is planted where it stands (like the Kneeling Vow):
+// the thumb no longer moves it, it aims. A flick toward the foe as it flashes blue parries; there is no stepping
+// away, so every strike is parried or taken. A blue stance ring and an arrow show the aim.
+const PY_FOES = ['hound', 'knight', 'moth'];
+Object.assign(PY, { plantZ: null, ivx: 0, ivy: 0, ax: 0, ay: -1 });
+function pyPlant(z) {
+  const P = { x: H.x, y: H.y, hx: H.x, hy: H.y };
+  z.plant = P; PY.plantZ = z; PY.ivx = PY.ivy = 0;
+  hold(z, (h) => { // what the thumb asked for this frame becomes the aim; the Soul stays put
+    const ix = H.x - P.hx, iy = H.y - P.hy;
+    if (h > 0) { PY.ivx = lerp(PY.ivx, ix / h, .6); PY.ivy = lerp(PY.ivy, iy / h, .6); }
+    const L = Math.hypot(ix, iy); if (L > .15) { PY.ax = ix / L; PY.ay = iy / L; }
+    H.x = P.x; H.y = P.y; P.hx = H.x; P.hy = H.y;
+  });
+}
+function pyUnplant() { const z = PY.plantZ; PY.plantZ = null; PY.ivx = PY.ivy = 0; if (z) letGo(z); }
+const pyVel = () => (PY.plantZ ? { vx: PY.ivx, vy: PY.ivy } : { vx: H.vx, vy: H.vy });
+pyTrack = function (h) { // when did the current move (or flick) start; remember the last fresh flick
+  PY.t += h;
+  const v = pyVel(), sp = Math.hypot(v.vx, v.vy);
+  PY.hist.push({ t: PY.t, vx: v.vx, vy: v.vy, sp }); while (PY.hist.length && PY.t - PY.hist[0].t > .5) PY.hist.shift();
+  const old = PY.hist.find((o) => PY.t - o.t <= .12);
+  if (sp < 20) PY.moveT = PY.t;
+  else if (old && old.sp > 20 && (old.vx * v.vx + old.vy * v.vy) / (old.sp * sp) < .5) PY.moveT = PY.t;
+  if (sp > 38 && PY.t - PY.moveT < .2) PY.flick = { t: PY.t, vx: v.vx / sp, vy: v.vy / sp };
+};
+pyToward = function (fx, fy) {
+  const v = pyVel(), dx = fx - H.x, dy = fy - H.y, d = Math.hypot(dx, dy) || 1, sp = Math.hypot(v.vx, v.vy), along = (v.vx * dx + v.vy * dy) / d;
+  if (along > PY.MIN && along > sp * .6 && PY.t - PY.moveT < PY.FRESH) return true;
+  const f = PY.flick; return !!(f && PY.t - f.t < .2 && (f.vx * dx + f.vy * dy) / d > .57);
+};
+// a planted Soul can't step off the line: the reach for a parry is a little more generous
+{ const _uP = update;
+  update = function (h) {
+    _uP(h);
+    if (!R || G.phase !== 'play') { if (!R) PY.plantZ = null; return; }
+    const z = PY.plantZ;
+    if (z && (!W.haz.includes(z) || z.dead || z.ph === 'gone' || z.st === 'out' || R.bendZ !== z)) pyUnplant();
+    if (!PY.plantZ && !R.bend) { const f = W.haz.find((o) => PY_FOES.includes(o.kind) && o.st === 'on' && !o.dead && o.ph !== 'gone' && o.ph !== 'out'); if (f) pyPlant(f); }
+  }; }
+{ const _ms = DN.moth.spawn; DN.moth.spawn = function (d) { const z = _ms.call(this, d); z.n = Math.min(z.n, 5); return z; }; } // planted, every dash is parried or taken: five at most
+{ const _dP = drawHaz;
+  drawHaz = function (c) {
+    _dP(c);
+    if (!R || !PY.plantZ) return;
+    const t = G.time, pul = .6 + .4 * Math.sin(t * 6);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = .5 * pul; c.strokeStyle = `rgb(${PB})`; c.lineWidth = .45; c.setLineDash([1.4, 1]); c.beginPath(); c.arc(H.x, H.y, 5.2, t * 1.5, t * 1.5 + TAU); c.stroke(); c.setLineDash([]);
+    const an = Math.atan2(PY.ay, PY.ax); c.translate(H.x, H.y); c.rotate(an); c.globalAlpha = .85; c.fillStyle = '#bfe6ff';
+    c.beginPath(); c.moveTo(7.6, 0); c.lineTo(5.4, -1.5); c.lineTo(5.9, 0); c.lineTo(5.4, 1.5); c.closePath(); c.fill();
+    c.restore();
+  }; }
+{ const de = typeof LANG !== 'undefined' && LANG === 'de', B = '<b style="color:#8fd0ff">';
+  MOBS.hound.desc = de ? `Steigt aus der Asche, umkreist dich und <b class="r">springt eine markierte Linie entlang</b>. Du hältst die Stellung: Blitzt er ${B}blau</b> auf, wisch zu ihm hin, um zu <b>parieren</b>. Drei Paraden töten ihn.`
+    : `Rises from the ash, circles you and <b class="r">lunges along a marked line</b>. You stand your ground: when it flashes ${B}blue</b>, flick toward it to <b>parry</b>. Three parries kill it.`;
+  MOBS.knight.desc = de ? `Geht auf dich zu, hebt das Schwert und <b class="r">fegt einen markierten Bogen</b>. Du hältst die Stellung: Blitzt er ${B}blau</b> auf, wisch zu ihm hin, um zu <b>parieren</b>. Drei Paraden fällen ihn.`
+    : `Walks at you, raises its sword and <b class="r">sweeps a marked arc</b>. You stand your ground: when it flashes ${B}blue</b>, flick toward it to <b>parry</b>. Three parries fell it.`;
+  DN_DESC.moth = de ? `Eine riesige Motte zielt mit einer weißen Linie und <b class="r">stürzt im Takt</b> auf dich zu. Du hältst die Stellung: Blitzt sie ${B}blau</b> auf, wisch zu ihr hin, um zu <b>parieren</b>. Drei Paraden töten sie.`
+    : `A great moth locks on with a white line and <b class="r">dashes on the beat</b>. You stand your ground: when it flashes ${B}blue</b>, flick toward it to <b>parry</b>. Three parries kill it.`;
+  PAT_DESC.moth = DN_DESC.moth;
+  if (de) Object.assign(DE, { 'You stand your ground. When the hound flashes blue, flick toward it.': 'Du hältst die Stellung. Blitzt der Hund blau auf, wisch zu ihm hin.', 'Now! Flick toward it!': 'Jetzt! Wisch zu ihm hin!',
+    'Three parries and it falls. Whatever flashes blue must be parried: hounds, knights and moths.': 'Drei Paraden, und er fällt. Was blau aufblitzt, musst du parieren: Hunde, Ritter und Motten.' });
+}
+
+// ---- the Ash Hound, repainted: a starved grave-dog of the old games. Hide stretched over bone, the ribs open to the
+// dark on its flank, a spiked iron collar with a broken chain, a long skull of a head with the lips rotted back
+// from the teeth, ember-light in its sockets. Drawn facing +x, about 22 units long.
+drawHound = drawHound2;
+function drawHound2(c, x, y, ang, t, pose, a) { // pose: 0 walk, 1 crouch, 2 leap
+  c.save(); c.globalAlpha *= a; c.translate(x, y); c.scale(1.6, 1.6);
+  cShadow(c, 0, 3.4, 8, 1.9);
+  const flip = Math.cos(ang) < 0; c.rotate(flip ? ang + Math.PI : ang); if (flip) c.scale(-1, 1);
+  const sq = pose === 1 ? .84 : 1, st = pose === 2 ? 1.22 : 1; c.scale(st, sq);
+  const gait = pose === 0 ? Math.sin(t * 13) : pose === 2 ? 1 : 0, br = Math.sin(t * 3.1) * .12; // stride, breath
+  const HIDE = '#3b302a', HIDE_D = '#1a1310', BONE = '#d9ccb2', BONE_D = '#8c7f68', ROT = 'rgba(92,24,18,.75)';
+  const ink = (w) => { c.strokeStyle = '#0b0706'; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; };
+  // a leg: thigh, shin, a long bony paw with claws. front legs bend back at the wrist, hind legs at the hock
+  const leg = (bx, by, ph, hind, far) => {
+    const s = pose === 0 ? Math.sin(t * 13 + ph) : 0, ext = pose === 2 ? (hind ? -1 : 1) * 1.8 : pose === 1 ? (hind ? .6 : -.4) : 0;
+    const kx = bx + (hind ? .9 : -.3) + s * .9 + ext * .4, ky = by + (hind ? 1.6 : 1.8) - (pose === 1 ? .5 : 0);
+    const ax2 = kx + (hind ? -1.2 : .4) + s * 1.1 + ext * .6, ay2 = ky + 1.8 - Math.max(0, -s) * .7;
+    const px = ax2 + (hind ? .9 : 1) + ext * .2, py = Math.min(4.3, ay2 + .9);
+    const col = far ? HIDE_D : HIDE;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    { const w0 = hind ? 1.25 : .95, w1 = hind ? .42 : .36, ux = kx - bx, uy = ky - by, ul = Math.hypot(ux, uy) || 1, nx = -uy / ul, ny = ux / ul; // a sinewy thigh, tapering to the joint
+      c.fillStyle = col; c.beginPath(); c.moveTo(bx + nx * w0, by + ny * w0); c.quadraticCurveTo(bx + ux * .5 + nx * w0 * 1.1, by + uy * .5 + ny * w0 * 1.1, kx + nx * w1, ky + ny * w1);
+      c.lineTo(kx - nx * w1, ky - ny * w1); c.quadraticCurveTo(bx + ux * .45 - nx * w0 * .7, by + uy * .45 - ny * w0 * .7, bx - nx * w0, by - ny * w0); c.closePath(); c.fill();
+      c.strokeStyle = '#0b0706'; c.lineWidth = .24; c.stroke();
+      if (!far) { c.strokeStyle = 'rgba(200,180,150,.3)'; c.lineWidth = .16; c.beginPath(); c.moveTo(bx + nx * w0 * .6, by + ny * w0 * .6); c.quadraticCurveTo(bx + ux * .5 + nx * w0 * .8, by + uy * .5 + ny * w0 * .8, kx + nx * w1 * .5, ky + ny * w1 * .5); c.stroke(); } }
+    c.strokeStyle = '#0b0706'; c.lineWidth = .95; c.beginPath(); c.moveTo(kx, ky); c.lineTo(ax2, ay2); c.lineTo(px, py); c.stroke();
+    c.strokeStyle = far ? '#2a201b' : '#5a4a3e'; c.lineWidth = .62; c.beginPath(); c.moveTo(kx, ky); c.lineTo(ax2, ay2); c.lineTo(px, py); c.stroke();
+    c.fillStyle = far ? '#3a3028' : BONE_D; c.beginPath(); c.arc(kx, ky, .24, 0, TAU); c.arc(ax2, ay2, .2, 0, TAU); c.fill(); // knuckles of bone at the joints
+    c.strokeStyle = far ? '#6a6050' : '#cfc2a6'; c.lineWidth = .16; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(px - .4 + i * .4, py); c.lineTo(px + .1 + i * .45, py + .55); c.stroke(); } // claws
+  };
+  leg(-4, .4, 1.5, true, true); leg(3.2, .7, 4.3, false, true); // the far legs, in shadow
+  // the tail: bare vertebrae with a few burnt tufts, its tip still smouldering
+  const tw = gait * .5 + Math.sin(t * 4) * .3;
+  c.strokeStyle = '#0b0706'; c.lineWidth = 1; c.beginPath(); c.moveTo(-5.4, -1.2); c.quadraticCurveTo(-8, -2.8 + tw, -10.2, -1.6 + tw * 1.4); c.stroke();
+  c.fillStyle = BONE_D; for (let i = 1; i < 7; i++) { const u = i / 7, tx = lerp(-5.4, -10.2, u), ty = (1 - u) * (1 - u) * -1.2 + 2 * (1 - u) * u * (-2.8 + tw) + u * u * (-1.6 + tw * 1.4); c.beginPath(); c.ellipse(tx, ty, .34 * (1 - u * .5), .28 * (1 - u * .5), 0, 0, TAU); c.fill(); }
+  c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(glowSprite('255,110,40', .65), -11.6, -3.4 + tw * 1.4, 3.6, 3.6); c.restore();
+  // the body: a starved hound, deep in the chest, the belly sucked up under the ribs, hips like a coat-hanger
+  const bg = c.createLinearGradient(0, -4.4, 0, 2.2); bg.addColorStop(0, '#5e5046'); bg.addColorStop(.35, HIDE); bg.addColorStop(1, '#0f0a08');
+  c.fillStyle = bg; c.beginPath();
+  c.moveTo(-5.8, -1.4); c.quadraticCurveTo(-5.4, -3.4, -3.6, -3.3); // the haunch
+  c.quadraticCurveTo(-1.6, -3.1 + br, .6, -3.5); c.quadraticCurveTo(2.6, -4.5, 4.6, -3); // the back, rising to the shoulders
+  c.quadraticCurveTo(5.7, -1, 4.6, 1.2); c.quadraticCurveTo(3.4, 2.3, 1.8, 1.7); // the deep chest
+  c.quadraticCurveTo(.2, .4 + br, -1.8, .2); c.quadraticCurveTo(-3.4, .4, -4.4, 1); // the tucked belly
+  c.quadraticCurveTo(-5.9, .4, -5.8, -1.4); c.closePath(); c.fill(); ink(.32); c.stroke();
+  // the spine: a ridge of knuckled vertebrae through the hide
+  c.fillStyle = BONE_D; for (let i = 0; i < 9; i++) { const u = i / 8, sx2 = lerp(-4.2, 3.6, u), sy2 = -3.35 - Math.sin(u * Math.PI) * .45 + (u > .7 ? -(u - .7) * 1.6 : 0); c.beginPath(); c.ellipse(sx2, sy2, .34, .24, 0, 0, TAU); c.fill(); }
+  // shoulder blade and hip bone pressing out, lit along their ridges
+  c.strokeStyle = 'rgba(220,205,180,.5)'; c.lineWidth = .3; c.beginPath(); c.moveTo(2.6, -3.6); c.quadraticCurveTo(3.4, -2, 2.8, -.4); c.moveTo(-4.6, -2.8); c.quadraticCurveTo(-3.6, -2.2, -4.2, -.8); c.stroke();
+  // the flank torn open: dark cavity behind bare ribs
+  c.fillStyle = '#060303'; c.beginPath(); c.ellipse(.2, -.9, 2.3, 1.45, -.08, 0, TAU); c.fill();
+  c.fillStyle = ROT; c.beginPath(); c.ellipse(.2, -.9, 2.6, 1.75, -.08, 0, TAU); c.ellipse(.2, -.9, 2.3, 1.45, -.08, 0, TAU); c.fill('evenodd'); // raw edges
+  for (let i = 0; i < 5; i++) { const rx = -1.75 + i * .92 + (i % 2) * .08, bend = .55 + (i % 3) * .12, end = .2 + (i === 2 ? -.35 : 0) + (i % 2) * .15; // bare ribs, uneven, one snapped short
+    c.strokeStyle = '#120c08'; c.lineWidth = .36; c.beginPath(); c.moveTo(rx, -2.3); c.quadraticCurveTo(rx + bend, -.9, rx + .2, end); c.stroke();
+    const rg = c.createLinearGradient(rx, -2.3, rx, end); rg.addColorStop(0, '#c9bb9e'); rg.addColorStop(.6, '#9c8e74'); rg.addColorStop(1, '#4a3e30');
+    c.strokeStyle = rg; c.lineWidth = .2; c.beginPath(); c.moveTo(rx, -2.3); c.quadraticCurveTo(rx + bend, -.9, rx + .2, end); c.stroke(); }
+  c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(glowSprite('255,80,30', .3 + .15 * Math.sin(t * 5)), -1.6, -2.4, 3.6, 3); c.restore(); // embers smoulder inside it
+  // patches of rot and tufts of matted fur on the hide
+  c.fillStyle = ROT; c.beginPath(); c.ellipse(-3.6, -1.6, .8, .5, .4, 0, TAU); c.ellipse(3.6, -.4, .6, .9, -.3, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(30,22,18,.9)'; c.lineWidth = .18; for (let i = 0; i < 14; i++) { const fx = -4.8 + i * .7, fy = -2.9 - Math.sin(i * 1.7) * .35 + (i > 9 ? -(i - 9) * .25 : 0); c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx - .5, fy + .9 + (i % 3) * .2); c.stroke(); }
+  c.strokeStyle = 'rgba(150,130,110,.35)'; c.lineWidth = .14; for (let i = 0; i < 8; i++) { const fx = -3 + i * .8; c.beginPath(); c.moveTo(fx, -2.6); c.lineTo(fx - .3, -1.9); c.stroke(); }
+  // ember cracks running along the hide
+  c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,${120 + Math.round(40 * Math.sin(t * 7))},40,.8)`; c.lineWidth = .24;
+  c.beginPath(); c.moveTo(-5.1, -.6); c.lineTo(-4.3, -.1); c.lineTo(-3.6, -.7); c.moveTo(3.1, .5); c.lineTo(3.9, -.2); c.lineTo(4.3, .4); c.stroke(); c.restore();
+  // the hackles: a ridge of black spikes from the shoulders up the neck
+  c.fillStyle = '#0c0807'; for (let i = 0; i < 7; i++) { const mx = 2.6 + i * .55, my = -3.7 - i * .2; c.beginPath(); c.moveTo(mx - .45, my + .55); c.lineTo(mx + .1 + Math.sin(t * 9 + i) * .15, my - 1.5 - (i % 2) * .5); c.lineTo(mx + .5, my + .4); c.fill(); }
+  leg(-4.4, .7, 0, true, false); leg(3.7, 1.1, 2.9, false, false); // the near legs
+  // the collar: black iron studded with spikes, a broken chain swinging from it
+  c.save(); c.translate(4.9, -2.6); c.rotate(-.5);
+  c.fillStyle = '#26262a'; c.fillRect(-.55, -1.9, 1.1, 3.8); c.strokeStyle = '#6a6a72'; c.lineWidth = .14; c.strokeRect(-.55, -1.9, 1.1, 3.8);
+  c.fillStyle = '#8a8a94'; for (let i = 0; i < 4; i++) { const cy = -1.5 + i * 1; c.beginPath(); c.moveTo(.5, cy - .3); c.lineTo(1.4, cy); c.lineTo(.5, cy + .3); c.fill(); }
+  c.restore();
+  c.strokeStyle = '#4a4a52'; c.lineWidth = .22; const sw2 = Math.sin(t * 5) * .5 + gait * .3; for (let i = 0; i < 3; i++) { const lx = 4.6 + sw2 * i * .3, ly = -.6 + i * .75; c.beginPath(); c.ellipse(lx, ly, .22, .36, sw2 * .3, 0, TAU); c.stroke(); }
+  // the head: a long skull with hide drawn tight, ears torn, the lips rotted back from every tooth
+  const jaw = pose === 2 ? .95 : pose === 1 ? .4 : .12 + Math.max(0, Math.sin(t * 2.3)) * .08;
+  c.save(); c.translate(5.6, -3); c.rotate(pose === 1 ? .28 : pose === 2 ? -.14 : Math.sin(t * 6) * .05);
+  c.fillStyle = '#20170f'; c.beginPath(); c.moveTo(-1.3, -1); c.lineTo(-1, -3.4); c.lineTo(-.5, -2.4); c.lineTo(-.2, -3); c.lineTo(.2, -1.1); c.fill(); // a torn ear
+  const hg = c.createLinearGradient(0, -1.8, 0, .8); hg.addColorStop(0, '#5a4b40'); hg.addColorStop(.6, '#2a1f18'); hg.addColorStop(1, '#120c09'); c.fillStyle = hg;
+  c.beginPath(); c.moveTo(-1.7, -1.3); c.quadraticCurveTo(-.2, -2.2, 1.6, -1.5); c.quadraticCurveTo(3.4, -.9, 4.5, -.45); c.lineTo(4.6, .05); c.lineTo(.8, .25); c.quadraticCurveTo(-1, .9, -1.7, -1.3); c.fill(); ink(.28); c.stroke();
+  c.strokeStyle = 'rgba(225,210,185,.45)'; c.lineWidth = .2; c.beginPath(); c.moveTo(-.9, -1.75); c.quadraticCurveTo(1.4, -1.6, 4.3, -.5); c.stroke(); // the bone of the brow and muzzle under the hide
+  c.fillStyle = '#0a0606'; c.beginPath(); c.ellipse(4.25, -.42, .28, .17, .2, 0, TAU); c.fill(); // the nostril
+  // the lower jaw, opening on the lunge
+  c.save(); c.translate(-.2, .2); c.rotate(jaw * .5);
+  c.fillStyle = '#1c130e'; c.beginPath(); c.moveTo(-.6, 0); c.lineTo(4, -.05); c.lineTo(3.7, .75); c.quadraticCurveTo(1.2, 1.1, -.4, .8); c.closePath(); c.fill(); ink(.22); c.stroke();
+  c.fillStyle = '#7a2020'; c.fillRect(.2, -.05, 3.4, .3); // bare gum
+  c.fillStyle = '#ece2cc'; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(.5 + i * .58, .05); c.lineTo(.75 + i * .58, -.55 - (i === 0 ? .35 : 0)); c.lineTo(1 + i * .58, .05); c.fill(); }
+  c.restore();
+  c.fillStyle = '#7a2020'; c.fillRect(.2, .02, 3.6, .3); // the upper gum, the lip rotted away
+  c.fillStyle = '#ece2cc'; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(.4 + i * .6, .2); c.lineTo(.68 + i * .6, .85 + (i === 0 ? .4 : 0)); c.lineTo(.95 + i * .6, .2); c.fill(); }
+  if (jaw > .3) { c.strokeStyle = 'rgba(220,200,190,.4)'; c.lineWidth = .1; c.beginPath(); c.moveTo(1.8, .3); c.quadraticCurveTo(2, 1 + jaw * .6, 2.3, .6 + jaw); c.stroke(); // a string of slaver
+    c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(glowSprite('255,70,25', .5), .8, -1, 3.2, 3.2); c.restore(); }
+  // the eye: a deep socket with an ember in it
+  c.fillStyle = '#050303'; c.beginPath(); c.ellipse(.9, -.95, .62, .4, -.15, 0, TAU); c.fill();
+  cEye(c, 1, -.95, .4, .85 + .15 * Math.sin(t * 8));
+  c.restore();
+  c.restore();
+}
