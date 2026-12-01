@@ -100,7 +100,7 @@ kbDef('brands', {
 // ---- 2 · WEIR PIKES (the Verdigris Weir): drowned pike skulls on the walls spit water in pulses; slip through between pulses
 kbDef('pikes', {
   spawn(d) {
-    const q = kbQ(d), beat = kbBeat(d) + .24, warn = twarn(.9), n = Math.round(5 + q * 3), fd = .72, vol = []; // v44: +.1 s per pulse (1 s warnings stacked too many lanes)
+    const q = kbQ(d), beat = kbBeat(d) + .62, warn = twarn(.9), n = Math.round(4 + q * 2), fd = .72, vol = []; // v56: much slower (was + .24, 5-8 volleys) // v44: +.1 s per pulse (1 s warnings stacked too many lanes)
     let ax = Math.random() < .5 ? 'h' : 'v';
     for (let i = 0; i < n; i++) vol.push({ t0: .15 + i * beat, mk: (z) => {
       ax = ax === 'h' ? 'v' : 'h'; const P = ax === 'h' ? H.y : H.x, o = [], side = Math.random() < .5;

@@ -361,7 +361,7 @@ RELIC.vigil = {
 // Then the heavier pan crashes down over its half. Last: the beam cracks and both pans fall, one after the other
 RELIC.scales = {
   spawn(d) {
-    const q = relQ(d), n = Math.min(6, Math.round(4 + q * 2)), fill = clamp(1.05 - q * .3, .7, 1.05), hl = clamp(twarn(.6), .42, .62), rounds = [];
+    const q = relQ(d), n = Math.min(9, Math.round(6 + q * 3)), fill = clamp(.5 - q * .14, .36, .5), hl = clamp(twarn(.6), .42, .62), rounds = []; // v56: much faster (fill was .7-1.05 s, 4-6 rounds)
     let t = 1;
     for (let i = 0; i < n; i++) {
       const last = i === n - 1, coins = [];
@@ -371,7 +371,7 @@ RELIC.scales = {
         list.sort(() => Math.random() - .5);
         if (q > .4 && i % 2 === 1) { const idx = list.lastIndexOf(heavy); list.splice(idx, 1); list.push(heavy); } // tension: it stays level until the last coin
         list.forEach((s, m) => coins.push({ s, t: t + (m + .5) * fill / list.length }));
-        rounds.push({ coins, heavy, tip: t + fill + hl, last: false }); t += fill + hl + .5 + .45;
+        rounds.push({ coins, heavy, tip: t + fill + hl, last: false }); t += fill + hl + .5 + .08; // v56: the next round starts as the pan swings back up
       } else {
         for (let m = 0; m < 8; m++) coins.push({ s: m % 2, t: t + (m + .5) * fill / 8 });
         const first = Math.random() < .5 ? 0 : 1;
@@ -599,7 +599,7 @@ RELIC.blacksun = {
 // next beat. Last, the music stops and the masks fly at you, one after another
 RELIC.masque = {
   spawn(d) {
-    const q = relQ(d), m = Math.min(5, 3 + Math.round(q * 2)), beat = clamp(.6 - q * .16, .4, .6), warn = twarn(1.15), nb = Math.round(10 + q * 4), mfs = Math.min((85 + 6 * d) * relK(), 135), fw = twarn(.85);
+    const q = relQ(d), m = Math.min(5, 3 + Math.round(q * 2)), beat = clamp(.4 - q * .1, .3, .4), warn = twarn(1.15), nb = Math.round(14 + q * 5), mfs = Math.min((125 + 8 * d) * relK(), 195), fw = twarn(.85); // v56: much faster (beat was .4-.6, masks 85+6d)
     const spots = [[26, 26], [74, 26], [26, 74], [74, 74], [50, 50]].slice(0, m === 5 ? 5 : 4).sort(() => Math.random() - .5).slice(0, m);
     const ds = spots.map(([cx, cy], i) => ({ cx, cy, r: 13, a0: Math.floor(rand(0, 8)) * Math.PI / 4, d0: i % 2 ? 1 : -1, tn: 3 + (i % 2), p: 0, pp: 0, s: -1, col: ['#9e1a24', '#7a1430', '#b0302a', '#8a1a40', '#6a1020'][i] }));
     const tF = warn + nb * beat;
