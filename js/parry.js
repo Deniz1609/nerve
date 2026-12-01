@@ -1039,6 +1039,35 @@ MOB.hand.spawn = function (d) {
     : 'A hand hunts you and <b class="r">slams down</b>; the white ring shows the moment. Every slam cracks the ground <b class="r">in a cross</b>: keep out of the marked cracks.';
 }
 
+// ---- v66 Arrow volleys: always reachable. The open lane was marked only .5 s before the arrows left the wall and
+// could jump 32 units, so a Soul standing near that wall could not reach it. Now each lane is marked .9 s ahead, moves
+// at most 20 units from the last one, and the second round comes from the same side as the first.
+{ let lastDir = null, lastT = -9;
+  PAT.arrows.make = function (d, den) {
+    let acc = .2, gc = clamp(H.x + rand(-12, 12), 15, 85); const iv = 1.5 / (1 + .1 * (d - 1)) / den, sp = 34 + 3.4 * d, lane = Math.max(14, 20 - d), WARN = .9;
+    const dir = R.t - lastT < 3 && lastDir != null ? lastDir : d < 2.4 ? 0 : randi(0, 3); lastDir = dir;
+    if (dir >= 2) gc = clamp(H.y + rand(-12, 12), 15, 85);
+    return { dur: 6, upd(p, dt) { lastT = R.t; acc += dt; while (acc >= iv) { acc -= iv; if (p.t > p.dur - 1.6) continue;
+      gc = clamp(gc + rand(-20, 20), lane / 2 + 5, 100 - lane / 2 - 5); const g0 = gc;
+      W.marks.push({ t: 0, dur: WARN, type: 'wallwarn', side: dir, x: g0, gap: lane });
+      later(WARN, () => { Snd.arrows();
+        for (let c = 3; c < 100; c += 5.2) { if (Math.abs(c - g0) < lane / 2 + 1.2) continue; const back = rand(0, 5);
+          if (dir === 0) shot(c, -3 - back, 0, sp, 1.1, { shape: 'arrow' }); else if (dir === 1) shot(c, 103 + back, 0, -sp, 1.1, { shape: 'arrow' });
+          else if (dir === 2) shot(-3 - back, c, sp, 0, 1.1, { shape: 'arrow' }); else shot(103 + back, c, -sp, 0, 1.1, { shape: 'arrow' }); } }); } } };
+  }; }
+
+// ---- v66 Ash sleet: the same fix. Each gap is marked .95 s ahead (was .65) and moves at most 18 from the last one (was 28)
+PAT.sleet.make = function (d, den) {
+  const dir = Math.random() < .5 ? 1 : -1, sp = 22 + 3 * d, ang = Math.PI / 2 - dir * .5, vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp, sl = vx / vy, WARN = .95;
+  const iv = 1.4 / (1 + .1 * (d - 1)) / den, gap = Math.max(18, 25 - d * 1.2), step = 7, u0 = Math.min(0, -100 * sl), u1 = Math.max(100, 100 - 100 * sl); let acc = .15, g0 = null;
+  return { dur: 6.2, upd(p, dt) { acc += dt; while (acc >= iv) { acc -= iv; if (p.t > p.dur - 1.6) continue;
+    const up = H.x - H.y * sl; g0 = clamp((g0 == null ? up + rand(-14, 14) : g0 + rand(-18, 18)), u0 + gap * .6, u1 - gap * .6); const gg = g0;
+    W.marks.push({ type: 'slant', u: gg, gap, sl, t: 0, dur: WARN });
+    later(WARN, () => { for (let u = u0 - 6; u <= u1 + 6; u += step) { if (Math.abs(u - gg) < gap / 2) continue;
+      const x0 = u - 4 * sl; if (x0 >= -40 && x0 <= 140) { shot(x0, -4, vx, vy, 1.5); continue; }
+      const xe = dir > 0 ? -6 : 106, ye = (xe - u) / sl; later((ye + 4) / vy, () => shot(xe, ye, vx, vy, 1.5)); } }); } } };
+};
+
 // ---- the short attacks run twice: a second round (new rolls) starts as soon as the first has cleared the field.
 // Measured in Practice (chapter 5): these took 5.3-6.4 s, against about 8.3 s for the middle of the rest.
 const SHORT_PAT = ['arrows', 'cross', 'eels', 'spiral', 'maws', 'hinge', 'dial', 'brands', 'arms', 'rose', 'diag', 'starlines', 'eyes'];
