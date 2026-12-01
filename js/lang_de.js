@@ -160,7 +160,7 @@ Object.assign(DE, {
   "Ability": "Fähigkeit",
   "Weight": "Gewicht",
   "Your weapon returns 12% slower.": "Deine Waffe kehrt 12% langsamer zurück.",
-  "A block gives back 20 FP.": "Ein Block gibt 20 FP zurück.",
+  "A block calls the next spell sigil sooner.": "Ein Block ruft das nächste Zaubersiegel früher.",
   "A block mends 6% of your HP.": "Ein Block heilt 6% deiner LP.",
   "The first block of a fight returns as a new ward.": "Der erste Block eines Kampfes kehrt als neuer Schutz zurück.",
   "VENGEANCE": "VERGELTUNG",
@@ -168,7 +168,7 @@ Object.assign(DE, {
   "Every <b>4th hit</b> grants a ward that blocks one hit (up to 2).": "Jeder <b>4. Treffer</b> gibt einen Schutz, der einen Treffer blockt (bis zu 2).",
   "Each hit makes the foe attack at <b>half speed</b> for 1.5 s.": "Jeder Treffer lässt den Feind 1,5 s lang mit <b>halbem Tempo</b> angreifen.",
   "<b>30%</b> of hits strike a second time for 60% damage.": "<b>30%</b> der Treffer schlagen ein zweites Mal mit 60% Schaden zu.",
-  "Each hit restores <b>15 FP</b>.": "Jeder Treffer stellt <b>15 FP</b> wieder her.",
+  "Each hit brings the next spell sigil <b>1 s</b> sooner.": "Jeder Treffer bringt das nächste Zaubersiegel <b>1 s</b> früher.",
   "<b>+50% damage</b> while the foe is below 40% health.": "<b>+50% Schaden</b>, solange der Feind unter 40% Leben hat.",
   "Every <b>3rd hit</b> stuns the foe for 1 s.": "Jeder <b>3. Treffer</b> betäubt den Feind 1 s lang.",
   "Each hit adds <b>6% damage</b> for the rest of the fight (up to +60%).": "Jeder Treffer gibt <b>6% Schaden</b> für den Rest des Kampfes (bis +60%).",
@@ -524,7 +524,7 @@ function applyLangData() {
   if (LANG !== 'de') return;
   const set = (obj, map, field = 'name') => { for (const k in map) if (obj[k]) { if (Array.isArray(map[k])) { obj[k][field] = map[k][0]; if (map[k][1] != null) obj[k][map[k][2] || 'lore'] = map[k][1]; } else obj[k][field] = map[k]; } };
   // attributes
-  const ST = { vig: ['Vitalität', 'VIT', 'Gibt dir mehr Herzen: drei zu Beginn, eins mehr bei 20 Vitalität und alle 4 danach, bis zu zehn.'], mnd: ['Konzentration', 'KON', 'Erhöht die FP für Zauber und öffnet bei 14, 22 und 32 weitere Zauberplätze.'],
+  const ST = { vig: ['Vitalität', 'VIT', 'Gibt dir mehr Herzen: drei zu Beginn, eins mehr bei 20 Vitalität und alle 4 danach, bis zu zehn.'], mnd: ['Konzentration', 'KON', 'Öffnet bei 14, 22 und 32 weitere Zauberplätze: Mehr deiner Zauber können im Kampf erscheinen.'],
     str: ['Stärke', 'STÄ', 'Schaden schwerer Waffen. Äxte, Hämmer und Großschwerter brauchen sie.'],
     dex: ['Geschicklichkeit', 'GES', 'Schaden flinker Waffen. Dolche, Katanas und Estocs brauchen sie.'], int: ['Intelligenz', 'INT', 'Macht jedes Zaubers: Zauberei, Wunder, Pyromantie und Flüche. Manche Waffen skalieren damit.'] };
   for (const k in ST) if (STAT_INFO[k]) Object.assign(STAT_INFO[k], { name: ST[k][0], short: ST[k][1], desc: ST[k][2] });

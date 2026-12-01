@@ -777,8 +777,7 @@ function prepInfo() {
     <h3>${tl('You')}</h3>
     <div class="ic-table">${row(Wp.name, tl('{0} damage', stats.ar) + (stats.lacking.length ? ` · <span class="r">${tl('too weak')}</span>` : ''))}
       ${stats.shield ? row(stats.shield.name, stats.blocks === 1 ? tl('blocks 1 hit') : tl('blocks {0} hits', stats.blocks)) : ''}
-      ${sp.map((id) => row(SPELLS[id].name, `${SPELLS[id].fp} FP · ${spellEffectTxt(id, run.stats) || SCHOOL[SPELLS[id].school].name}`)).join('')}
-      ${row(tl('FP'), fmt(stats.maxFP))}</div>
+      ${sp.map((id) => row(SPELLS[id].name, spellEffectTxt(id, run.stats) || SCHOOL[SPELLS[id].school].name)).join('')}</div>
     <p class="ic-note">${tl('Touch your weapon when it appears to strike. A sigil is a spell: touch it to cast. Every hit costs HP; drink a vial before the fight to heal.')}</p>
     <button class="btn" data-a="prepinfoback">${tl('Back')}</button></div>`, true);
 }
@@ -958,9 +957,9 @@ function itemCard(kind, key, o = {}) {
     if (A.lacking.length) warn = tl('Too weak to wield it properly: damage is almost halved.');
     lore = W.lore; }
   else if (kind === 'shield') { const S = SHIELDS[key]; r = S.r; name = S.name; type = tl('Shield'); what = tl('SHIELD');
-    rows = row(tl('Blocks'), S.blocks === 1 ? tl('1 hit in every fight') : tl('{0} hits in every fight', S.blocks)) + (S.ab ? row(tl('Ability'), tl({ parry: 'A block gives back 20 FP.', mend: 'A block mends 6% of your HP.', ward: 'The first block of a fight returns as a new ward.' }[S.ab])) : '') + (S.slow ? row(tl('Weight'), tl('Your weapon returns 12% slower.')) : ''); lore = S.lore; }
+    rows = row(tl('Blocks'), S.blocks === 1 ? tl('1 hit in every fight') : tl('{0} hits in every fight', S.blocks)) + (S.ab ? row(tl('Ability'), tl({ parry: 'A block calls the next spell sigil sooner.', mend: 'A block mends 6% of your HP.', ward: 'The first block of a fight returns as a new ward.' }[S.ab])) : '') + (S.slow ? row(tl('Weight'), tl('Your weapon returns 12% slower.')) : ''); lore = S.lore; }
   else if (kind === 'spell') { const S = SPELLS[key], lack = spellLacks(key, s); r = S.r; name = S.name; type = SCHOOL[S.school].name; what = tl('SPELL');
-    rows = row(tl('Effect'), spellEffectTxt(key, s) || '—') + row(tl('Cost'), `${S.fp} FP`) + row(tl('Recharge'), `${S.cd} s`) + row(tl('Requires'), req(S.req));
+    rows = row(tl('Effect'), spellEffectTxt(key, s) || '—') + row(tl('Requires'), req(S.req)); // v61: no FP, no recharge: sigils appear by chance in a fight
     if (lack.length) warn = tl('You cannot cast it yet.');
     lore = S.desc; }
   else if (kind === 'tech') { const T = TECHS[key]; name = T.name; type = tl('Special Technique'); what = tl('SPECIAL TECHNIQUE'); lore = T.desc; }
@@ -1096,7 +1095,7 @@ function levelHTML() {
   return `<div class="fp-head"><h2 class="riso">${tl('Level Up')}</h2>${infoBtn('lvinfo', 'sq small')}</div>
     <div class="lv-top"><div><span>${tl('Level')}</span>${d(L0, L0 + n)}</div><div><span>${tl('Souls')}</span><b>${fmt(run.souls - cost)}</b></div><div><span>${tl('Required')}</span><b class="${canAdd ? '' : 'r'}">${fmt(next)}</b></div></div>
     <div class="lv-list">${STAT_KEYS.map(row).join('')}</div>
-    <div class="lv-der"><span>${tl('Hearts')} ${d(heartsFor(base.vig), heartsFor(s.vig))}</span><span>FP ${d(fpFor(base.mnd), fpFor(s.mnd))}</span><span>${tl('Slots')} ${d(slotsFor(base.mnd), slotsFor(s.mnd))}</span><span>${tl('Damage')} ${d(ar0, ar1)}</span></div>
+    <div class="lv-der"><span>${tl('Hearts')} ${d(heartsFor(base.vig), heartsFor(s.vig))}</span><span>${tl('Slots')} ${d(slotsFor(base.mnd), slotsFor(s.mnd))}</span><span>${tl('Damage')} ${d(ar0, ar1)}</span></div>
     <div class="row"><button class="btn ghost" data-a="fireback">${tl('Back')}</button><button class="btn ${n ? '' : 'off'}" data-a="lvok">${tl('Confirm')}${n ? ` · ${fmt(cost)}` : ''}</button></div>`;
 }
 function statInfo() {

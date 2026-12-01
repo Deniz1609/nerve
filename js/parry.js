@@ -678,8 +678,8 @@ function drawHound2(c, x, y, ang, t, pose, a) { // pose: 0 walk, 1 crouch, 2 lea
 // dodged, but they come one after another with hardly a breath between them.
 // ---- the Ash Hound: lands, turns and lunges again at once, six to eight times
 MOB.hound.spawn = function (d) {
-  const p = farPoint(36, 12), n = d < 4.6 ? 6 : 8, w0 = twarn(.72), wN = clamp(.62 - (d - 4) * .03, .5, .62);
-  newHaz('hound', .7 + w0 + .3 + (n - 1) * (wN + .3) + .7, { x: p.x, y: p.y, ang: Math.atan2(H.y - p.y, H.x - p.x), n, i: 0, ph: 'rise', t1: 0, warnT: w0, wN, sx: p.x, sy: p.y, tx: p.x, ty: p.y, orb: 1 });
+  const p = farPoint(36, 12), n = d < 4.6 ? 8 : 10, w0 = twarn(.72), wN = clamp(.52 - (d - 4) * .03, .44, .52); // v61: faster (was 6/8 lunges, .5-.62 s)
+  newHaz('hound', .7 + w0 + .25 + (n - 1) * (wN + .25) + .7, { x: p.x, y: p.y, ang: Math.atan2(H.y - p.y, H.x - p.x), n, i: 0, ph: 'rise', t1: 0, warnT: w0, wN, sx: p.x, sy: p.y, tx: p.x, ty: p.y, orb: 1 });
   Snd.rumble(.5); Snd.fx('roar', .25, 1.6);
 };
 function houndAim(z) {
@@ -690,29 +690,29 @@ MOB.hound.upd = function (z, h) {
   const e = z.t - z.t1, hr = hitR();
   if (z.ph === 'rise') { if (z.t >= .7) houndAim(z); return false; }
   if (z.ph === 'aim') {
-    if (e < z.warnT * (z.i ? .3 : .45)) { /* the quick lunges lock sooner, so the short warning still leaves time to step off */ const a2 = Math.atan2(H.y - z.sy, H.x - z.sx), L = Math.min(70, Math.hypot(H.x - z.sx, H.y - z.sy) + 22); z.tx = clamp(z.sx + Math.cos(a2) * L, 5, 95); z.ty = clamp(z.sy + Math.sin(a2) * L, 5, 95); z.ang = a2; }
+    if (e < z.warnT * (z.i ? .25 : .45)) { /* the quick lunges lock sooner, so the short warning still leaves time to step off */ const a2 = Math.atan2(H.y - z.sy, H.x - z.sx), L = Math.min(70, Math.hypot(H.x - z.sx, H.y - z.sy) + 22); z.tx = clamp(z.sx + Math.cos(a2) * L, 5, 95); z.ty = clamp(z.sy + Math.sin(a2) * L, 5, 95); z.ang = a2; }
     if (e >= z.warnT) { z.ph = 'dash'; z.t1 = z.t; Snd.fx('hit-slash2', .45, .85 + z.i * .03); G.shake = Math.max(G.shake, .25); }
     return false;
   }
   if (z.ph === 'dash') {
-    const k = ease3(clamp(e / .2, 0, 1)), px = z.x, py = z.y; z.x = lerp(z.sx, z.tx, k); z.y = lerp(z.sy, z.ty, k);
+    const k = ease3(clamp(e / .17, 0, 1)), px = z.x, py = z.y; z.x = lerp(z.sx, z.tx, k); z.y = lerp(z.sy, z.ty, k);
     if (segPointDist(px, py, z.x, z.y, H.x, H.y) < 5 + hr * .4 && strike()) return true;
-    if (e >= .2) { z.ph = 'rest'; z.t1 = z.t; burstParts(z.x, z.y, 7, '#5a4e46', 18, .35); }
+    if (e >= .17) { z.ph = 'rest'; z.t1 = z.t; burstParts(z.x, z.y, 7, '#5a4e46', 18, .35); }
     return false;
   }
-  if (z.ph === 'rest' && e >= .1) { z.i++; if (z.i >= z.n) { z.ph = 'gone'; z.t1 = z.t; } else { z.warnT = z.wN; houndAim(z); } }
+  if (z.ph === 'rest' && e >= .06) { z.i++; if (z.i >= z.n) { z.ph = 'gone'; z.t1 = z.t; } else { z.warnT = z.wN; houndAim(z); } }
   return false;
 };
 // ---- the Grave Knight: closes in, then cuts in combos of three, each cut aimed anew and a step closer
 MOB.knight.spawn = function (d) {
-  const p = farPoint(34, 14), nC = d < 4.6 ? 2 : 3, w0 = twarn(.72), wN = clamp(.58 - (d - 4) * .02, .52, .58);
-  newHaz('knight', .6 + nC * (1.05 + w0 + .2 + .2 + 2 * (wN + .2 + .2)) + .6, { x: p.x, y: p.y, n: nC, i: 0, c: 0, ph: 'rise', t1: 0, w0, wN, warnT: w0, face: Math.atan2(H.y - p.y, H.x - p.x), sp: 30 + d * 2.6 });
+  const p = farPoint(34, 14), nC = d < 4.6 ? 3 : 4, w0 = twarn(.72), wN = clamp(.5 - (d - 4) * .02, .44, .5); // v61: faster (was 2/3 combos, .52-.58 s)
+  newHaz('knight', .6 + nC * (1.05 + w0 + .2 + .2 + 2 * (wN + .2 + .2)) + .6, { x: p.x, y: p.y, n: nC, i: 0, c: 0, ph: 'rise', t1: 0, w0, wN, warnT: w0, face: Math.atan2(H.y - p.y, H.x - p.x), sp: 40 + d * 3 });
   Snd.fx('door', .35, .6);
 };
 { const _ku = MOB.knight.upd;
   MOB.knight.upd = function (z, h) {
     const e = z.t - z.t1;
-    if (z.ph === 'recover' && e >= .2) { // the next cut of the combo, or back to walking
+    if (z.ph === 'recover' && e >= .12) { // the next cut of the combo, or back to walking
       if (z.c < 2) { z.c++; z.lock = Math.atan2(H.y - (z.y - 3), H.x - z.x); z.warnT = z.wN; const dd = Math.hypot(H.x - z.x, H.y - z.y + 3);
         if (dd > 12) { z.x = clamp(z.x + (H.x - z.x) / dd * 4, 8, 92); z.y = clamp(z.y + (H.y - z.y + 3) / dd * 4, 10, 92); }
         z.ph = 'wind'; z.t1 = z.t; Snd.charge(z.warnT); return false; }
@@ -723,5 +723,33 @@ MOB.knight.spawn = function (d) {
   }; }
 // ---- Moth to the Flame: more dashes, faster, and the next aim comes sooner
 { const _ms = DN.moth.spawn, _mu = DN.moth.upd;
-  DN.moth.spawn = function (d) { const z = _ms.call(this, d), q = dnQ(d); z.n = Math.round(7 + q * 3); z.sp = 190 + q * 60; z.leadN = clamp(.72 - q * .08, .62, .72); return z; };
-  DN.moth.upd = function (z, h) { if (z.k >= 1 && z.leadN) z.lead = z.leadN; return _mu.call(this, z, h); }; }
+  DN.moth.spawn = function (d) { const z = _ms.call(this, d), q = dnQ(d); z.n = Math.round(8 + q * 3); z.sp = 230 + q * 70; z.leadN = clamp(.64 - q * .08, .55, .64); /* v61: faster */ return z; };
+  DN.moth.upd = function (z, h) {
+    if (z.k >= 1 && z.leadN) z.lead = z.leadN;
+    if (!(z.k >= 1 && z.ph === 'aim' && z.ft >= z.lead * .3)) { if (z.ph !== 'aim') z.lk = null; return _mu.call(this, z, h); }
+    // v61: the quick dives fix their aim at 30 % of the wind-up (the dance's own rule is 62 %), so the white line comes early enough to step off
+    if (!z.lk) { z.lk = { x: H.x, y: H.y }; z.locked = true; Snd.fx('parry', .3, 1.2); }
+    const hx = H.x, hy = H.y; H.x = z.lk.x; H.y = z.lk.y;
+    try { return _mu.call(this, z, h); } finally { H.x = hx; H.y = hy; }
+  }; }
+
+// ================================================================ v61: spells without mana, and half their damage
+// There is no FP any more. Now and then (every 24-38 s, the first after 14-24 s) one of your equipped spells
+// appears in the arena as a sigil; touch it to cast. Damage spells (and their burning) do half of what they did.
+for (const id in SPELLS) { const S = SPELLS[id];
+  if (S.kind === 'dmg' || S.kind === 'purge') S.pow *= .5;
+  if (S.pct) S.pct *= .5; if (S.burnPct) S.burnPct *= .5; }
+const spellGap = () => rand(24, 38);
+{ const _slS = startLevel; startLevel = function (cfg) { _slS(cfg); if (R) { R.fp = 1e9; R.spellT = rand(14, 24); R.spellNext = null; } }; }
+{ const _uS = update;
+  update = function (h) {
+    if (R && R.spells && R.spells.length && G.phase === 'play') {
+      R.fp = 1e9;
+      const out = W.swords.some((s) => s.kind === 'spell');
+      if (R.spellNext && out) { R.spellNext = null; R.spellT = spellGap(); }
+      if (!out && !R.spellNext && !R.stand) { R.spellT -= h; if (R.spellT <= 0) R.spellNext = pick(R.spells).id; }
+      for (const sl of R.spells) sl.cd = sl.id === R.spellNext ? 0 : 1e9; // the game's own loop spawns the sigil whose cooldown is 0
+    }
+    _uS(h);
+  }; }
+{ const st = document.createElement('style'); st.textContent = '#hFP{display:none!important}.spchip.nofp{opacity:1}'; document.head.appendChild(st); }
