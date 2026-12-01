@@ -123,7 +123,7 @@ function lessonWanted() { return run && !run.rush && !(typeof PRC !== 'undefined
 function lessonStart() {
   R.lesson = { n: 0, miss: 0, wait: .9, slow: false, hitBoss: true };
   const el = document.createElement('div'); el.className = 'pylesson';
-  el.innerHTML = `<div><small>${tl('NEW: PARRY')}</small><b>${tl('You stand your ground. When the hound flashes blue, flick toward it.')}</b><span class="pyl-n"></span></div><button class="btn ghost small" data-a="pyskip">${tl('Skip')}</button>`;
+  el.innerHTML = `<div><small>${tl('NEW: PARRY')}</small><b>${tl('Its lunge always finds you. When the hound flashes blue, flick INTO it.')}</b><span class="pyl-n"></span></div><button class="btn ghost small" data-a="pyskip">${tl('Skip')}</button>`;
   app.appendChild(el); R.lesson.el = el; lessonCount();
 }
 function lessonCount() { const L = R && R.lesson; if (!L || !L.el) return; const s = L.el.querySelector('.pyl-n'); if (s) s.textContent = tl('Parries {0} / 3', L.n); }
@@ -147,7 +147,7 @@ function lessonTick(h) {
   }
   if (hd.ph === 'gone' && L.n >= 3 && !L.done) { L.done = true; L.wait = .5; }
   const e = hd.t - hd.t1, now = (hd.ph === 'aim' && e > hd.warnT - .32) || hd.ph === 'dash';
-  if (now !== L.slow) { L.slow = now; const b = L.el && L.el.querySelector('b'); if (b) b.textContent = tl(now ? 'Now! Flick toward it!' : 'You stand your ground. When the hound flashes blue, flick toward it.'); if (L.el) L.el.classList.toggle('now', now); }
+  if (now !== L.slow) { L.slow = now; const b = L.el && L.el.querySelector('b'); if (b) b.textContent = tl(now ? 'Now! Flick into it!' : 'Its lunge always finds you. When the hound flashes blue, flick INTO it.'); if (L.el) L.el.classList.toggle('now', now); }
 }
 { const _beginPlayP = beginPlay; beginPlay = function (resume) { _beginPlayP(resume); if (!resume && R && !R.lesson && lessonWanted()) lessonStart(); }; }
 { const _hurtP = hurt; hurt = function (...a) {
@@ -897,7 +897,7 @@ pyToward = function (fx, fy) {
     if (!R || G.phase !== 'play') { if (!R) PY.plantZ = null; return; }
     const z = PY.plantZ;
     if (z && (!W.haz.includes(z) || z.dead || z.ph === 'gone' || z.st === 'out' || R.bendZ !== z)) pyUnplant();
-    if (!PY.plantZ && !R.bend) { const f = W.haz.find((o) => PY_FOES.includes(o.kind) && o.st === 'on' && !o.dead && o.ph !== 'gone' && o.ph !== 'out'); if (f) pyPlant(f); }
+    // v59: no more planting; the strikes home in instead (see below)
   }; }
 { const _ms = DN.moth.spawn; DN.moth.spawn = function (d) { const z = _ms.call(this, d); z.n = Math.min(z.n, 5); return z; }; } // planted, every dash is parried or taken: five at most
 { const _dP = drawHaz;
@@ -1019,3 +1019,93 @@ function drawHound2(c, x, y, ang, t, pose, a) { // pose: 0 walk, 1 crouch, 2 lea
   c.restore();
   c.restore();
 }
+
+// ================================================================ v59: strikes that always find you (instead of standing still)
+// The hound's lunge and the moth's dash home in on the Soul like a missile: they turn after you and keep coming until
+// they reach you. The knight turns to keep you in its arc and lunges in as it swings. Dodging no longer saves you:
+// every strike is parried (flick into the foe as it flashes blue) or it lands.
+const HM = { TURN_H: 16, TURN_M: 13, MAX: 2.4 };
+function hmSteer(z, h, sp, turn) { // turn the velocity toward the Soul, at a fixed speed
+  const want = Math.atan2(H.y - z.y, H.x - z.x); let cur = Math.atan2(z.hm.vy, z.hm.vx), df = want - cur;
+  while (df > Math.PI) df -= TAU; while (df < -Math.PI) df += TAU;
+  const dist = Math.hypot(H.x - z.x, H.y - z.y), boost = 1 + Math.min(.8, z.hm.t * .5); sp *= boost; // it never orbits you: close in, it heads straight at you, and it speeds up the longer it chases
+  cur = dist < 18 ? want : cur + clamp(df, -turn * h, turn * h); z.hm.vx = Math.cos(cur) * sp; z.hm.vy = Math.sin(cur) * sp;
+  z.x = clamp(z.x + z.hm.vx * h, 2, 98); z.y = clamp(z.y + z.hm.vy * h, 2, 98); z.hm.t += h;
+  (z.hm.trail = z.hm.trail || []).push({ x: z.x, y: z.y, t: z.t }); while (z.hm.trail.length && z.t - z.hm.trail[0].t > .3) z.hm.trail.shift();
+  return cur;
+}
+const hmHound = (z, kill) => { const ca = Math.cos(z.ang), sa = Math.sin(z.ang); z.kvx = -ca * 30; z.kvy = -sa * 30;
+  if (kill) { z.ph = 'gone'; z.t1 = z.t; z.life = z.t + .45; z.n = z.i + 1; burstParts(z.x, z.y, 18, '#5a4e46', 30, .6); }
+  else { z.ph = 'rest'; z.t1 = z.t + .45; z.life += .65; } };
+const hmMoth = (z, kill) => { z.trail.length = 0; if (kill) { z.dead = true; burstParts(z.x, z.y, 22, '#ffb3d2', 40, .6); dnEnd(z); return; }
+  z.kvx = -Math.cos(z.an) * 95; z.kvy = -Math.sin(z.an) * 95; z.k++; z.ph = 'rest'; z.ft = -.5; };
+// the Ash Hound: its lunge homes in
+{ const _hu = MOB.hound.upd;
+  MOB.hound.upd = function (z, h) {
+    if (z.ph !== 'dash' || z.dead) return _hu.call(this, z, h);
+    const hr = hitR(), sp = Math.min(200, 172 + R.d * 3);
+    if (!z.hm) { z.hm = { vx: Math.cos(z.ang) * sp, vy: Math.sin(z.ang) * sp, t: 0 }; z.life += HM.MAX; }
+    z.ang = hmSteer(z, h, sp, HM.TURN_H); z.sx = z.x - Math.cos(z.ang) * 8; z.sy = z.y - Math.sin(z.ang) * 8; z.t1 = z.t - .1;
+    const d = Math.hypot(H.x - z.x, H.y - z.y);
+    if (d < 9 + hr * .4 && pyToward(z.x, z.y)) { z.hm = null; pyLand(z, z.x, z.y, (kill) => hmHound(z, kill)); return false; }
+    if (d < 5 + hr * .4) { z.hm = null; z.ph = 'rest'; z.t1 = z.t; burstParts(z.x, z.y, 8, '#5a4e46', 18, .4); return strike(); }
+    if (z.hm.t > HM.MAX) { z.hm = null; z.ph = 'rest'; z.t1 = z.t; }
+    return false;
+  };
+  const _hd = MOB.hound.draw;
+  MOB.hound.draw = function (c, z, a) {
+    if (z.hm && z.hm.trail) { const tr = z.hm.trail; c.save(); c.globalAlpha = a; c.lineCap = 'round';
+      for (let i = 1; i < tr.length; i++) { const k = 1 - (z.t - tr[i].t) / .3; c.strokeStyle = `rgba(255,${Math.round(120 + 80 * k)},90,${(.55 * k).toFixed(3)})`; c.lineWidth = 6 * k + .5; c.beginPath(); c.moveTo(tr[i - 1].x, tr[i - 1].y); c.lineTo(tr[i].x, tr[i].y); c.stroke(); }
+      c.restore(); }
+    _hd.call(this, c, z, a);
+  }; }
+// Moth to the Flame: its dash homes in
+{ const _mu = DN.moth.upd;
+  DN.moth.upd = function (z, h) {
+    if (z.ph !== 'dash' || z.dead) return _mu.call(this, z, h);
+    const hr = hitR(), sp = z.sp * .85;
+    if (!z.hm) { const a0 = Math.atan2(z.ey - z.y, z.ex - z.x); z.hm = { vx: Math.cos(a0) * sp, vy: Math.sin(a0) * sp, t: 0 }; }
+    z.an = hmSteer(z, h, sp, HM.TURN_M); z.trail.push({ x: z.x, y: z.y, t: z.t }); while (z.trail.length && z.t - z.trail[0].t > .42) z.trail.shift();
+    const d = Math.hypot(H.x - z.x, H.y - z.y);
+    if (d < 7 + hr * .55 && pyToward(z.x, z.y)) { z.hm = null; pyLand(z, z.x, z.y, (kill) => hmMoth(z, kill)); return false; }
+    if (d < 4 + hr * .55) { z.hm = null; z.k++; z.ph = 'rest'; z.ft = -.3; G.shake = Math.max(G.shake, .35); burstParts(z.x, z.y, 10, '#ffb3d2', 30, .35); z.trail.length = 0; z.kvx = -Math.cos(z.an) * 80; z.kvy = -Math.sin(z.an) * 80; return strike(); } // it strikes and swings back out
+    if (z.hm.t > HM.MAX) { z.hm = null; z.k++; z.ph = 'rest'; z.ft = 0; }
+    return false;
+  }; }
+// the Grave Knight: it keeps you in its arc as it raises the sword, and lunges in as it swings
+{ const _ku = MOB.knight.upd;
+  MOB.knight.upd = function (z, h) {
+    const e = z.t - z.t1;
+    if (z.ph === 'wind') { const want = Math.atan2(H.y - (z.y - 3), H.x - z.x); let df = want - z.lock; while (df > Math.PI) df -= TAU; while (df < -Math.PI) df += TAU; z.lock += clamp(df, -7 * h, 7 * h);
+      const dd = Math.hypot(H.x - z.x, H.y - (z.y - 3)); if (dd > 15) { z.x = clamp(z.x + (H.x - z.x) / dd * 24 * h, 6, 94); z.y = clamp(z.y + (H.y - z.y + 3) / dd * 24 * h, 8, 94); } }
+    if (z.ph === 'swing' && e < .2) {
+      z.lock = Math.atan2(H.y - (z.y - 3), H.x - z.x);
+      const dd = Math.hypot(H.x - z.x, H.y - (z.y - 3)), R0 = MOB.knight.R - 5;
+      if (dd > R0) { const k = (dd - R0) / dd; z.x = clamp(z.x + (H.x - z.x) * k, 6, 94); z.y = clamp(z.y + (H.y - z.y + 3) * k, 8, 94); if (!z.lunged) { z.lunged = true; burstParts(z.x, z.y + 4, 8, '#5a4e46', 20, .35); } }
+    } else z.lunged = false;
+    return _ku.call(this, z, h);
+  }; }
+{ const de = typeof LANG !== 'undefined' && LANG === 'de', B = '<b style="color:#8fd0ff">';
+  MOBS.hound.desc = de ? `Steigt aus der Asche, umkreist dich und <b class="r">springt dich an</b>. Sein Sprung findet dich immer: Blitzt er ${B}blau</b> auf, wisch IN ihn hinein, um zu <b>parieren</b>. Drei Paraden töten ihn.`
+    : `Rises from the ash, circles you and <b class="r">lunges at you</b>. Its lunge always finds you: when it flashes ${B}blue</b>, flick INTO it to <b>parry</b>. Three parries kill it.`;
+  MOBS.knight.desc = de ? `Geht auf dich zu, hebt das Schwert und <b class="r">schlägt nach dir</b>. Der Hieb findet dich immer: Blitzt er ${B}blau</b> auf, wisch IN ihn hinein, um zu <b>parieren</b>. Drei Paraden fällen ihn.`
+    : `Walks at you, raises its sword and <b class="r">strikes at you</b>. The blow always finds you: when it flashes ${B}blue</b>, flick INTO it to <b>parry</b>. Three parries fell it.`;
+  DN_DESC.moth = de ? `Eine riesige Motte nimmt dich ins Visier und <b class="r">stürzt im Takt auf dich zu</b>. Jeder Sturz verfolgt dich: Blitzt sie ${B}blau</b> auf, wisch IN sie hinein, um zu <b>parieren</b>. Drei Paraden töten sie.`
+    : `A great moth locks on and <b class="r">dashes at you on the beat</b>. Each dash homes in on you: when it flashes ${B}blue</b>, flick INTO it to <b>parry</b>. Three parries kill it.`;
+  PAT_DESC.moth = DN_DESC.moth;
+  if (de) Object.assign(DE, { 'Its lunge always finds you. When the hound flashes blue, flick INTO it.': 'Sein Sprung findet dich immer. Blitzt der Hund blau auf, wisch IN ihn hinein.', 'Now! Flick into it!': 'Jetzt! Wisch hinein!' });
+}
+// only the dash itself hurts: a moth that has struck or been parried swings out and hovers harmlessly until it dives again
+{ const _mo = DN.moth.upd; DN.moth.upd = function (z, h) {
+    if (z.ph === 'dash') return _mo.call(this, z, h);
+    const s0 = strike; strike = () => false; try { return _mo.call(this, z, h); } finally { strike = s0; } }; }
+// a flick that carries the Soul right onto the foe still counts (at no distance there is no "toward" left to measure)
+// (it must have been aimed at the foe from where the move began)
+{ const _ptk = pyTrack; pyTrack = function (h) { _ptk(h); if (PY.moveT === PY.t) { PY.mx = H.x; PY.my = H.y; } }; }
+{ const _pt2 = pyToward; pyToward = function (fx, fy) {
+    if (Math.hypot(fx - H.x, fy - H.y) < 5 && PY.mx != null) {
+      const dx = fx - PY.mx, dy = fy - PY.my, d = Math.hypot(dx, dy) || 1, f = PY.flick, v = pyVel(), sp = Math.hypot(v.vx, v.vy);
+      if (sp > PY.MIN && PY.t - PY.moveT < PY.FRESH && (v.vx * dx + v.vy * dy) / (d * sp) > .57) return true;
+      return !!(f && PY.t - f.t < .2 && (f.vx * dx + f.vy * dy) / d > .57);
+    }
+    return _pt2(fx, fy); }; }
