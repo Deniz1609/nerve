@@ -858,3 +858,226 @@ function spellRowHTML() {
     const o = z.pair; if (!z.second && o && W.haz.includes(o) && o.life > o.t + .06) z.life = Math.max(z.life, z.t + .1); // the attack lasts until both moths are gone
     return r;
   }; }
+
+// ================================================================ v64
+// ---- Kneeling Vow: one spear at a time. The next spear only flies once the last one has struck, but they come
+// quicker and faster, so it is still a test of reflexes. The marks are richer: every spear shows where on your shield
+// it will land (a bracket on the ring), and a spear that goes round you shows its whole path with running chevrons,
+// a ghost of the spear where it turns in, and the side it will strike from.
+DN.vow.spawn = function (d) {
+  const q = dnQ(d), n = Math.round(10 + q * 6), sp = 84 + q * 34, dirs = q > .45 ? 8 : 4, sps = [];
+  let t = 1.15, last = -1, end = 0, prevEnd = 0;
+  for (let i = 0; i < n; i++) {
+    let k; do k = Math.floor(Math.random() * dirs); while (k === last && Math.random() < .8); last = k;
+    const s = { a: k / dirs * TAU - Math.PI / 2, gold: i > 1 && i < n - 1 && Math.random() < .16 + q * .22, lead: twarn(.62), st: 0, turn: Math.random() < .5 ? 1 : -1 };
+    s.sp = sp * (s.gold ? .92 : 1);
+    s.t0 = Math.max(t, prevEnd + .14); // only once the last spear has struck
+    prevEnd = s.t0 + vowFlight(s); end = Math.max(end, prevEnd); t = s.t0;
+    sps.push(s);
+  }
+  popAllBullets();
+  for (const o of W.haz) if (RELIC[o.kind] && o.st !== 'out') { o.st = 'out'; o.t = 0; }
+  const z = newHaz('vow', end + .4, { sps, beat: .5, sa: -Math.PI / 2, sx: 0, sy: -6, gx: H.x, gy: H.y, hx: H.x, hy: H.y, st: 'on' });
+  hold(z, (h) => vowBend(z, h));
+  Snd.fx('kindle', .35, 1.4);
+  return z;
+};
+{ const _vd = DN.vow.draw;
+  DN.vow.draw = function (c, z, a) {
+    _vd.call(this, c, z, a);
+    const t = dnT ? dnT(z) : z.t, cx = 50, cy = 50;
+    c.save(); c.globalAlpha = a; c.lineCap = 'round';
+    for (const s of z.sps) {
+      const t0 = s.t0 - s.lead; if (t < t0 || s.st >= 3) continue;
+      const k = clamp((t - t0) / s.lead, 0, 1), fa = s.gold ? s.a + s.turn * Math.PI : s.a, col = s.gold ? '255,206,90' : '255,90,140';
+      // where it lands on the shield ring: a bracket that tightens as it comes
+      const w = .55 - .25 * k, rr = VOW_R + 2.2;
+      c.strokeStyle = `rgba(${col},${(.35 + .6 * k).toFixed(3)})`; c.lineWidth = .7 + .5 * k;
+      c.beginPath(); c.arc(cx, cy, rr, fa - w, fa + w); c.stroke();
+      for (const sd of [-1, 1]) { const ea = fa + sd * w; c.beginPath(); c.moveTo(cx + Math.cos(ea) * rr, cy + Math.sin(ea) * rr); c.lineTo(cx + Math.cos(ea) * (rr + 1.6), cy + Math.sin(ea) * (rr + 1.6)); c.stroke(); }
+      if (!s.gold) continue;
+      // the path round the Soul: a bright arc with chevrons running the way it turns
+      const R0 = 17, a0 = s.a, a1 = s.a + s.turn * Math.PI;
+      c.strokeStyle = `rgba(255,206,90,${(.18 + .3 * k).toFixed(3)})`; c.lineWidth = 2.4; c.beginPath(); c.arc(cx, cy, R0, Math.min(a0, a1), Math.max(a0, a1)); c.stroke();
+      c.strokeStyle = `rgba(255,240,190,${(.4 + .5 * k).toFixed(3)})`; c.lineWidth = .45; c.beginPath(); c.arc(cx, cy, R0, Math.min(a0, a1), Math.max(a0, a1)); c.stroke();
+      const run = ((t * 1.6) % 1) / 6;
+      for (let j = 0; j < 6; j++) { const u = j / 6 + run; if (u > 1) continue; const an = a0 + s.turn * Math.PI * u, px = cx + Math.cos(an) * R0, py = cy + Math.sin(an) * R0, dir = an + s.turn * Math.PI / 2;
+        c.save(); c.translate(px, py); c.rotate(dir); c.strokeStyle = `rgba(255,236,170,${((.3 + .6 * k) * Math.sin(Math.PI * u)).toFixed(3)})`; c.lineWidth = .55;
+        c.beginPath(); c.moveTo(-.9, -1.3); c.lineTo(.5, 0); c.lineTo(-.9, 1.3); c.stroke(); c.restore(); }
+      if (s.st === 0) { // a ghost of the spear where it turns in towards you
+        c.save(); c.globalAlpha = a * (.25 + .4 * k); dnSpear(c, cx + Math.cos(a1) * R0, cy + Math.sin(a1) * R0, a1 + Math.PI, true); c.restore(); }
+    }
+    c.restore();
+  }; }
+DN_DESC.vow = (typeof LANG !== 'undefined' && LANG === 'de') ? 'Deine Seele <b class="g">kniet</b> in der Mitte und hebt einen Schild. <b>Drück in Richtung eines Speers</b>, um ihn abzuwehren. Die Speere kommen <b class="r">einer nach dem anderen</b>, schnell; eine Klammer am Ring zeigt, wo jeder trifft. Goldene Speere schwingen herum und treffen von der anderen Seite.'
+  : 'Your soul <b class="g">kneels</b> in the middle and takes up a shield. <b>Push toward a spear</b> to face it. Spears come <b class="r">one after another</b>, fast; a bracket on the ring shows where each one lands. Gold spears swing round and strike from the other side.';
+if (typeof PAT_DESC !== 'undefined') PAT_DESC.vow = DN_DESC.vow;
+
+// ---- no glowing slash and ring over the foe when you strike it
+wgSlash = function () {};
+
+// ---- the Grave Knight is gone
+delete MOBS.knight;
+MOB_KINDS.forEach((l) => { const i = l.indexOf('knight'); if (i >= 0) l.splice(i, 1); if (l.length < 2) l.unshift(l.includes('orb') ? 'purse' : 'orb'); });
+{ const _slK = startLevel; startLevel = function (cfg) { _slK(cfg); if (R && R.mobs) R.mobs = R.mobs.filter((k) => k !== 'knight'); }; }
+
+// ---- the Orrery Mite comes with a second one; they fire in turns
+{ const _os = MOB.orb.spawn;
+  MOB.orb.spawn = function (d) {
+    const i0 = W.haz.length; _os.call(this, d); const a = W.haz[i0]; if (!a || a.kind !== 'orb') return;
+    a.cnt = Math.max(9, a.cnt - 3);
+    let p = farPoint(26, 16), g = 0; while (g++ < 20 && Math.hypot(p.x - a.x, p.y - a.y) < 34) p = farPoint(26, 16);
+    const half = (a.warnT + .25) / 2;
+    const b = newHaz('orb', 0, Object.assign({}, a, { x: p.x, y: p.y, k: 0, offK: undefined, off: 0 }));
+    b.st = 'on'; b.t = -half; b.life = a.life; a.pair = b; b.pair = a; // it digs out half a volley later
+  };
+  const _ou = MOB.orb.upd, _odr = MOB.orb.draw;
+  MOB.orb.upd = function (z, h) { return z.t < 0 ? false : _ou.call(this, z, h); };
+  MOB.orb.draw = function (c, z, a) { if (z.t >= 0) _odr.call(this, c, z, a); }; }
+
+// ---- curving shots: b.curl turns a shot's flight (rad/s) until b.curlEnd
+{ const _uCurl = update;
+  update = function (h) {
+    if (R && G.phase === 'play' && !(R.slowT > 0)) for (const b of W.bullets) if (b.curl && b.t < b.curlEnd) {
+      const c = Math.cos(b.curl * h * (R.speedK || 1)), s = Math.sin(b.curl * h * (R.speedK || 1)), vx = b.vx; b.vx = vx * c - b.vy * s; b.vy = vx * s + b.vy * c; }
+    _uCurl(h);
+  }; }
+
+// ---- Bone Archer: her arrows bend. A fan of curving arrows sweeps in from both sides and meets where you are
+// heading; the paths are drawn while she aims (red while she follows you, white once she has locked)
+const ARC_OFF = [0, .34, -.34, .62, -.62, .86, -.86];
+function archerPlan(z) { // each arrow: its heading and how fast it turns so that all of them meet at distance D
+  const per = Math.min(ARC_OFF.length, z.per + 1), D = z.D || 50, out = [];
+  for (let i = 0; i < per; i++) { const th = ARC_OFF[i], L = th ? D * th / Math.sin(th) : D; out.push({ a: z.ang + th, curl: th ? -2 * th * z.sp / L : 0, T: L / z.sp }); }
+  return out;
+}
+{ const _au = MOB.archer.upd, _adr = MOB.archer.draw;
+  MOB.archer.upd = function (z, h) {
+    const e = z.t - z.t1;
+    if (z.ph === 'aim' && e < z.aimT * .66) { const ox = z.x + Math.cos(z.ang) * 9, oy = z.y - 3.6 + Math.sin(z.ang) * 9, T = clamp(Math.hypot(H.x - ox, H.y - oy) / z.sp, .1, .6);
+      z.D = clamp(Math.hypot(H.x + H.vx * T - ox, H.y + H.vy * T - oy), 24, 85); }
+    if (z.ph === 'gone' && !z.goneL) { z.goneL = true; z.life = Math.min(z.life, z.t + .5); }
+    if (z.ph !== 'fire') return _au.call(this, z, h);
+    if (!z.fired) { z.fired = true; const ox = z.x + Math.cos(z.ang) * 9, oy = z.y - 3.6 + Math.sin(z.ang) * 9;
+      for (const p of archerPlan(z)) shot(ox, oy, Math.cos(p.a) * z.sp, Math.sin(p.a) * z.sp, 1.25, { shape: 'shard', curl: p.curl, curlEnd: p.T * 1.15 });
+      Snd.fx('bowshot', .5, 1); }
+    if (e >= .3) { z.fired = false; z.ph = 'vanish'; z.t1 = z.t; }
+    return false;
+  };
+  MOB.archer.draw = function (c, z, a) {
+    _adr.call(this, c, z, a);
+    if (z.ph !== 'aim' || !z.D) return;
+    const e = z.t - z.t1, k = clamp(e / z.aimT, 0, 1), locked = e >= z.aimT * .66, ox = z.x + Math.cos(z.ang) * 9, oy = z.y - 3.6 + Math.sin(z.ang) * 9;
+    c.save(); c.globalAlpha = a * (.25 + .6 * k); c.strokeStyle = locked ? '#fff4e6' : '#ff6a4a'; c.lineWidth = locked ? .55 : .4; c.setLineDash(locked ? [1.8, 1] : [1.1, 1.4]);
+    for (const p of archerPlan(z)) { let x = ox, y = oy, an = p.a; const st = p.T * 1.15 / 14; c.beginPath(); c.moveTo(x, y);
+      for (let i = 0; i < 18; i++) { const tt = i * st; if (tt < p.T * 1.15) an += p.curl * st; x += Math.cos(an) * z.sp * st; y += Math.sin(an) * z.sp * st; c.lineTo(x, y); } c.stroke(); }
+    c.setLineDash([]); c.restore();
+  }; }
+{ const _as2 = MOB.archer.spawn; MOB.archer.spawn = function (d) { _as2.call(this, d); const z = W.haz[W.haz.length - 1]; if (z && z.kind === 'archer') { z.per = Math.max(z.per, d < 4.6 ? 5 : 6); z.life += 1; } }; }
+
+// ---- Purse Strider: more volleys, closer together (the next one is marked while the last still lands), one coin
+// thrown at you and one where you are heading, and every coin bounces once to a second spot, marked from the start
+MOB.purse.spawn = function (d) {
+  const p = farPoint(30, 16), warn = twarn(1), n = d < 4.6 ? 6 : 7, per = d < 4.6 ? 7 : 8, gap = warn * .62;
+  newHaz('purse', .6 + (n - 1) * gap + warn + .55 + .5, { x: p.x, y: p.y, n, per, k: 0, warnT: warn, gap, coins: [] });
+  Snd.fx('fog', .25, 1.6);
+};
+MOB.purse.upd = function (z) {
+  const hr = hitR(), BT = .55;
+  while (z.k < z.n && z.t >= .6 + z.k * z.gap) {
+    z.k++; Snd.coin(2);
+    const tg = [{ x: clamp(H.x, 7, 93), y: clamp(H.y, 7, 93) }, { x: clamp(H.x + H.vx * .6, 7, 93), y: clamp(H.y + H.vy * .6, 7, 93) }];
+    if (Math.hypot(tg[1].x - tg[0].x, tg[1].y - tg[0].y) < 10) tg.pop();
+    while (tg.length < z.per) { let p = farPoint(14, 8), g = 0; while (g++ < 20 && tg.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 15)) p = farPoint(14, 8); tg.push(p); }
+    for (const q of tg) { const ba = rand(0, TAU), bd = rand(15, 22); z.coins.push({ x: q.x, y: q.y, bx: clamp(q.x + Math.cos(ba) * bd, 7, 93), by: clamp(q.y + Math.sin(ba) * bd, 7, 93), t0: z.t, hit: false, hit2: false }); }
+  }
+  for (const q of z.coins) { const s = z.t - q.t0 - z.warnT; if (s < 0) continue;
+    if (!q.hit) { q.hit = true; Snd.fx('hit-crush', .3, 1.3); Snd.coin(5); burstParts(q.x, q.y, 6, '#b8a070', 20, .35); }
+    if (s < .18 && Math.hypot(H.x - q.x, H.y - q.y) < 6 + hr * .3) { if (strike()) return true; }
+    const s2 = s - BT; if (s2 < 0) continue;
+    if (!q.hit2) { q.hit2 = true; Snd.fx('hit-crush', .22, 1.6); burstParts(q.bx, q.by, 5, '#b8a070', 16, .3); }
+    if (s2 < .16 && Math.hypot(H.x - q.bx, H.y - q.by) < 5 + hr * .3) { if (strike()) return true; } }
+  return false;
+};
+MOB.purse.draw = function (c, z, a) {
+  const BT = .55;
+  c.save(); c.globalAlpha = a;
+  for (const q of z.coins) {
+    const k = (z.t - q.t0) / z.warnT, s = z.t - q.t0 - z.warnT, s2 = s - BT; if (s2 > .6) continue;
+    if (s < 0) { teleFill(c, k); c.beginPath(); c.arc(q.x, q.y, 6, 0, TAU); c.fill(); teleLine(c, k); c.stroke(); }
+    else if (s < .18) { teleFill(c, 1, true); c.beginPath(); c.arc(q.x, q.y, 6, 0, TAU); c.fill(); }
+    if (s2 < 0) { // the bounce to come: a smaller ring and a dotted hop
+      const k2 = clamp((z.t - q.t0) / (z.warnT + BT), 0, 1); teleFill(c, k2 * .8); c.beginPath(); c.arc(q.bx, q.by, 5, 0, TAU); c.fill(); teleLine(c, k2); c.setLineDash([1, 1]); c.stroke();
+      c.strokeStyle = `rgba(220,190,130,${(.2 + .4 * k2).toFixed(3)})`; c.lineWidth = .35; c.beginPath(); c.moveTo(q.x, q.y); c.quadraticCurveTo((q.x + q.bx) / 2, Math.min(q.y, q.by) - 9, q.bx, q.by); c.stroke(); c.setLineDash([]); }
+    else if (s2 < .16) { teleFill(c, 1, true); c.beginPath(); c.arc(q.bx, q.by, 5, 0, TAU); c.fill(); }
+    let cx, cy, rr;
+    if (s < 0) { const f = clamp(k, 0, 1); cx = lerp(z.x, q.x, f); cy = lerp(z.y - 8, q.y, f) - Math.sin(Math.PI * f) * 22; rr = 2.6 + Math.sin(Math.PI * f) * 1.2; }
+    else if (s2 < 0) { const f = clamp(s / BT, 0, 1); cx = lerp(q.x, q.bx, f); cy = lerp(q.y, q.by, f) - Math.sin(Math.PI * f) * 9; rr = 2.7; }
+    else { cx = q.bx; cy = q.by; rr = 2.8; c.globalAlpha = a * (s2 > .3 ? 1 - (s2 - .3) / .3 : 1); }
+    c.fillStyle = '#9a8f78'; c.strokeStyle = '#3a3226'; c.lineWidth = .4; c.beginPath(); c.ellipse(cx, cy, rr, rr * (s2 >= 0 ? .55 : .8), 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#2a2218'; c.fillRect(cx - rr * .28, cy - rr * .2, rr * .56, rr * .4); c.globalAlpha = a;
+  }
+  const tossing = z.coins.some((q) => z.t - q.t0 < .3), f = z.t < .55 ? 0 : tossing ? 3 : 2;
+  sheet(c, 'mob/purse', 4, f, z.x, z.y + 4, 16, { ay: .8, flip: H.x < z.x, a: z.t < .5 ? z.t / .5 : 1 });
+  c.restore();
+};
+
+// ---- Quarry Hand: it hunts faster, hits a wider spot, comes more often, and every slam cracks the ground in a
+// cross (or an X) out from where it lands; the cracks are marked while it hovers
+MOB.hand.spawn = function (d) {
+  const n = d < 4.6 ? 6 : 7, track = .42, lock = .7;
+  newHaz('hand', .5 + n * (track + lock + .45) + .2, { n, i: 0, track, lock, fix: .4, x: clamp(H.x, 10, 90), y: clamp(H.y, 10, 90), t1: .5, ph: 'track', r: 9.5, rot: 0 });
+  Snd.fx('hit-crush2', .35, .7);
+};
+{ const _hu = MOB.hand.upd, _hd2 = MOB.hand.draw, CR = 34;
+  MOB.hand.upd = function (z, h) {
+    if (z.ph === 'track' && z.t - z.t1 < h * 1.5) z.rot = z.i % 2 ? Math.PI / 4 : 0;
+    if (z.ph === 'track' && z.i < z.n) { // a quicker hunt than before
+      const tx = clamp(H.x + H.vx * .14, 9, 91), ty = clamp(H.y + H.vy * .14, 9, 91), dx = tx - z.x, dy = ty - z.y, dd = Math.hypot(dx, dy), mv = Math.min(dd, 40 * h); if (dd > .01) { z.x += dx / dd * mv; z.y += dy / dd * mv; } }
+    const ph0 = z.ph, r = _hu.call(this, z, h); if (r) return true;
+    if (z.ph === 'slam' || (ph0 === 'slam')) { const e = z.t - z.t1;
+      if (z.ph === 'slam' && e > .04 && e < .26) { const hr = hitR();
+        for (let j = 0; j < 4; j++) { const an = z.rot + j * Math.PI / 2, x0 = z.x + Math.cos(an) * z.r, y0 = z.y + Math.sin(an) * z.r;
+          if (segPointDist(x0, y0, z.x + Math.cos(an) * CR, z.y + Math.sin(an) * CR, H.x, H.y) < 1.9 + hr * .4) { if (strike()) return true; } } } }
+    if (z.ph === 'slam' && z.t - z.t1 >= .45 && z.i < z.n) { z.i++; z.ph = 'track'; z.t1 = z.t; } // a shorter rest after each slam
+    return false;
+  };
+  MOB.hand.draw = function (c, z, a) {
+    _hd2.call(this, c, z, a);
+    if (z.i >= z.n) return;
+    const e = z.t - z.t1;
+    if (z.ph !== 'lock' && !(z.ph === 'slam' && e < .35)) return;
+    c.save(); c.globalAlpha = a;
+    for (let j = 0; j < 4; j++) { const an = z.rot + j * Math.PI / 2; c.save(); c.translate(z.x, z.y); c.rotate(an);
+      if (z.ph === 'lock') { const k = clamp(e / z.lock, 0, 1); teleFill(c, k); c.fillRect(z.r, -1.9, CR - z.r, 3.8); teleLine(c, k); c.strokeRect(z.r, -1.9, CR - z.r, 3.8); }
+      else { const k = clamp(e / .26, 0, 1); if (e < .26) { teleFill(c, 1, true); c.fillRect(z.r, -1.9, (CR - z.r) * Math.min(1, k * 2), 3.8); }
+        c.strokeStyle = `rgba(40,30,22,${(.9 * (1 - clamp((e - .2) / .15, 0, 1))).toFixed(3)})`; c.lineWidth = .8; c.beginPath(); c.moveTo(z.r, 0);
+        for (let s = 1; s <= 6; s++) c.lineTo(z.r + (CR - z.r) * s / 6 * Math.min(1, k * 2), (s % 2 ? 1 : -1) * .7); c.stroke(); }
+      c.restore(); }
+    c.restore();
+  }; }
+{ const de = typeof LANG !== 'undefined' && LANG === 'de';
+  MOBS.archer.desc = de ? 'Erscheint, zielt und schießt einen <b class="r">Fächer gebogener Pfeile</b>, die sich dort treffen, wohin du läufst. Ihre Bahnen sind vorher eingezeichnet: Raus aus der Linse, bevor sie sich schließt.'
+    : 'Appears, aims and looses a <b class="r">fan of bending arrows</b> that meet where you are heading. Their paths are drawn first: get out of the lens before it closes.';
+  MOBS.purse.desc = de ? 'Wirft <b class="r">Münzsalven</b>, eine dicht nach der anderen, eine auf dich, eine dorthin, wohin du läufst. Jede Münze <b class="r">springt einmal</b> weiter auf den kleineren Kreis.'
+    : 'Throws <b class="r">volleys of coins</b>, one close after another, one at you and one where you are heading. Every coin <b class="r">bounces once</b> onto the smaller ring.';
+  MOBS.hand.desc = de ? 'Eine Hand jagt dich und <b class="r">schlägt zu</b>; der weiße Ring zeigt den Moment. Jeder Schlag reißt den Boden <b class="r">im Kreuz</b> auf: Bleib aus den markierten Rissen.'
+    : 'A hand hunts you and <b class="r">slams down</b>; the white ring shows the moment. Every slam cracks the ground <b class="r">in a cross</b>: keep out of the marked cracks.';
+}
+
+// ---- the short attacks run twice: a second round (new rolls) starts as soon as the first has cleared the field.
+// Measured in Practice (chapter 5): these took 5.3-6.4 s, against about 8.3 s for the middle of the rest.
+const SHORT_PAT = ['arrows', 'cross', 'eels', 'spiral', 'maws', 'hinge', 'dial', 'brands', 'arms', 'rose', 'diag', 'starlines', 'eyes'];
+for (const id of SHORT_PAT) { const P = PAT[id]; if (!P) continue; const _mk = P.make;
+  P.make = function (d, k) {
+    let sub = null, left = 2, wait = 0;
+    const next = () => { sub = Object.assign({ type: id, t: 0 }, _mk.call(P, d, k)); left--; if (sub.start) sub.start(sub); };
+    return { dur: 999, start() { next(); },
+      upd(q, h) {
+        if (sub) { sub.t += h; if (sub.upd) sub.upd(sub, h);
+          if (sub.t >= sub.dur && (!R.sched.length || sub.t > sub.dur + 1.5)) sub = null; return; }
+        const clear = !W.haz.some((z) => z.st !== 'out') && W.bullets.filter((b) => b.x > -3 && b.x < 103 && b.y > -3 && b.y < 103).length <= 3;
+        if (left > 0) { wait += h; if ((clear && wait >= .3) || wait >= 1) { wait = 0; next(); } } // its own last shots may still be leaving
+        else q.dur = q.t; // both rounds done: the attack is over
+      } };
+  }; }
