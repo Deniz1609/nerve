@@ -9,7 +9,7 @@
 const STAT_KEYS = ['vig', 'mnd', 'str', 'dex', 'int'];
 const STAT_INFO = {
   vig: { name: 'Vigor', short: 'VIG', desc: 'Gives you more hearts: three at first, one more at 20 Vigor and every 4 after, up to ten.' },
-  mnd: { name: 'Mind', short: 'MND', desc: 'Opens more spell slots at 14, 22 and 32: more of your spells can appear in a fight.' },
+  mnd: { name: 'Mind', short: 'MND', desc: 'Opens more spell slots at 14, 22 and 32: up to four spells charge in a fight.' },
   str: { name: 'Strength', short: 'STR', desc: 'Damage of heavy weapons. Axes, hammers and greatswords need it.' },
   dex: { name: 'Dexterity', short: 'DEX', desc: 'Damage of nimble weapons. Daggers, katanas and estocs need it.' },
   int: { name: 'Intelligence', short: 'INT', desc: 'Power of every spell: sorceries, miracles, pyromancies and hexes. Some weapons scale with it.' },
@@ -121,7 +121,7 @@ const WEAPONS = {
 // what each boss weapon does on a hit (see game.js landHit)
 const WAB = {
   ward: 'Every <b>4th hit</b> grants a ward that blocks one hit (up to 2).', still: 'Each hit makes the foe attack at <b>half speed</b> for 1.5 s.',
-  echo: '<b>30%</b> of hits strike a second time for 60% damage.', kindle: 'Each hit brings the next spell sigil <b>1 s</b> sooner.',
+  echo: '<b>30%</b> of hits strike a second time for 60% damage.', kindle: 'Each hit charges your spells <b>50%</b> more.',
   sunder: '<b>+50% damage</b> while the foe is below 40% health.', storm: 'Every <b>3rd hit</b> stuns the foe for 1 s.',
   tide: 'Each hit adds <b>6% damage</b> for the rest of the fight (up to +60%).', grief: 'After you are hit, your next hit deals <b>triple damage</b>.',
   drink: 'Each hit heals you for <b>3%</b> of your HP.', mirror: 'Each hit burns away the shots <b>close to your soul</b>.',
@@ -131,7 +131,7 @@ const START_WEAPON = 'shortsword';
 // shields: each one blocks a number of hits in every fight
 const SHIELDS = {
   knightshield: { name: 'Knight\'s Shield', r: 1, blocks: 1, lore: 'Oak and iron, scarred by a hundred blows. It still holds.' },
-  buckler: { name: 'Grey Buckler', r: 1, blocks: 1, ab: 'parry', lore: 'Small enough to be quick. A block with it calls the next spell sigil sooner.' },
+  buckler: { name: 'Grey Buckler', r: 1, blocks: 1, ab: 'parry', lore: 'Small enough to be quick. A block with it charges your spells like a hit.' },
   boneshield: { name: 'Ossuary Shield', r: 2, blocks: 1, ab: 'mend', lore: 'Ribs bound in hide. A block with it mends 6% of your HP.' },
   goldshield: { name: 'Gilded Kite Shield', r: 3, blocks: 2, lore: 'A herald\'s shield. The gold is thin, the oak below is not.' },
   verdigris: { name: 'Verdigris Greatshield', r: 3, blocks: 3, slow: .12, lore: 'Green with age and very heavy: blocks three hits, but your weapon returns a little slower.' },
@@ -156,7 +156,7 @@ const scaleTxt = (sc) => Object.keys(sc).map((k) => `${STAT_INFO[k].short} ${sc[
 const reqTxt = (req, s) => Object.keys(req || {}).map((k) => `<span class="${s && s[k] < req[k] ? 'lack' : ''}">${STAT_INFO[k].short} ${req[k]}</span>`).join(' ') || 'none';
 
 // ---------------------------------------------------------------- spells
-// They appear in the arena as a sigil now and then (v61: no FP; see parry.js); touch it to cast.
+// Your hits on the foe charge them; a charged spell waits in the arena as a sigil (v62, parry.js); touch it to cast.
 const SCHOOL = {
   sorc: { name: 'Sorcery', col: '#7fa8ff', stat: (s) => s.int },
   mir: { name: 'Miracle', col: '#ffd98a', stat: (s) => s.int },

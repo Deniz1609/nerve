@@ -1429,7 +1429,7 @@ function hurt() {
   if (R.shield > 0) {
     R.shield--; H.inv = 1; Snd.block(); buzz(25); burstParts(H.x, H.y, 18, '#ffd98a', 34, .5); pop(H.x, H.y - 6, tl('BLOCKED'), '#ffd98a');
     const sab = stats.shield && stats.shield.ab;
-    if (sab === 'parry') { R.spellT = Math.max(0, (R.spellT || 0) - 6); } // v61: no FP; the next spell sigil comes sooner
+    if (sab === 'parry') spellCharge(1); // v62: a block charges every spell like a hit
     else if (sab === 'mend') { const v = Math.round(HEAL_REF * .06); heal(v); pop(H.x, H.y + 6, heartTxt(v), '#ffd98a'); }
     else if (sab === 'ward' && !R.wardBack) { R.wardBack = true; R.shield++; }
     G.shake = Math.max(G.shake, .45); return false;
@@ -2309,11 +2309,7 @@ function updateHUD() {
   const J = (run.journey || 1) > 1 ? `<small>${tl('JOURNEY {0}', run.journey)}</small>` : '';
   setHTML($('#hMid'), 'mid', run.rush ? tl('BOSS RUSH {0}/{1}', run.rushIdx + 1, FINAL_WORLD) + J : R.mode === 'catch' ? tl('PRIZE GAME') + J : '');
   // the strip under the arena: equipped spells and how close each is
-  if (R.spells && R.spells.length) {
-    const html = R.spells.map((sl) => { const S = SPELLS[sl.id], out = W.swords.some((s) => s.kind === 'spell' && s.spell === sl.id), noFp = R.fp < S.fp;
-      return `<span class="spchip ${out ? 'out' : ''} ${noFp ? 'nofp' : ''}" style="--c:${SCHOOL[S.school].col}">${S.name}</span>`; }).join('');
-    setHTML(perkrowEl, 'pr', html);
-  } else setHTML(perkrowEl, 'pr', '');
+  setHTML(perkrowEl, 'pr', R.spells && R.spells.length ? spellRowHTML() : ''); // v62: a charge bar per spell (parry.js)
 }
 const fightTag = (cfg) => run.rush ? tl('BOSS RUSH · {0} OF {1}', run.rushIdx + 1, FINAL_WORLD) : cfg.secret ? tl('A HORROR OF THE SOUR WATER') : cfg.k === 5 ? tl('CHAPTER {0} · THE KING', run.world) : cfg.k === 4 ? tl('CHAPTER {0} · THE COMMANDER', run.world) : tl('CHAPTER {0} · FOE {1}', run.world, cfg.k);
 let boxCache = '';
@@ -2384,7 +2380,7 @@ function weaponAbility(ab, dmg, col, ba) {
   if (ab === 'ward' && R.hitN % 4 === 0 && R.shield < (stats.blocks || 0) + 2) { R.shield++; pop(H.x, H.y - 7, tl('WARDED'), '#ffd98a', true); Snd.block(); }
   else if (ab === 'still') R.stillT = Math.max(R.stillT || 0, 1.5);
   else if (ab === 'echo' && Math.random() < .3) later(.18, () => { if (G.phase === 'play' && R.boss) { const b1 = bossArena(); bossHit(dmg * .6, col, true); pop(b1.x + rand(-8, 8), b1.y + 6, fmtDmg(dmg * .6), col || '#c8b4ff'); } });
-  else if (ab === 'kindle') R.spellT = Math.max(0, (R.spellT || 0) - 1); // v61: each hit brings the next sigil 1 s closer
+  else if (ab === 'kindle') spellCharge(.5); // v62: each hit charges the spells half again
   else if (ab === 'storm' && R.hitN % 3 === 0) { R.stunT = Math.max(R.stunT, 1); pop(ba.x, ba.y - 12, tl('STUNNED'), '#ffe27a', true); G.bolt = .3; }
   else if (ab === 'drink') { const v = Math.round(HEAL_REF * .03); heal(v); pop(H.x, H.y - 7, heartTxt(v), '#c0182a'); }
   else if (ab === 'mirror') { let n = 0; for (const b of W.bullets) if (!b.fade && Math.hypot(b.x - H.x, b.y - H.y) < 18) { b.fade = true; b.t = 0; n++; } if (n) burstParts(H.x, H.y, 14, '#c8b4ff', 30, .4); }

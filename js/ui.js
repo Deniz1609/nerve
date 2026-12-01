@@ -957,9 +957,9 @@ function itemCard(kind, key, o = {}) {
     if (A.lacking.length) warn = tl('Too weak to wield it properly: damage is almost halved.');
     lore = W.lore; }
   else if (kind === 'shield') { const S = SHIELDS[key]; r = S.r; name = S.name; type = tl('Shield'); what = tl('SHIELD');
-    rows = row(tl('Blocks'), S.blocks === 1 ? tl('1 hit in every fight') : tl('{0} hits in every fight', S.blocks)) + (S.ab ? row(tl('Ability'), tl({ parry: 'A block calls the next spell sigil sooner.', mend: 'A block mends 6% of your HP.', ward: 'The first block of a fight returns as a new ward.' }[S.ab])) : '') + (S.slow ? row(tl('Weight'), tl('Your weapon returns 12% slower.')) : ''); lore = S.lore; }
+    rows = row(tl('Blocks'), S.blocks === 1 ? tl('1 hit in every fight') : tl('{0} hits in every fight', S.blocks)) + (S.ab ? row(tl('Ability'), tl({ parry: 'A block charges every spell like a hit.', mend: 'A block mends 6% of your HP.', ward: 'The first block of a fight returns as a new ward.' }[S.ab])) : '') + (S.slow ? row(tl('Weight'), tl('Your weapon returns 12% slower.')) : ''); lore = S.lore; }
   else if (kind === 'spell') { const S = SPELLS[key], lack = spellLacks(key, s); r = S.r; name = S.name; type = SCHOOL[S.school].name; what = tl('SPELL');
-    rows = row(tl('Effect'), spellEffectTxt(key, s) || '—') + row(tl('Requires'), req(S.req)); // v61: no FP, no recharge: sigils appear by chance in a fight
+    rows = row(tl('Effect'), spellEffectTxt(key, s) || '—') + row(tl('Charge'), tl('{0} hits on the foe', spellNeed(key))) + row(tl('Requires'), req(S.req)); // v62: charged by your hits
     if (lack.length) warn = tl('You cannot cast it yet.');
     lore = S.desc; }
   else if (kind === 'tech') { const T = TECHS[key]; name = T.name; type = tl('Special Technique'); what = tl('SPECIAL TECHNIQUE'); lore = T.desc; }

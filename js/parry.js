@@ -739,17 +739,59 @@ MOB.knight.spawn = function (d) {
 for (const id in SPELLS) { const S = SPELLS[id];
   if (S.kind === 'dmg' || S.kind === 'purge') S.pow *= .5;
   if (S.pct) S.pct *= .5; if (S.burnPct) S.burnPct *= .5; }
-const spellGap = () => rand(24, 38);
-{ const _slS = startLevel; startLevel = function (cfg) { _slS(cfg); if (R) { R.fp = 1e9; R.spellT = rand(14, 24); R.spellNext = null; } }; }
-{ const _uS = update;
+/* v62: the timer is gone; spells charge from your hits (see the v62 block below) */
+{ const st = document.createElement('style'); st.textContent = '#hFP{display:none!important}.spchip.nofp{opacity:1}'; document.head.appendChild(st); }
+
+// ================================================================ v62: spells charge from your hits
+// Every weapon hit on the foe fills a bar under the arena, one per equipped spell (up to four). How many hits a spell
+// needs follows its rarity and its damage (spellNeed). A full bar puts the spell's sigil in the arena, and the sigil
+// stays until you touch it; then the bar starts again from empty. A Grey Buckler block counts as a hit, Kindle adds half.
+function spellNeed(id) {
+  const S = SPELLS[id]; if (!S) return 5;
+  let n = 2 + S.r;
+  if (S.kind === 'dmg' || S.kind === 'purge') n += Math.round(S.pow * (S.n || 1) / 50);
+  else if (S.kind === 'pct') n += 3;
+  return clamp(n, 3, 11);
+}
+const spOut = (id) => W.swords.some((s) => s.kind === 'spell' && s.spell === id);
+function spellCharge(k) {
+  if (!R || !R.spells || G.phase !== 'play') return;
+  for (const sl of R.spells) {
+    if (sl.ready) continue;
+    sl.need = sl.need || spellNeed(sl.id); sl.ch = Math.min(sl.need, (sl.ch || 0) + k);
+    if (sl.ch >= sl.need - 1e-6) { sl.ready = true; Snd.fx('parry', .3, 1.7); }
+  }
+}
+{ const _slC = startLevel; startLevel = function (cfg) { _slC(cfg); if (R && R.spells) for (const sl of R.spells) { sl.ch = 0; sl.need = spellNeed(sl.id); sl.ready = false; sl.cd = 1e9; } }; }
+{ const _lhC = landHit; landHit = function (f) { _lhC(f); if (f.kind === 'sword' && R && R.boss) spellCharge(1); }; }
+{ const _csC = castSpell; castSpell = function (sw) { const sl = R && R.spells && R.spells.find((q) => q.id === sw.spell); if (sl) { sl.ready = false; sl.ch = 0; } return _csC(sw); }; }
+{ const _uC = update;
   update = function (h) {
     if (R && R.spells && R.spells.length && G.phase === 'play') {
       R.fp = 1e9;
-      const out = W.swords.some((s) => s.kind === 'spell');
-      if (R.spellNext && out) { R.spellNext = null; R.spellT = spellGap(); }
-      if (!out && !R.spellNext && !R.stand) { R.spellT -= h; if (R.spellT <= 0) R.spellNext = pick(R.spells).id; }
-      for (const sl of R.spells) sl.cd = sl.id === R.spellNext ? 0 : 1e9; // the game's own loop spawns the sigil whose cooldown is 0
+      for (const sl of R.spells) sl.cd = sl.ready && !spOut(sl.id) ? 0 : 1e9; // the game's own loop puts the sigil down when cd is 0
+      for (const s of W.swords) if (s.kind === 'spell') { s.life = 1e9; // a charged sigil waits for you
+        if (!s.told) { s.told = true; pop(s.x, s.y - 7, tl('SPELL READY'), SCHOOL[SPELLS[s.spell].school].col); } }
     }
-    _uS(h);
+    _uC(h);
   }; }
-{ const st = document.createElement('style'); st.textContent = '#hFP{display:none!important}.spchip.nofp{opacity:1}'; document.head.appendChild(st); }
+function spellRowHTML() {
+  perkrowEl.dataset.n = R.spells.length;
+  return R.spells.map((sl) => { const S = SPELLS[sl.id], need = sl.need || spellNeed(sl.id), k = sl.ready ? 1 : clamp((sl.ch || 0) / need, 0, 1);
+    return `<span class="spbar${sl.ready ? ' rdy' : ''}${S.name.length > 16 || /\S{15}/.test(S.name) ? ' lng' : ''}" style="--c:${SCHOOL[S.school].col};--k:${k.toFixed(3)};--n:${need}"><i></i><b>${S.name}</b></span>`; }).join('');
+}
+{ const st = document.createElement('style');
+  st.textContent = `#perkrow{left:8px;right:8px;gap:5px;align-items:stretch}
+.spbar{position:relative;flex:0 1 auto;min-width:96px;max-width:calc((100% - 5px) / 2);height:22px;box-sizing:border-box;padding:0 9px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--c) 42%,transparent);background:rgba(0,0,0,.6);font:600 10px var(--serif);letter-spacing:.06em;color:color-mix(in srgb,var(--c) 75%,#fff)}
+.spbar i{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--k));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 72%,transparent),color-mix(in srgb,var(--c) 34%,transparent))}
+.spbar::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100% / var(--n) - 1px),rgba(0,0,0,.55) calc(100% / var(--n) - 1px),rgba(0,0,0,.55) calc(100% / var(--n)));z-index:1}
+.spbar::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;transform-origin:0 50%;transform:scaleX(var(--k));background:var(--c);box-shadow:0 0 6px var(--c);z-index:1}
+.spbar b{position:relative;z-index:2;font-weight:600;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000,0 0 3px #000}
+.spbar.rdy{border-color:var(--c);color:#fff;animation:spRdy 1s ease-in-out infinite}
+.spbar.rdy::before{display:none}
+@keyframes spRdy{50%{box-shadow:0 0 12px color-mix(in srgb,var(--c) 75%,transparent),inset 0 0 8px color-mix(in srgb,var(--c) 60%,transparent)}}
+#perkrow[data-n="3"] .spbar,#perkrow[data-n="4"] .spbar{flex:1 1 0;min-width:0;max-width:calc((100% - 15px) / 3);padding:0 4px;font-size:8.5px;letter-spacing:.02em}
+#perkrow[data-n="3"] .spbar b,#perkrow[data-n="4"] .spbar b{white-space:normal;line-height:1.08;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:8px;letter-spacing:0}
+#perkrow[data-n="3"] .spbar.lng b,#perkrow[data-n="4"] .spbar.lng b{font-size:6.8px;overflow-wrap:anywhere}`;
+  document.head.appendChild(st); }
