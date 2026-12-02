@@ -1,6 +1,6 @@
 'use strict';
 // =====================================================================
-// SILENT PRAYER v67 - legion: the engine for 85 new attacks (150 in all, see legion_a.js / legion_b.js),
+// SILENT PRAYER v67 - legion: the engine for the new attacks (v67: 85, 150 in all; v69: 68, 132 in all after the user cut some; see legion_a.js / legion_b.js),
 // chapter 10 difficulty in every chapter, a faint trail behind the moving Soul, and a back arrow for the menus.
 //
 // An attack here is a timeline (T.at(time, fn)) that spawns zones and shots. Every zone has a warning of at least

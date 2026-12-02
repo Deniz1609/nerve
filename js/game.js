@@ -269,7 +269,7 @@ const PAT = {
   } },
   // gargoyles wake on the walls of the arena and spit fire
   gargoyles: { make(d, den) {
-    const n = clamp(Math.round((1.4 + d * .3) * den), 1, 3), shots = 3 + Math.floor(d / 2), gap = Math.max(.42, .72 - d * .045), sp = 27 + 3.4 * d, stag = shots * gap * .55; // they wake in turn, so their fire alternates
+    const n = clamp(Math.round((1.4 + d * .3) * den) + 1, 1, 4), shots = 3 + Math.floor(d / 2), gap = Math.max(.42, .72 - d * .045), sp = 27 + 3.4 * d, stag = shots * gap * .55; // they wake in turn, so their fire alternates
     return { dur: 1.2 + (n - 1) * stag + shots * gap + .8, start() {
       const used = [];
       for (let i = 0; i < n; i++) {
@@ -791,7 +791,7 @@ function hazSpawn() {
   const kind = pick(opts), d = R.d;
   hintOnce('haz_' + kind, tl('<b>New obstacle: {0}.</b> {1}', HAZARDS[kind].name, HAZARDS[kind].desc), 4.2);
   if (kind === 'gates') { // fast rows of walls, each with one gap; the next gap is always reachable in time
-    const sp = Math.min(34 + d * 3, 54), th = 10, spacing = clamp(sp * .5, 24, 30), gh = clamp(34 - d * 1.2, 26, 32), n = Math.min(10 + Math.floor(d * 1.5), 20); // a long run of close-set ancient walls to thread // v42: calmer walls
+    const sp = Math.min(44 + d * 4, 72), th = 10, spacing = clamp(sp * .5, 24, 30), gh = clamp(34 - d * 1.2, 26, 32), n = Math.min(10 + Math.floor(d * 1.5), 20); // a long run of close-set ancient walls to thread // v42: calmer walls
     const lo = gh / 2 + 5, hi = 100 - gh / 2 - 5, cols = [];
     let g = rand(lo, hi), s = Math.random() < .5 ? 1 : -1;
     for (let i = 0; i < n; i++) {

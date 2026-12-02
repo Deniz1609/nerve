@@ -1073,7 +1073,7 @@ PAT.sleet.make = function (d, den) {
 const SHORT_PAT = ['arrows', 'cross', 'eels', 'spiral', 'maws', 'hinge', 'dial', 'brands', 'arms', 'rose', 'diag', 'starlines', 'eyes'];
 for (const id of SHORT_PAT) { const P = PAT[id]; if (!P) continue; const _mk = P.make;
   P.make = function (d, k) {
-    let sub = null, left = 2, wait = 0;
+    let sub = null, left = id === 'spiral' ? 3 : 2, wait = 0; // v69: the Ember spiral plays out three times
     const next = () => { sub = Object.assign({ type: id, t: 0 }, _mk.call(P, d, k)); left--; if (sub.start) sub.start(sub); };
     return { dur: 999, start() { next(); },
       upd(q, h) {
