@@ -428,7 +428,7 @@ function practiceStart(key) {
   if (kind === 'all') { R.practice.all = practiceItems().flatMap(([, l]) => l); R.practice.i = 0; R.mobs = []; } // v55: every item once, in the list's order
   const name = kind === 'all' ? tl('All attacks') : kind === 'pat' ? tl(PAT_NAME[id] || id) : kind === 'mob' ? tl(MOBS[id].name) : tl(HAZARDS[id].name);
   PRC.tag = document.createElement('div'); PRC.tag.className = 'prtag';
-  PRC.tag.innerHTML = `<div><small>${tl('PRACTICE')} · ${tl('Chapter {0}', w)}</small><b>${name}</b><span class="prt-n"></span></div><button class="btn ghost small" data-a="prend">${tl('End')}</button>`;
+  PRC.tag.innerHTML = `<div><small>${tl('PRACTICE')} · ${tl('Chapter {0}', w)}</small><b>${name}</b><span class="prt-n"></span></div>${kind === 'all' ? `<span class="prt-nav"><button class="btn ghost small prt-arr" data-a="prprev" aria-label="${tl('Previous attack')}">${PRT_ARR(-1)}</button><button class="btn ghost small prt-arr" data-a="prnext" aria-label="${tl('Next attack')}">${PRT_ARR(1)}</button></span>` : ''}<button class="btn ghost small" data-a="prend">${tl('End')}</button>`;
   app.appendChild(PRC.tag);
 }
 function practiceFire(Q) {
@@ -437,13 +437,30 @@ function practiceFire(Q) {
       Q.done = true; Snd.victory && Snd.victory(); announce(Q.hits ? tl('All {0} done', Q.all.length) : tl('Flawless'));
       return;
     }
-    const it = Q.all[Q.i++]; Q.kind = it[0]; Q.id = it[1]; R.mobs = Q.kind === 'mob' ? [Q.id] : [];
+    Q.queued = false; const it = Q.all[Q.i++]; Q.kind = it[0]; Q.id = it[1]; R.mobs = Q.kind === 'mob' ? [Q.id] : [];
     const b = PRC.tag && PRC.tag.querySelector('b'); if (b) b.textContent = it[2];
   }
   Q.n++;
   if (Q.kind === 'pat') { R.n++; R.lastType = Q.id; announce(tl(PAT_NAME[Q.id] || Q.id)); R.main.pre = { type: Q.id, t: 0, dur: .45 }; }
   else if (Q.kind === 'mob') { R.mobs = [Q.id]; R.lastMob = null; R.main.pre = { type: 'mobs', t: 0, dur: .3 }; }
   else { const keep = R.haz; R.haz = [Q.id]; R.lastHaz = null; R.wantGates = false; try { if (Q.id === 'gates' && SET.gates) SET.gates.spawn(R.d); else hazSpawn(); } finally { R.haz = keep; } announce(tl(HAZARDS[Q.id].name)); }
+}
+// v68: in the run through everything, skip ahead or go back one attack. What is on the field stops at once
+const PRT_ARR = (dir) => `<svg viewBox="0 0 20 20" width="16" height="16"><path d="${dir < 0 ? 'M12.5 4.5L7 10l5.5 5.5' : 'M7.5 4.5L13 10l-5.5 5.5'}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function practiceClear() {
+  popAllBullets(); W.haz.length = 0; if (W.lg) W.lg.length = 0;
+  R.main.p = null; R.main.pre = null; if (R.side) R.side.p = null;
+  W.lasers.length = 0; W.threads.length = 0; W.bolts.length = 0; W.minions.length = 0;
+  for (const g of W.garg) if (!g.dead) { g.dead = true; g.deadT = g.t; }
+  R.bend = null; R.bendZ = null; R.vise = null; R.halt = false; R.stand = null; G.atk = null;
+}
+function practiceJump(dir) {
+  const Q = R && R.practice; if (!PRC.active || !Q || !Q.all) return;
+  const N = Q.all.length, cur = Q.done ? N : Q.queued ? Q.i : Q.i - 1; // the item on show now
+  const to = clamp(cur + dir, 0, N - 1); if (to === cur && !Q.done) return;
+  practiceClear(); Q.done = false; Q.i = to;
+  if (G.phase === 'play') { Q.wait = .9; practiceFire(Q); }
+  else { Q.queued = true; const b = PRC.tag && PRC.tag.querySelector('b'); if (b) b.textContent = Q.all[to][2]; } // fires once the fight runs
 }
 function practiceEnd() {
   PRC.active = false; if (PRC.tag) { PRC.tag.remove(); PRC.tag = null; }
@@ -464,7 +481,7 @@ function practiceEnd() {
       else if (!Q.done && (Q.wait -= h) <= 0) { Q.wait = .9; practiceFire(Q); }
     }
     const el = PRC.tag && PRC.tag.querySelector('.prt-n'),
-      txt = !Q.all ? tl('Run {0} · hits {1}', Q.n, Q.hits) : Q.done ? tl('All {0} done · hits {1}', Q.all.length, Q.hits) : tl('Attack {0} of {1} · hits {2}', Q.i, Q.all.length, Q.hits);
+      txt = !Q.all ? tl('Run {0} · hits {1}', Q.n, Q.hits) : Q.done ? tl('All {0} done · hits {1}', Q.all.length, Q.hits) : tl('Attack {0} of {1} · hits {2}', Q.i + (Q.queued ? 1 : 0), Q.all.length, Q.hits);
     if (el && el.textContent !== txt) el.textContent = txt;
   }; }
 { const _hurtC = hurt;
@@ -502,6 +519,8 @@ Object.assign(A, {
   prch: (el) => { PRC.w = +el.dataset.k || 1; Snd.select(); const y = scr.scrollTop; showPractice(); scr.scrollTop = y; const s = scr.querySelector('.screen'); if (s) s.scrollTop = y; },
   prgo: (el) => { Snd.select(); practiceStart(el.dataset.k); },
   prend: () => { Snd.select(); practiceEnd(); },
+  prprev: () => { Snd.select(); practiceJump(-1); },
+  prnext: () => { Snd.select(); practiceJump(1); },
 });
 
 // ---------------------------------------------------------------- the look
@@ -534,6 +553,9 @@ Object.assign(A, {
 .prtag b{font:600 14px var(--serif);color:#e9cf86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prtag .prt-n{font:500 12px var(--body);color:#d8ccb0}
 .prtag .btn{flex:0 0 auto;min-height:34px;padding:0 14px}
+.prtag div{flex:1 1 auto}
+.prtag .prt-nav{display:flex;gap:4px;flex:0 0 auto}
+.prtag .btn.prt-arr{width:36px;padding:0;display:grid;place-items:center;color:#e9cf86}
 #fireov .bf-vid{background:#000 url(art/bonfire.webp) center/cover no-repeat}
 @media (min-width:700px){html.pc #fireov .fire-panel{left:50%;right:auto;width:min(620px,100%);transform:translateX(-50%)}html.pc #fireov .fire-panel.hub{inset:0 auto 0 50%}}
 `; document.head.appendChild(st); }
@@ -549,7 +571,7 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     'Make a character first: practice uses your gear.': 'Erstelle zuerst eine Figur: Die Übung nutzt deine Ausrüstung.',
     'PRACTICE': 'ÜBUNG', 'Run {0} · hits {1}': 'Durchgang {0} · Treffer {1}', 'End': 'Beenden', 'HIT': 'TREFFER',
     'All attacks': 'Alle Angriffe', 'Every attack, minion and obstacle in the game, one after another, like one long fight.': 'Jeder Angriff, jeder Scherge und jedes Hindernis des Spiels, einer nach dem anderen, wie ein langer Kampf.',
-    'Attack {0} of {1} · hits {2}': 'Angriff {0} von {1} · Treffer {2}', 'All {0} done · hits {1}': 'Alle {0} geschafft · Treffer {1}', 'All {0} done': 'Alle {0} geschafft', 'Flawless': 'Makellos',
+    'Attack {0} of {1} · hits {2}': 'Angriff {0} von {1} · Treffer {2}', 'All {0} done · hits {1}': 'Alle {0} geschafft · Treffer {1}', 'All {0} done': 'Alle {0} geschafft', 'Flawless': 'Makellos', 'Previous attack': 'Voriger Angriff', 'Next attack': 'Nächster Angriff',
   });
 }
 
