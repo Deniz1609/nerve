@@ -12,15 +12,15 @@
 
 const LORE_INTRO = [
   { h: 'Kenem', p: 'Long ago the kingdom of <b>Kenem</b> grew up around a spring called the <b class="t">Sacred Water</b>. Its roads followed the old works that carried that water to every town: weirs and wells, gates and channels of cut stone.' },
-  { h: 'The kings', p: 'Ten kings and queens drank from the spring and would not let go. They shut the works and kept the water for themselves, until it <b class="r">soured</b>. What sits on the thrones now is a <b>hollow echo</b> of who they were.' },
+  { h: 'The kings', p: 'Ten kings and queens drank from the spring and would not let go. They shut the works and kept the water for themselves, until it <b class="r">soured</b>. What sits on the thrones now is only the <b>husk</b> of who they were.' },
   { h: 'The Soul', p: 'You fell defending Kenem. The last clean drop of the Sacred Water found your grave and woke you, hollow but for one thing: the <b class="r">heart</b> still burning in your chest. Guard it. While it burns, you rise again.' },
   { h: 'Your task', p: 'Walk the old roads. Bring down every fallen ruler. Then drink from the Sacred Water, and let a <b class="g">kinder world</b> begin.' },
 ];
 const LORE_ENDING = [
   { h: 'The last king falls', p: 'The King They Wrote Out comes apart like wet paper. Beneath the abbey, under the Shut Book, the <b class="t">Sacred Water</b> still glows.' },
   { h: 'You drink', p: 'It tastes of rain and iron. For a moment you see Kenem as it was meant to be: open gates, full wells, and no thrones at all.' },
-  { h: 'A new world', p: 'The water runs down the old works again, through every weir and gate. Somewhere a bell rings that has not rung in four hundred years. The world begins anew, <b class="g">kinder this time</b>.' },
-  { h: 'But...', p: 'The water remembers every ruler who ever drank it. Their echoes rise again, stronger and hungrier than before. The Soul walks on: <b class="r">a new journey begins</b>.' },
+  { h: 'A new world', p: 'The water runs down the old works again, through every weir and gate. Somewhere a bell rings that has not rung in four hundred years. This time the world will be <b class="g">kinder</b>.' },
+  { h: 'But...', p: 'The water remembers every ruler who ever drank it. They rise again, stronger and hungrier than before. The Soul walks on: <b class="r">a new journey begins</b>.' },
 ];
 
 // the ten fallen kings (the final boss of each chapter)

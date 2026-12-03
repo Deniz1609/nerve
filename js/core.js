@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 69;
+const GAME_V = 70;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -51,12 +51,13 @@ const store = {
   del(k) { try { localStorage.removeItem('nerve.' + k); } catch (e) { /* ignore */ } },
 };
 const settings = Object.assign({ sound: true, music: true, musVol: 1, sfxVol: 1, haptics: true, shake: true, sens: 'normal', skin: 'classic', trail: 'none' }, store.get('settings', {}));
+settings.dev = false; // v70: dev mode is gone from the released game
 const saveSettings = () => store.set('settings', settings);
 // language (tl = translate): English text is the key; js/lang_de.js fills DE and translates the data at boot. Changing it reloads.
 const LANG = settings.lang === 'de' ? 'de' : 'en';
 const DE = {};
 // v36: a PC (a mouse that can hover): no thumb pad, mouse and keyboard controls (see desk.js)
-const IS_PC = /[?&]pc(&|=|$)/.test(location.search) || !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches); // ?pc forces it (testing)
+const IS_PC = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]pc(&|=|$)/.test(location.search)) || !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches); // ?pc forces it (testing)
 function tl(s, ...a) { let r = LANG === 'de' && DE[s] != null ? DE[s] : s; if (a.length) r = r.replace(/\{(\d)\}/g, (m, i) => (a[+i] == null ? '' : a[+i])); return r; }
 // permanent progress: journey = prestige level, chapter = highest open chapter in that journey,
 // rush = boss rush open, weapons/weapon = mythic blades (the Abyss Sword)
@@ -64,8 +65,10 @@ const unlocks = Object.assign({ skins: ['classic'], trails: ['none'], techs: [],
 const saveUnlocks = () => store.set('unlocks', unlocks);
 function unlock(kind, id) { const l = unlocks[kind]; if (l.includes(id)) return false; l.push(id); store.set('unlocks', unlocks); return true; }
 let Q; try { Q = new URLSearchParams(location.search); } catch (e) { Q = new URLSearchParams(''); }
-const DBG = { god: Q.has('god'), fast: clamp(+(Q.get('fast') || 1) || 1, .25, 8) };
-const TEST = DBG.god || Q.has('test') || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// the test switches in the address (?god, ?fast) only work on the developer's own machine, never on the live site
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const DBG = { god: LOCAL && Q.has('god'), fast: LOCAL ? clamp(+(Q.get('fast') || 1) || 1, .25, 8) : 1 };
+const TEST = LOCAL;
 function buzz(p) { if (!settings.haptics) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not allowed */ } }
 
 // =====================================================================

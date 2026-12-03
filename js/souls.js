@@ -8,7 +8,7 @@
 // v36: five attributes. Faith is part of Intelligence now, Endurance is gone (old saves: see fgMigrate in forge.js)
 const STAT_KEYS = ['vig', 'mnd', 'str', 'dex', 'int'];
 const STAT_INFO = {
-  vig: { name: 'Vigor', short: 'VIG', desc: 'Gives you more hearts: three at first, one more at 20 Vigor and every 4 after, up to ten.' },
+  vig: { name: 'Vigor', short: 'VIG', desc: 'Gives you more hearts: three at first, one more at 20 Vigor and every 5 after, up to eight.' },
   mnd: { name: 'Mind', short: 'MND', desc: 'Opens more spell slots at 14, 22 and 32: up to four spells charge in a fight.' },
   str: { name: 'Strength', short: 'STR', desc: 'Damage of heavy weapons. Axes, hammers and greatswords need it.' },
   dex: { name: 'Dexterity', short: 'DEX', desc: 'Damage of nimble weapons. Daggers, katanas and estocs need it.' },
@@ -132,10 +132,10 @@ const START_WEAPON = 'shortsword';
 const SHIELDS = {
   knightshield: { name: 'Knight\'s Shield', r: 1, blocks: 1, lore: 'Oak and iron, scarred by a hundred blows. It still holds.' },
   buckler: { name: 'Grey Buckler', r: 1, blocks: 1, ab: 'parry', lore: 'Small enough to be quick. A block with it charges your spells like a hit.' },
-  boneshield: { name: 'Ossuary Shield', r: 2, blocks: 1, ab: 'mend', lore: 'Ribs bound in hide. A block with it mends 6% of your HP.' },
+  boneshield: { name: 'Ossuary Shield', r: 2, blocks: 1, ab: 'mend', lore: 'Ribs bound in hide. A block with it mends a fifth of a heart.' },
   goldshield: { name: 'Gilded Kite Shield', r: 3, blocks: 2, lore: 'A herald\'s shield. The gold is thin, the oak below is not.' },
   verdigris: { name: 'Verdigris Greatshield', r: 3, blocks: 3, slow: .12, lore: 'Green with age and very heavy: blocks three hits, but your weapon returns a little slower.' },
-  crimsonshield: { name: 'Crimson Tower Shield', r: 4, blocks: 3, ab: 'mend', lore: 'Painted with the blood of the siege. Every block mends 6% of your HP.' },
+  crimsonshield: { name: 'Crimson Tower Shield', r: 4, blocks: 3, ab: 'mend', lore: 'Painted with the blood of the siege. Every block mends a fifth of a heart.' },
   abyssshield: { name: 'Shield of the Shut Book', r: 5, blocks: 3, ab: 'ward', lore: 'It remembers every blow. Blocks three hits, and the first block of a fight returns as a new ward.' },
 };
 for (const id in SHIELDS) SHIELDS[id].id = id;
@@ -209,7 +209,6 @@ function makeStock(w, j = 1) {
   const take = (list, n, k) => { const out = []; let src = list.slice(); for (let i = 0; i < n && src.length; i++) { const it = weighted(src, (x) => rw(x.r)); out.push({ kind: k, id: it.id, price: itemPrice(k, it.id), sold: false }); src = src.filter((x) => x !== it); } return out; };
   const items = take(pool(WEAPONS, 'weapon'), 2 + (w >= 4), 'weapon').concat(take(pool(SHIELDS, 'shield'), 1, 'shield'), take(pool(SPELLS, 'spell'), 3, 'spell'));
   items.push({ kind: 'mat', id: 'shard', price: Math.round((500 + 220 * w) / 10) * 10, left: 2 + Math.floor(w / 3), sold: false });
-  if (run.vialMax < VIAL_MAX) items.push({ kind: 'vial', id: 'vial', price: vialPrice(w), sold: false });
   return items;
 }
 

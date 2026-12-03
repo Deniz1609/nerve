@@ -568,6 +568,9 @@ function hitMark(cat) {
   R.hfx = R.hfx || []; if (R.hfx.length > 3) R.hfx.shift();
   R.hfx.push({ src: pick(hitSheets(cat)), t0: G.time, ox: rand(-.32, .32), oy: rand(-.5, .12), s: rand(.9, 1.12) });
 }
+// v70: weapon effects grow with your own hit, never with the foe's health (a share of its health made long fights short)
+const bleedK = (p) => (p || .06) * 25; // a bleed deals this many of the hit that opened it (6% -> 1.5x)
+const FREEZE_T = 2.5, HOLY_HEAL = .006; // seconds a foe stays frozen; share of three hearts each holy hit heals
 function landHit(f) {
   const B = R.boss; if (!B || G.phase !== 'play') return;
   hitMark(f.kind === 'spell' ? SCHOOL_CAT[SPELLS[f.spell].school] : FX_CAT[stats.weapon.fx] || 'blast');
@@ -575,7 +578,7 @@ function landHit(f) {
   let dmg = f.dmg; if (R.empower > 0) { R.empower--; dmg *= 2; }
   const Wp = stats.weapon, fx = Wp.fx, ab = Wp.ab, col = fx ? WFX[fx].col : null;
   if (ab === 'sunder' && B.hp / B.max < .4) dmg *= 1.5;
-  if (ab === 'tide') { dmg *= 1 + R.tide; R.tide = Math.min(.6, R.tide + .06); }
+  if (ab === 'tide') { dmg *= 1 + R.tide; R.tide = Math.min(.3, R.tide + .03); } // v70: up to +30%, lost when you are hit
   if (ab === 'grief' && R.grief) { R.grief = false; dmg *= 3; const b0 = bossArena(); pop(b0.x, b0.y - 14, tl('VENGEANCE'), '#e0203a', true); }
   R.hitBy = /scythe|reaper/i.test(Wp.id + ' ' + Wp.name) ? 'scythe' : Wp.cls;
   bossHit(dmg, col);
@@ -591,14 +594,14 @@ function landHit(f) {
       if (fx === 'bleed') {
         pop(ba.x, ba.y - 10, tl('BLOODLETTING'), WFX.bleed.col, true); Snd.crack(); G.shake = Math.max(G.shake, .5);
         for (let i = 0; i < 26; i++) SP.push({ x: bossA.cx + rand(-1, 1) * bossA.size * .3, y: bossA.cy, vx: rand(-200, 200), vy: rand(-220, 40), g: 420, t: 0, life: rand(.4, .8), col: pick(['#8a0612', '#c0182a', '#e0203a']), sz: rand(2, 4.5) });
-        bossHit(B.max * (Wp.fxPct || .06), WFX.bleed.col, true);
-      } else if (fx === 'frost') { B.freezeT = 6; B.freezeHits = 1; pop(ba.x, ba.y - 10, tl('FROSTBITE'), WFX.frost.col, true); Snd.freeze(); bossHit(B.max * .04, WFX.frost.col, true); }
-      else { R.rotT = 20; R.rotTick = 1; pop(ba.x, ba.y - 10, tl('ROT'), WFX.poison.col, true); Snd.squish(); }
+        bossHit(dmg * bleedK(Wp.fxPct), WFX.bleed.col, true);
+      } else if (fx === 'frost') { B.freezeT = FREEZE_T; B.freezeHits = 1; pop(ba.x, ba.y - 10, tl('FROSTBITE'), WFX.frost.col, true); Snd.freeze(); bossHit(dmg, WFX.frost.col, true); }
+      else { R.rotT = 20; R.rotTick = 1; R.rotDmg = Math.max(R.rotDmg || 0, dmg * .2); pop(ba.x, ba.y - 10, tl('ROT'), WFX.poison.col, true); Snd.squish(); }
       if (G.phase !== 'play') return;
     }
   } else if (fx === 'fire') { B.burnT = Math.max(B.burnT || 0, 3); B.burnDps = Math.max(B.burnDps || 0, dmg * .25 / 3); }
   else if (fx === 'bolt') { G.bolt = Math.max(G.bolt || 0, .22); Snd.zap(); }
-  else if (fx === 'holy') { const v = Math.round(HEAL_REF * .02); heal(v); pop(H.x, H.y - 7, heartTxt(v), '#ffd98a'); }
+  else if (fx === 'holy') { const v = HEAL_REF * HOLY_HEAL; heal(v); pop(H.x, H.y - 7, heartTxt(v), '#ffd98a'); }
   techHit();
 }
 function spellLand(f) {
@@ -635,7 +638,7 @@ function bossStatus(h) {
   const B = R.boss; if (!B) return;
   if (B.freezeT > 0) B.freezeT = Math.max(0, B.freezeT - h);
   if (B.burnT > 0) { B.burnT -= h; B.burnAcc = (B.burnAcc || 0) + h; if (B.burnAcc >= .5) { B.burnAcc -= .5; bossHit((B.burnDps || 0) * .5, '#ff7a2a', true); if (G.phase !== 'play') return; } if (B.burnT <= 0) B.burnDps = 0; }
-  if (R.rotT > 0) { R.rotT -= h; R.rotTick -= h; if (R.rotTick <= 0) { R.rotTick += 1; bossHit(B.max * .005, WFX.poison.col, true); if (G.phase !== 'play') return; } }
+  if (R.rotT > 0) { R.rotT -= h; R.rotTick -= h; if (R.rotTick <= 0) { R.rotTick += 1; bossHit(R.rotDmg || 0, WFX.poison.col, true); if (G.phase !== 'play') return; } }
 }
 // gargoyles sit on the walls, just outside the arena
 function gargPos(g) { return g.side === 3 ? { x: -1.6, y: g.q } : g.side === 1 ? { x: 101.6, y: g.q } : { x: g.q, y: -1.6 }; }
@@ -1436,7 +1439,7 @@ function hurt() {
   }
   if (R.mode === 'catch') return false;
   const dmg = R.dmg; // v45: one heart, always
-  run.hp = Math.max(0, run.hp - dmg); R.flawless = false; run.st.hits++; if (stats.weapon.ab === 'grief') R.grief = true;
+  run.hp = Math.max(0, run.hp - dmg); R.flawless = false; run.st.hits++; if (stats.weapon.ab === 'grief') R.grief = true; R.tide = 0;
   pop(H.x, H.y - 6, heartTxt(dmg, '-'), '#e04848');
   if (Math.random() < .6) setTimeout(() => bossSay('hit'), 250);
   H.inv = stats.iframes; G.hitstop = .12; G.shake = 1; G.flash = 1;
@@ -1470,7 +1473,7 @@ function simStep(h) {
   if (R.mode === 'catch') { catchUpdate(h); return; }
   const B = R.boss;
   R.stillT = Math.max(0, (R.stillT || 0) - h);
-  const slow = (B && B.freezeT > 0) || R.stillT > 0 ? .5 : 1; // a frozen (or stilled) foe attacks at half speed
+  const slow = (B && B.freezeT > 0) || R.stillT > 0 ? .75 : 1; // v70: a frozen (or stilled) foe attacks a quarter slower (it was half: frost weapons kept every foe slowed)
   R.stunT = Math.max(0, R.stunT - h); R.slowT = Math.max(0, R.slowT - h); R.eclipseT = Math.max(0, R.eclipseT - h);
   R.breathT = Math.max(0, (R.breathT || 0) - h); standUpdate(h);
   if (!R.halt && (R.main.p || !(R.stunT > 0))) runTrack(R.main, h * slow, false); // a stun delays the next attack, it never freezes one half way
@@ -2377,13 +2380,13 @@ function drawBlood(c, x, y, S) {
 }
 function weaponAbility(ab, dmg, col, ba) {
   const B = R.boss;
-  if (ab === 'ward' && R.hitN % 4 === 0 && R.shield < (stats.blocks || 0) + 2) { R.shield++; pop(H.x, H.y - 7, tl('WARDED'), '#ffd98a', true); Snd.block(); }
-  else if (ab === 'still') R.stillT = Math.max(R.stillT || 0, 1.5);
+  if (ab === 'ward' && R.hitN % 10 === 0 && R.shield < (stats.blocks || 0) + 1) { R.shield++; pop(H.x, H.y - 7, tl('WARDED'), '#ffd98a', true); Snd.block(); }
+  else if (ab === 'still') { if (R.hitN % 4 === 0) R.stillT = Math.max(R.stillT || 0, 1.5); }
   else if (ab === 'echo' && Math.random() < .3) later(.18, () => { if (G.phase === 'play' && R.boss) { const b1 = bossArena(); bossHit(dmg * .6, col, true); pop(b1.x + rand(-8, 8), b1.y + 6, fmtDmg(dmg * .6), col || '#c8b4ff'); } });
   else if (ab === 'kindle') spellCharge(.5); // v62: each hit charges the spells half again
-  else if (ab === 'storm' && R.hitN % 3 === 0) { R.stunT = Math.max(R.stunT, 1); pop(ba.x, ba.y - 12, tl('STUNNED'), '#ffe27a', true); G.bolt = .3; }
-  else if (ab === 'drink') { const v = Math.round(HEAL_REF * .03); heal(v); pop(H.x, H.y - 7, heartTxt(v), '#c0182a'); }
-  else if (ab === 'mirror') { let n = 0; for (const b of W.bullets) if (!b.fade && Math.hypot(b.x - H.x, b.y - H.y) < 18) { b.fade = true; b.t = 0; n++; } if (n) burstParts(H.x, H.y, 14, '#c8b4ff', 30, .4); }
+  else if (ab === 'storm' && R.hitN % 6 === 0) { R.stunT = Math.max(R.stunT, 1); pop(ba.x, ba.y - 12, tl('STUNNED'), '#ffe27a', true); G.bolt = .3; }
+  else if (ab === 'drink') { const v = HEAL_REF * .01; heal(v); pop(H.x, H.y - 7, heartTxt(v), '#c0182a'); }
+  else if (ab === 'mirror') { let n = 0; for (const b of W.bullets) if (!b.fade && Math.hypot(b.x - H.x, b.y - H.y) < 12) { b.fade = true; b.t = 0; n++; } if (n) burstParts(H.x, H.y, 14, '#c8b4ff', 30, .4); }
 }
 // some kings rise again at half health: a breath, a roar, and then they fight harder and burn
 function phaseTwo() {

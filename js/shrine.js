@@ -12,7 +12,7 @@ const MATS = {
   slab: { name: 'Exotic Smithing Stone', r: 5, desc: 'A stone the kings kept for themselves, warm to the touch. The Smith needs one for the final step of any weapon.' },
 };
 const MAT_SVG = {};
-const matIcon = (k, size = 44) => `<span class="it-art mat ${k}" style="width:${size}px;height:${size}px"><i></i></span>`;
+const matIcon = (k, size = 44) => `<canvas class="it-art fgc hs" data-fg="hs:${k}" style="width:${size}px;height:${size}px"></canvas>`; // v70: painted (release.js)
 const bsoulIcon = (size = 44) => `<span class="it-art bsoul" style="width:${size}px;height:${size}px"><i></i></span>`;
 const KING_WEAPON = (a) => 'kw' + (a + 1);
 const bsoulName = (a) => tl('Soul of {0}', BOSSES[WORLDS[a].final].name);
@@ -66,8 +66,7 @@ hubHTML = function () {
     <div class="grow"></div>
     <div class="shrine">${['keeper', 'smith', 'merchant', 'crone'].map(npc).join('')}</div>
     <div class="bf-grid">
-      ${tile('fireinv', 'swords', tl('Inventory'))}${tile('firetravel', 'journey', tl('Journey'))}${tile('fireexit', 'leave', tl('Leave'), 'exit')}
-      ${tile('how', 'book', tl('Info'))}${tile('settings', 'gear', LANG === 'de' ? 'Optionen' : tl('Settings'))}${tile('firequit', 'door', tl('Save & Quit'), 'quit')}
+      ${tile('fireinv', 'swords', tl('Inventory'))}${tile('firetravel', 'journey', tl('Journey'))}${tile('settings', 'gear', LANG === 'de' ? 'Optionen' : tl('Settings'))}${tile('firequit', 'door', tl('Save & Quit'), 'quit')}${tile('fireexit', 'leave', tl('Leave'), 'exit')}
     </div>`;
 };
 COACH.length = 0;

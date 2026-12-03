@@ -633,7 +633,7 @@ function nodeInfo(n) {
     return { tag, name: n.k === 5 ? tl('The King') : n.k === 4 ? tl('The Commander') : tl('A Foe'), desc: [was, blood].filter(Boolean).join('<br>') || `<span class="dim">${n.k === 4 ? tl('A commander of the king.') : tl('A servant of the soured kingdom.')}</span>`, art: `<canvas data-boss="${n.boss}"></canvas>`, btn: tl('Fight') };
   }
   if (n.type === 'fire') return { fire: true, btn: tl('Sit') };
-  if (n.type === 'merchant') { const M = merchantOf(run.world); return { tag: [tl('MERCHANT {0} OF {1}', run.world, FINAL_WORLD), 'var(--gold)'], name: M.name, desc: tl('Spells, weapons and vial shards, for souls.'), art: '<img class="np-portrait" src="art/merchant.webp" alt="">', btn: tl('Trade') }; }
+  if (n.type === 'merchant') { const M = merchantOf(run.world); return { tag: [tl('MERCHANT {0} OF {1}', run.world, FINAL_WORLD), 'var(--gold)'], name: M.name, desc: tl('Weapons, spells and materials, for souls.'), art: '<img class="np-portrait" src="art/merchant.webp" alt="">', btn: tl('Trade') }; }
   if (n.type === 'casino') return { tag: [tl('GAMBLER’S DEN'), 'var(--violet)'], name: CASINO_GAMES[n.game], desc: tl('One free play, then more for souls.'), icon: 'dice', btn: tl('Enter') };
   if (n.type === 'vault') { const g = CATCH_GAMES[n.game]; return { tag: [tl('A TRIAL'), 'var(--gold)'], name: g.name, desc: tl('Win the trial for a hidden prize.'), art: '<canvas data-prize="0"></canvas>', btn: tl('Play') }; }
   return { tag: [tl('DANGER'), 'var(--blood)'], name: '???', desc: tl('You feel a dangerous presence from this place.'), icon: 'skull', btn: tl('Approach') };
@@ -749,7 +749,7 @@ function renderPrep() {
     <div class="pr-head"><canvas data-boss="${cfg.boss}"></canvas><div><small>${fightTag(cfg)}</small><h2 class="riso">${b.name}</h2>${kg != null ? `<i class="dim">${tl('Once {0}.', KINGS[kg].was)}</i>` : ''}${cfg.debuff ? `<span class="debuff">${DEBUFFS[cfg.debuff].name}</span>` : ''}</div></div>
     <div class="pr-you"><canvas class="pr-hero" width="112" height="112"></canvas><div class="pr-me"><span class="lv">${tl('LV {0}', stats.level)}</span>${hpBarHTML(run.hp, stats.maxHP)}</div></div>
     <div class="pr-eq"><span class="pr-lab">${tl('Equipment')}</span>${gearIcons(40)}</div>
-    <div class="row pr-row"><button class="btn ghost" data-a="prepback">${tl('Back')}</button><button class="btn ghost pr-flask ${run.vials > 0 && run.hp < stats.maxHP ? '' : 'off'}" data-a="prepdrink" aria-label="${tl('Healing Flask')}">${svg('vial', 1.6)}<span>${tl('Healing Flask')}</span><b>${run.vials}</b></button><button class="btn" data-a="prepgo">${tl('Fight')}</button></div></div></div>`;
+    <div class="row pr-row"><button class="btn ghost" data-a="prepback">${tl('Back')}</button><button class="btn" data-a="prepgo">${tl('Fight')}</button></div></div></div>`;
   modal.classList.add('on'); paintCritters(modal); paintHero(modal.querySelector('.pr-hero'));
 }
 // v39: the Soul itself beside its level and health, the way it stands on the map
@@ -780,7 +780,7 @@ function prepInfo() {
     <div class="ic-table">${row(Wp.name, tl('{0} damage', stats.ar) + (stats.lacking.length ? ` · <span class="r">${tl('too weak')}</span>` : ''))}
       ${stats.shield ? row(stats.shield.name, stats.blocks === 1 ? tl('blocks 1 hit') : tl('blocks {0} hits', stats.blocks)) : ''}
       ${sp.map((id) => row(SPELLS[id].name, spellEffectTxt(id, run.stats) || SCHOOL[SPELLS[id].school].name)).join('')}</div>
-    <p class="ic-note">${tl('Touch your weapon when it appears to strike. A sigil is a spell: touch it to cast. Every hit costs HP; drink a vial before the fight to heal.')}</p>
+    <p class="ic-note">${tl('Touch your weapon when it appears to strike. A sigil is a spell: touch it to cast. Every hit costs a heart.')}</p>
     <button class="btn" data-a="prepinfoback">${tl('Back')}</button></div>`, true);
 }
 function drinkVial(after) {
@@ -959,7 +959,7 @@ function itemCard(kind, key, o = {}) {
     if (A.lacking.length) warn = tl('Too weak to wield it properly: damage is almost halved.');
     lore = W.lore; }
   else if (kind === 'shield') { const S = SHIELDS[key]; r = S.r; name = S.name; type = tl('Shield'); what = tl('SHIELD');
-    rows = row(tl('Blocks'), S.blocks === 1 ? tl('1 hit in every fight') : tl('{0} hits in every fight', S.blocks)) + (S.ab ? row(tl('Ability'), tl({ parry: 'A block charges every spell like a hit.', mend: 'A block mends 6% of your HP.', ward: 'The first block of a fight returns as a new ward.' }[S.ab])) : '') + (S.slow ? row(tl('Weight'), tl('Your weapon returns 12% slower.')) : ''); lore = S.lore; }
+    rows = row(tl('Blocks'), S.blocks === 1 ? tl('1 hit in every fight') : tl('{0} hits in every fight', S.blocks)) + (S.ab ? row(tl('Ability'), tl({ parry: 'A block charges every spell like a hit.', mend: 'A block mends a fifth of a heart.', ward: 'The first block of a fight returns as a new ward.' }[S.ab])) : '') + (S.slow ? row(tl('Weight'), tl('Your weapon returns 12% slower.')) : ''); lore = S.lore; }
   else if (kind === 'spell') { const S = SPELLS[key], lack = spellLacks(key, s); r = S.r; name = S.name; type = SCHOOL[S.school].name; what = tl('SPELL');
     rows = row(tl('Effect'), spellEffectTxt(key, s) || '—') + row(tl('Charge'), tl('{0} hits on the foe', spellNeed(key))) + row(tl('Requires'), req(S.req)); // v62: charged by your hits
     if (lack.length) warn = tl('You cannot cast it yet.');
@@ -1025,7 +1025,7 @@ function hubHTML() {
     <div class="grow"></div>
     <div class="bf-grid">
       ${tile('firelevel', 'levelup', tl('Level Up'))}${tile('fireinv', 'swords', tl('Inventory'))}${tile('firetravel', 'journey', tl('Journey'))}
-      ${tile('how', 'book', tl('Info'))}${tile('settings', 'gear', LANG === 'de' ? 'Optionen' : tl('Settings'))}${tile('firequit', 'door', tl('Save & Quit'), 'quit')}${tile('fireexit', 'leave', tl('Leave'), 'exit')}
+      ${tile('settings', 'gear', LANG === 'de' ? 'Optionen' : tl('Settings'))}${tile('firequit', 'door', tl('Save & Quit'), 'quit')}${tile('fireexit', 'leave', tl('Leave'), 'exit')}
     </div>`;
 }
 function renderFire(anim) {
@@ -1255,7 +1255,7 @@ function rushIntro() {
   const li = lastSlot(); if (li == null) return deny(tl('The Boss Rush needs a character. Begin a game first.'));
   sheetActs = [{ fn: closeModal }, { fn: () => { closeModal(); rushStart(); } }];
   openModal(`<div class="dialog danger"><h2 class="riso">${tl('Boss Rush')}</h2>
-    <p>${tl('All {0} kings, one after another, with your character as it is. You get back 30% of your HP after every king.', FINAL_WORLD)}</p>
+    <p>${tl('All {0} kings, one after another, with your character as it is. Your hearts fill again after every king.', FINAL_WORLD)}</p>
     <p>${unlocks.rushDone ? tl('You have already won the {0}.', `<b style="color:${RHEX[6]}">${WEAPONS.abyss.name}</b>`) : tl('Clear it to win the mythic {0}.', `<b style="color:${RHEX[6]}">${WEAPONS.abyss.name}</b>`)}</p>
     <p class="dim">${tl('No souls are won or lost in the rush.')}</p>
     <div class="row"><button class="btn ghost" data-a="sheet" data-i="0">${tl('Back')}</button><button class="btn" data-a="sheet" data-i="1">${tl('Begin')}</button></div></div>`, true);
@@ -1278,7 +1278,7 @@ function rushNext() {
     <div class="rush-next"><canvas data-boss="${WORLDS[w - 1].final}"></canvas><small>${tl('CHAPTER {0}', w)}</small><h2 class="riso">${b.name}</h2><p class="dim">${tl('Once {0}.', KINGS[b.king].was)}</p><p>${KINGS[b.king].story}</p></div>
     <div class="rush-prog">${WORLDS.map((_, i) => `<i class="${i < run.rushIdx ? 'done' : i === run.rushIdx ? 'now' : ''}"></i>`).join('')}</div>
     <div class="grow"></div>
-    <div class="row"><button class="btn ghost" data-a="rushquit">${tl('Give up')}</button><button class="btn ghost ${run.vials > 0 && run.hp < stats.maxHP ? '' : 'off'}" data-a="rushdrink">${svg('vial', 1.8)} ${run.vials}</button><button class="btn" data-a="rushfight">${tl('Fight')}</button></div>
+    <div class="row"><button class="btn ghost" data-a="rushquit">${tl('Give up')}</button><button class="btn" data-a="rushfight">${tl('Fight')}</button></div>
   </div>`);
   paintCritters();
 }
@@ -1369,7 +1369,7 @@ function openSettings() {
     <div class="set-row"><div>${tl('Language')}</div><div class="seg"><button class="${LANG === 'en' ? 'on' : ''}" data-a="lang" data-k="en">English</button><button class="${LANG === 'de' ? 'on' : ''}" data-a="lang" data-k="de">Deutsch</button></div></div>
   </div>
   <button class="btn ghost" data-a="how">${tl('How to play')}</button>
-  <div class="set-test"><small>${tl('TEST TOOLS')}</small><div class="row"><button class="btn ghost small ${settings.dev ? 'devon' : ''}" data-a="devmode">${tl('Dev mode')}: ${settings.dev ? tl('On') : tl('Off')}</button><button class="btn ghost small" data-a="resetall">${tl('Reset progress')}</button></div></div>
+  <div class="set-test"><button class="btn ghost small" data-a="resetall">${tl('Reset progress')}</button></div>
   <button class="btn" data-a="close">${tl('Done')}</button></div>`, true);
 }
 // v39: the volume sliders take effect while you drag them
@@ -1401,15 +1401,9 @@ function resetAll() {
 }
 // dev mode: endless souls, every chapter one tap away, every foe open
 function devSouls() { if (settings.dev && run && !run.rush) run.souls = Math.max(run.souls || 0, 999999999); }
-function devChapters() {
-  openModal(`<div class="dialog"><h2 class="riso">${tl('Dev mode')}</h2><p class="st-note">${tl('Travel to any chapter.')}</p>
-    <div class="dev-ch">${WORLDS.map((W, i) => `<button class="btn ghost small ${run.world === i + 1 ? 'on' : ''}" data-a="devtravel" data-k="${i + 1}">${i + 1}. ${W.name}</button>`).join('')}</div>
-    <button class="btn" data-a="close">${tl('Back')}</button></div>`, true);
-}
 function openRunMenu() {
-  sheetActs = [{ fn: () => { closeModal(); openSettings(); } }, { fn: () => { closeModal(); saveRun(); showTitle(); } }, { fn: closeModal }, { fn: () => { closeModal(); devChapters(); } }];
+  sheetActs = [{ fn: () => { closeModal(); openSettings(); } }, { fn: () => { closeModal(); saveRun(); showTitle(); } }, { fn: closeModal }];
   openModal(`<div class="dialog"><h2 class="riso">${tl('Menu')}</h2>
-    ${settings.dev && !run.rush ? `<button class="btn ghost" data-a="sheet" data-i="3">${tl('Dev mode')}: ${tl('Travel to any chapter')}</button>` : ''}
     <button class="btn ghost" data-a="sheet" data-i="0">${tl('Settings')}</button>
     <button class="btn ghost" data-a="sheet" data-i="1">${tl('Save and return to the main menu')}</button>
     <button class="btn" data-a="sheet" data-i="2">${tl('Back')}</button></div>`, true);
@@ -1447,9 +1441,6 @@ const A = {
   lore: () => showPages(LORE_INTRO, null, tl('Close')),
   how: openHow, settings: openSettings, close: closeModal, runmenu: openRunMenu,
   lang: (el) => setLang(el.dataset.k),
-  devmode: () => { if (settings.dev) { settings.dev = false; saveSettings(); closeModal(); toast(tl('Dev mode is off.')); return; }
-    confirmBox(tl('Turn on dev mode?'), tl('For testing: unlocks every chapter, technique, heart and the Boss Rush, gives your character every item and endless souls, and lets you travel to any chapter and fight any foe at any time (from the map menu).'), tl('Turn on'), () => { settings.dev = true; saveSettings(); unlockAll(); devSouls(); saveRun(); toast(tl('Dev mode is on: every chapter and foe is open, souls are endless.')); }); },
-  devtravel: (el) => { const n = +el.dataset.k; if (!run || !n) return; closeModal(); run.blood = null; enterChapter(n); refreshStats(); run.hp = stats.maxHP; run.vials = run.vialMax; devSouls(); saveRun(); Snd.kindle(); showMap(); },
   resetall: resetAll,
   stab: (el) => { invTab = el.dataset.k; renderFire(); }, sitem: (el) => storageItem(el.dataset.k, el.dataset.i),
   enter: enterSelected,

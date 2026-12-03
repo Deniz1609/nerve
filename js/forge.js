@@ -4,7 +4,7 @@
 // Souls on the old curve (a level costs thousands, a king leaves tens of thousands). Hushstone in five kinds
 // (shard +0-3, large shard +3-6, chunk +6-9, slab for the last step, glimmering hushstone for unique arms).
 // Infusions with gems at the Smith, more of them for every king's coal. Resins that coat the weapon for a fight, and
-// spells that buff it for a while. Catalysts that carry spells, reinforced like weapons. Bone Ash for stronger vials.
+// spells that buff it for a while. Catalysts that carry spells, reinforced like weapons.
 // Every foe has an element it fears and one it shrugs off.
 // =====================================================================
 
@@ -16,7 +16,6 @@ Object.assign(MATS, {
   lshard: { name: 'Large Hushstone Shard', r: 2, desc: 'A fist of hushstone. The Smith reinforces a weapon with it from +3 to +6.' },
   chunk: { name: 'Hushstone Chunk', r: 3, desc: 'Dense hushstone from deep in the quarries. The Smith reinforces a weapon with it from +6 to +9.' },
   twinkle: { name: 'Glimmering Hushstone', r: 4, desc: 'Hushstone with a light inside. Unique arms, the epic and legendary ones and their catalysts, are reinforced with it up to +4.' },
-  ash: { name: 'Pilgrim’s Bone Ash', r: 4, desc: 'The ash of a pilgrim who reached the Sacred Water too late. Offered to the Firekeeper, it makes every Heart Vial heal more.' },
 });
 // infusions (v36): the affinities of Elden Ring that fit the five attributes. Heavy, Keen and Quality are known from
 // the start; a king's coal teaches the Smith the others (Raw, Abyssal, Flame Art and Occult are gone).
@@ -36,7 +35,7 @@ const FG_INF = {
 const FG_INF_OLD = { leaden: 'heavy', even: 'quality', bare: 'quality', rime: 'cold', lucid: 'magic', ember: 'fire', crimson: 'blood', storm: 'lightning', hallowed: 'lightning', sacred: 'lightning', rot: 'poison', abyssal: 'magic' };
 // a king's coal teaches the Smith new infusions (from: the chapter, counted from 0, whose king carries it)
 const FG_COAL = {
-  verdigris: { name: 'Glintstone Coal', col: '#7fa8ff', from: 1, inf: ['magic', 'cold'] }, tallow: { name: 'Red-Hot Coal', col: '#ff7a2a', from: 3, inf: ['fire'] },
+  verdigris: { name: 'Starglass Coal', col: '#7fa8ff', from: 1, inf: ['magic', 'cold'] }, tallow: { name: 'Red-Hot Coal', col: '#ff7a2a', from: 3, inf: ['fire'] },
   beacon: { name: 'Sanctified Coal', col: '#ffe27a', from: 5, inf: ['lightning'] }, lacquer: { name: 'Black Coal', col: '#d0203a', from: 7, inf: ['blood', 'poison'] },
 };
 // resins coat the weapon for one whole fight
@@ -194,11 +193,11 @@ function fgBuffHit(dmg) {
   const B = R.boss, ba = bossArena();
   if (bf.fx === 'fire') { B.burnT = Math.max(B.burnT || 0, 3); B.burnDps = Math.max(B.burnDps || 0, dmg * .25 / 3); }
   else if (bf.fx === 'bolt') { G.bolt = Math.max(G.bolt || 0, .22); Snd.zap(); }
-  else if (bf.fx === 'holy') { const v = Math.round(HEAL_REF * .02); heal(v); pop(H.x, H.y - 7, heartTxt(v), '#ffd98a'); }
+  else if (bf.fx === 'holy') { const v = HEAL_REF * HOLY_HEAL; heal(v); pop(H.x, H.y - 7, heartTxt(v), '#ffd98a'); }
   else if (bf.fx === 'frost' || bf.fx === 'bleed') {
     bf.n = (bf.n || 0) + 1; if (bf.n < (bf.fxN || 5)) return; bf.n = 0;
-    if (bf.fx === 'frost') { B.freezeT = 6; pop(ba.x, ba.y - 10, tl('FROSTBITE'), WFX.frost.col, true); Snd.freeze(); bossHit(B.max * .04 * fgElMul(['frost']), WFX.frost.col, true); }
-    else { pop(ba.x, ba.y - 10, tl('BLOODLETTING'), WFX.bleed.col, true); Snd.crack(); bossHit(B.max * (bf.fxPct || .06) * fgElMul(['bleed']), WFX.bleed.col, true); }
+    if (bf.fx === 'frost') { B.freezeT = FREEZE_T; pop(ba.x, ba.y - 10, tl('FROSTBITE'), WFX.frost.col, true); Snd.freeze(); bossHit(dmg * fgElMul(['frost']), WFX.frost.col, true); }
+    else { pop(ba.x, ba.y - 10, tl('BLOODLETTING'), WFX.bleed.col, true); Snd.crack(); bossHit(dmg * bleedK(bf.fxPct) * fgElMul(['bleed']), WFX.bleed.col, true); }
   }
 }
 const _landHitF = landHit;
@@ -301,7 +300,7 @@ const vialHealFg = () => VIAL_HEAL + .05 * Math.min(5, (run && run.vialLv) || 0)
 // v36: fixed, like a boss in the old games: no rolls. Each chapter's stones (shards in 1-3, large shards in 4-6, chunks
 // in 7-10), a gem at the third foe, the champion and the commander, the chapter's resin at the second foe and the
 // champion. A king leaves a slab, glimmering hushstone, the next chapter's stones, its coal (chapters 2, 4, 6, 8) with a
-// gem for every infusion it teaches, Bone Ash in every second chapter, and its soul. One +10 weapon needs 6 + 6 + 6
+// gem for every infusion it teaches, and its soul. One +10 weapon needs 6 + 6 + 6
 // stones and a slab; a chapter gives 10-12 of its kind, so a main weapon keeps pace and a second one can follow.
 const fgGemsOpen = (w) => Object.keys(FG_INF).filter((g) => !FG_INF[g].coal || FG_COAL[FG_INF[g].coal].from < w);
 const fgResinsOpen = (w) => Object.keys(FG_RESIN).filter((r) => FG_RESIN[r].from <= w);
@@ -315,13 +314,12 @@ shrineSpoils = function (cfg) {
   const give = (k, n = 1, tag) => { if (!MATS[k] || n <= 0) return; M[k] = (M[k] || 0) + n; out.push({ html: `${fgIcon(k, 34)}<span><small>${tag || tl('MATERIAL')}</small><b>${tl(MATS[k].name)}${n > 1 ? ' ×' + n : ''}</b></span>` }); };
   const tier = fgTier(w), elem = fgGemsOpen(w).filter((g) => FG_INF[g].coal), gemA = FG_BASE_GEMS[(w + fgSlot(cfg)) % 3];
   const gemB = elem.length ? elem[(w * 3 + fgSlot(cfg)) % elem.length] : FG_BASE_GEMS[(w + 1) % 3];
-  if (cfg.secret) { give(tier, 3); give('twinkle', 2); give('g_' + gemB, 1, tl('GEM')); give('ash', 1, tl('FOR THE FIREKEEPER')); return out; }
+  if (cfg.secret) { give(tier, 3); give('twinkle', 2); give('g_' + gemB, 1, tl('GEM')); return out; }
   if (cfg.k === 5) {
     give('slab', 1, tl('FROM THE KING')); give('twinkle', a >= 4 ? 2 : 1, tl('FROM THE KING')); give(fgTier(w + 1), 3);
     const coal = Object.keys(FG_COAL).find((k) => FG_COAL[k].from === a);
     if (coal && !M['c_' + coal]) { give('c_' + coal, 1, tl('THE SMITH LEARNS {0}', FG_COAL[coal].inf.map((i) => tl(FG_INF[i].name)).join(' · '))); for (const i of FG_COAL[coal].inf) give('g_' + i, 1, tl('GEM')); }
     else give('g_' + gemB, 1, tl('GEM'));
-    if (a % 2 === 1) give('ash', 1, tl('FOR THE FIREKEEPER'));
     run.bsouls = run.bsouls || []; run.bsouls.push(a);
     out.push({ html: `${bsoulIcon(34)}<span><small>${tl('BOSS SOUL')}</small><b>${bsoulName(a)}</b><i>${tl('Trade it with the Old Mother, or sell it for {0} souls.', fmt(bsoulValue(a)))}</i></span>` });
     return out;
@@ -350,7 +348,6 @@ makeStock = function (w, j = 1) {
   if (w >= 5) mat('twinkle', 15000, 1);
   for (const r of fgResinsOpen(w).sort(() => Math.random() - .5).slice(0, 2)) mat('r_' + r, 700 + 160 * w, 3);
   const gems = fgGemsOpen(w).filter((g) => fgInfOpen(g)); if (gems.length) mat('g_' + pick(gems), 3000 + 600 * w, 1);
-  if (run.vialMax < VIAL_MAX) items.push({ kind: 'vial', id: 'vial', price: vialPrice(w), sold: false });
   return items;
 };
 const fgStockName = (it) => (it.kind === 'vial' ? tl('Vial Shard') : it.kind === 'mat' ? tl(MATS[it.id].name) : it.kind === 'cat' ? CATS[it.id].name : itemName(it.kind, it.id));
@@ -445,21 +442,6 @@ function fgInfuseGo() {
   run.up = run.up || {}; run.up[key] = Object.assign(run.up[key] || { lv: 0 }, { inf: sel === 'none' ? null : sel });
   refreshStats(); saveRun(); Snd.fx('hit-hammer', .7, .9); Snd.fx('dark-cast', .5, 1.3); Snd.levelup(); buzz([20, 40, 60]);
   toast(sel === 'none' ? tl('{0} is plain steel again.', FG_RAW[key].name) : tl('<b>{0}</b> is forged.', fgInfName(key, sel))); renderFire();
-}
-
-// ---------------------------------------------------------------- the Firekeeper takes Bone Ash: stronger vials
-const _keeperHTMLF = keeperHTML;
-keeperHTML = function () {
-  const h = _keeperHTMLF(); if (run.mighty) return h;
-  const n = fgHas('ash'), lv = run.vialLv || 0, full = lv >= 5, block = `<div class="fg-ash">${fgIcon('ash', 30)}<span><b>${tl('Heart Vials heal {0}%', Math.round(vialHealFg() * 100))}</b><small>${full ? tl('The vials can grow no stronger.') : tl('Bone Ash offered: {0} / 5', lv)}</small></span><button class="btn sm ${n && !full ? '' : 'off'}" data-a="fgash">${tl('Offer')} · ${n}</button></div>`;
-  const i = h.lastIndexOf('<div class="row">'); return i > 0 ? h.slice(0, i) + block + h.slice(i) : h + block;
-};
-function fgAsh() {
-  if (!fgHas('ash')) return deny(tl('You carry no Bone Ash. Kings and horrors leave it behind.'));
-  if ((run.vialLv || 0) >= 5) return deny(tl('The vials can grow no stronger.'));
-  run.mats.ash--; run.vialLv = (run.vialLv || 0) + 1; saveRun(); Snd.kindle(); Snd.levelup(); buzz([20, 40, 60]);
-  const gl = $('#fireov .bf-vid'); if (gl) { gl.classList.remove('flare'); void gl.offsetWidth; gl.classList.add('flare'); }
-  toast(tl('The fire takes the ash. Every Heart Vial now heals <b>{0}%</b>.', Math.round(vialHealFg() * 100))); renderFire();
 }
 
 // ---------------------------------------------------------------- inventory: catalysts with the spells, and a page of goods
@@ -700,7 +682,7 @@ canvas.fgc{display:block;flex-shrink:0;background:transparent!important;border:0
 
 Object.assign(A, {
   smup: fgSmithUp, fgsmtab: (el) => { if (el.classList.contains('off')) return deny(tl('Catalysts cannot be infused.')); fgSmTab = el.dataset.k; fgInfSel = null; Snd.select(); renderFire(); },
-  fginf: (el) => { fgInfSel = el.dataset.k; Snd.select(); renderFire(); }, fginfgo: fgInfuseGo, fgash: fgAsh,
+  fginf: (el) => { fgInfSel = el.dataset.k; Snd.select(); renderFire(); }, fginfgo: fgInfuseGo,
   fgcoat: () => { Snd.fx('open', .5); fgCoatSheet(); }, fgcoatpick: (el) => { run.coat = el.dataset.k || null; saveRun(); Snd.select(); renderPrep(); },
 });
 
@@ -710,8 +692,7 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     lshard: ['Großer Schweigestein-Splitter', 'Eine Faust voll Schweigestein. Der Schmied verstärkt damit eine Waffe von +3 bis +6.'],
     chunk: ['Schweigestein-Brocken', 'Dichter Schweigestein aus der Tiefe der Steinbrüche. Der Schmied verstärkt damit eine Waffe von +6 bis +9.'],
     slab: ['Schweigestein-Platte', 'Eine ganze Platte, warm und leise summend. Nur Könige besaßen sie. Sie bringt jede Waffe über ihre letzte Stufe: auf +10, oder auf +5 bei einzigartigen Waffen.'],
-    twinkle: ['Schimmernder Schweigestein', 'Schweigestein mit einem Licht darin. Einzigartige Waffen, die epischen und legendären und ihre Katalysatoren, werden damit bis +4 verstärkt.'],
-    ash: ['Pilgerknochenasche', 'Die Asche eines Pilgers, der das Heilige Wasser zu spät erreichte. Der Feuerhüterin geopfert, heilt jede Herzphiole mehr.'] };
+    twinkle: ['Schimmernder Schweigestein', 'Schweigestein mit einem Licht darin. Einzigartige Waffen, die epischen und legendären und ihre Katalysatoren, werden damit bis +4 verstärkt.'] };
   for (const k in nm) Object.assign(MATS[k], { name: nm[k][0], desc: nm[k][1] });
   const inf = { heavy: ['Schwer', 'Alles Gewicht: STÄ-Skalierung steigt um zwei Stufen, GES zählt nicht mehr.'], keen: ['Scharf', 'Geschliffen für flinke Hände: GES-Skalierung steigt um zwei Stufen, STÄ zählt nicht mehr.'],
     quality: ['Qualität', 'Ausgewogen: STÄ- und GES-Skalierung steigen je um eine Stufe.'], magic: ['Magie', 'Ihre Treffer sind magisch, und sie skaliert mit INT (A). STÄ und GES zählen nicht mehr.'],
@@ -719,7 +700,7 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
     lightning: ['Blitz', 'Jeder Treffer ruft einen Blitz (20% mehr Schaden). GES zählt eine Stufe mehr; STÄ zählt nicht mehr.'], sacred: ['Heilig', 'Ihre Treffer sind heilig und heilen dich um 2% deiner LP. Skaliert mit INT (B); STÄ und GES zählen eine Stufe weniger.'],
     blood: ['Blut', 'Alle 5 Treffer blutet der Feind 7% seiner Lebenskraft. GES zählt eine Stufe mehr, STÄ eine weniger.'], poison: ['Gift', 'Alle 3 Treffer wird der Feind vergiftet und verliert 20 s lang Lebenskraft. STÄ und GES zählen eine Stufe weniger.'] };
   for (const k in inf) { if (!FG_INF[k]) continue; FG_INF[k].name = inf[k][0]; FG_INF[k].desc = inf[k][1]; Object.assign(MATS['g_' + k], { name: 'Edelstein: ' + inf[k][0], desc: 'Der Schmied setzt ihn in eine Waffe: ' + inf[k][1] }); }
-  const coal = { verdigris: 'Glanzsteinkohle', tallow: 'Rotglutkohle', beacon: 'Geweihte Kohle', lacquer: 'Schwarze Kohle' };
+  const coal = { verdigris: 'Sternglaskohle', tallow: 'Rotglutkohle', beacon: 'Geweihte Kohle', lacquer: 'Schwarze Kohle' };
   for (const k in coal) { FG_COAL[k].name = coal[k]; Object.assign(MATS['c_' + k], { name: coal[k], desc: 'Die Glut eines Königs, noch lebendig. Der Schmied nimmt sie und lernt ' + (FG_COAL[k].inf.length > 1 ? 'zwei Veredelungen: ' : 'eine Veredelung: ') + FG_COAL[k].inf.map((i) => FG_INF[i].name).join(' und ') + '.' }); }
   const res = { pyre: ['Scheiterharz', 'verbrennt jeder Treffer den Feind und macht 12% mehr Schaden'], storm: ['Sturmharz', 'ruft jeder Treffer einen Blitz und macht 15% mehr Schaden'], rime: ['Raureiföl', 'erstarrt der Feind alle 5 Treffer'],
     blood: ['Blutwurzpaste', 'blutet der Feind alle 6 Treffer 6% seiner Lebenskraft'], wax: ['Weihwachs', 'heilt dich jeder Treffer um 2% deiner LP'], pitch: ['Abgrundpech', 'macht jeder Treffer 20% mehr Schaden'] };

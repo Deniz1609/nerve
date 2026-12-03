@@ -6,7 +6,7 @@
 // Inside, one heart is HEART (100) points of run.hp, so a heal can fill part of a heart.
 // =====================================================================
 const HEART = 100;
-const heartsFor = (vig) => clamp(3 + Math.floor(Math.max(0, vig - 16) / 4), 3, 10);
+const heartsFor = (vig) => clamp(3 + Math.floor(Math.max(0, vig - 15) / 5), 3, 8); // v70: one more at 20 Vigor and every 5 after, eight at most (ten made the late game too safe)
 const HEAL_REF = 3 * HEART; // heals that used to give a share of the bar give that share of three hearts
 const heartTxt = (v, sign = '+') => { const h = Math.round(Math.abs(v) / HEART * 10) / 10; return sign + (h >= 1 || !h ? Math.max(h, .1) : h) + '♥︎'; };
 

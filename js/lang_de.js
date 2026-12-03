@@ -161,7 +161,7 @@ Object.assign(DE, {
   "Weight": "Gewicht",
   "Your weapon returns 12% slower.": "Deine Waffe kehrt 12% langsamer zurück.",
   "A block charges every spell like a hit.": "Ein Block lädt jeden Zauber wie ein Treffer.",
-  "A block mends 6% of your HP.": "Ein Block heilt 6% deiner LP.",
+  "A block mends a fifth of a heart.": "Ein Block heilt ein Fünftel Herz.",
   "The first block of a fight returns as a new ward.": "Der erste Block eines Kampfes kehrt als neuer Schutz zurück.",
   "VENGEANCE": "VERGELTUNG",
   "Phase Two": "Zweite Phase",
@@ -253,7 +253,7 @@ Object.assign(DE, {
   'Sit': 'Setzen',
   'Kindle': 'Entzünden',
   'MERCHANT {0} OF {1}': 'HÄNDLER {0} VON {1}',
-  'Spells, weapons and vial shards, for souls.': 'Zauber, Waffen und Phiolensplitter, für Seelen.',
+  'Weapons, spells and materials, for souls.': 'Waffen, Zauber und Material, für Seelen.',
   'Trade': 'Handeln',
   'GAMBLER’S DEN': 'SPIELERHÖHLE',
   'One free play, then more for souls.': 'Ein Freispiel, danach mehr für Seelen.',
@@ -289,7 +289,7 @@ Object.assign(DE, {
   'blocks 1 hit': 'blockt 1 Treffer',
   'blocks {0} hits': 'blockt {0} Treffer',
   'FP': 'FP',
-  'Touch your weapon when it appears to strike. A sigil is a spell: touch it to cast. Every hit costs HP; drink a vial before the fight to heal.': 'Berühre deine Waffe, sobald sie erscheint, um zuzuschlagen. Ein Siegel ist ein Zauber: berühre es, um ihn zu wirken. Jeder Treffer kostet HP; trink vor dem Kampf eine Phiole, um dich zu heilen.',
+  'Touch your weapon when it appears to strike. A sigil is a spell: touch it to cast. Every hit costs a heart.': 'Berühre deine Waffe, sobald sie erscheint, um zuzuschlagen. Ein Siegel ist ein Zauber: berühre es, um ihn zu wirken. Jeder Treffer kostet ein Herz.',
   'Your vials are empty. Rest at a bonfire to refill them.': 'Deine Phiolen sind leer. Raste an einem Leuchtfeuer, um sie aufzufüllen.',
   'Your HP is already full.': 'Deine HP sind bereits voll.',
   'You drink from the Heart Vial. {0}': 'Du trinkst aus der Herzphiole. {0}',
@@ -402,7 +402,7 @@ Object.assign(DE, {
   'One more Heart Vial.': 'Eine Herzphiole mehr.',
   'Bought. Equip it at a bonfire.': 'Gekauft. Rüste es an einem Leuchtfeuer aus.',
   'The Boss Rush needs a character. Begin a game first.': 'Der Bossansturm braucht einen Charakter. Beginne zuerst ein Spiel.',
-  'All {0} kings, one after another, with your character as it is. You get back 30% of your HP after every king.': 'Alle {0} Könige, einer nach dem anderen, mit deinem Charakter, wie er ist. Nach jedem König erhältst du 30% deiner HP zurück.',
+  'All {0} kings, one after another, with your character as it is. Your hearts fill again after every king.': 'Alle {0} Könige nacheinander, mit deinem Charakter, wie er ist. Nach jedem König füllen sich deine Herzen wieder.',
   'You have already won the {0}.': 'Du hast das {0} bereits gewonnen.',
   'Clear it to win the mythic {0}.': 'Bezwinge ihn, um das mythische {0} zu gewinnen.',
   'No souls are won or lost in the rush.': 'Im Ansturm werden keine Seelen gewonnen oder verloren.',
@@ -525,7 +525,7 @@ function applyLangData() {
   if (LANG !== 'de') return;
   const set = (obj, map, field = 'name') => { for (const k in map) if (obj[k]) { if (Array.isArray(map[k])) { obj[k][field] = map[k][0]; if (map[k][1] != null) obj[k][map[k][2] || 'lore'] = map[k][1]; } else obj[k][field] = map[k]; } };
   // attributes
-  const ST = { vig: ['Vitalität', 'VIT', 'Gibt dir mehr Herzen: drei zu Beginn, eins mehr bei 20 Vitalität und alle 4 danach, bis zu zehn.'], mnd: ['Konzentration', 'KON', 'Öffnet bei 14, 22 und 32 weitere Zauberplätze: Bis zu vier Zauber laden sich im Kampf auf.'],
+  const ST = { vig: ['Vitalität', 'VIT', 'Gibt dir mehr Herzen: drei zu Beginn, eins mehr bei 20 Vitalität und alle 5 danach, bis zu acht.'], mnd: ['Konzentration', 'KON', 'Öffnet bei 14, 22 und 32 weitere Zauberplätze: Bis zu vier Zauber laden sich im Kampf auf.'],
     str: ['Stärke', 'STÄ', 'Schaden schwerer Waffen. Äxte, Hämmer und Großschwerter brauchen sie.'],
     dex: ['Geschicklichkeit', 'GES', 'Schaden flinker Waffen. Dolche, Katanas und Estocs brauchen sie.'], int: ['Intelligenz', 'INT', 'Macht jedes Zaubers: Zauberei, Wunder, Pyromantie und Flüche. Manche Waffen skalieren damit.'] };
   for (const k in ST) if (STAT_INFO[k]) Object.assign(STAT_INFO[k], { name: ST[k][0], short: ST[k][1], desc: ST[k][2] });
