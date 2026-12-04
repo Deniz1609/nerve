@@ -598,7 +598,7 @@ function drawMapScene(c, w, h, worldIdx, nodes, links, state) {
   const bd = mapBackdrop(w, h, worldIdx);
   if (bd) c.drawImage(bd, 0, 0, w, h); else { c.fillStyle = '#0e0b09'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(230,220,203,.5)'; c.font = 'italic 13px Georgia,serif'; c.textAlign = 'center'; c.fillText(tl('The road appears...'), w / 2, h / 2); }
   c.fillStyle = 'rgba(8,6,5,.22)'; c.fillRect(0, 0, w, h); // a little darker, for the serious tone
-  const nodeR = clamp(Math.min(w, h) * .05, 14, 23), q = 1.15 / (state.z || 1);
+  const nodeR = clamp(Math.min(w, h) * .05, 14, 23), q = 1.15 / (state.iz || state.z || 1); // v74: iz = the map's opening zoom, so the stops grow as you zoom in
   const around = (x, y) => { c.translate(x, y); c.scale(q, q); c.translate(-x, -y); };
   c.lineCap = 'round'; c.lineJoin = 'round';
   const near = (lk) => { const a = nodes[lk.a]; return state.token && Math.hypot(state.token.x - a.px, state.token.y - a.py) < 3; };

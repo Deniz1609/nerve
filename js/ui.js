@@ -540,9 +540,9 @@ function drawMapFrame() {
   } else { const sa = standAt(); token = { x: nodes[sa].px, y: nodes[sa].py }; }
   const g = V.anim ? null : mapGraph();
   drawMapScene(c, V.w, V.h, run.world - 1, nodes, run.map.links, {
-    seed: run.map.seed, t: G.time, avail: g ? [...g.front].filter((id) => canVisit(id, g)) : [], back: g ? [...g.back].filter((id) => canVisit(id, g)) : [], done: new Set(run.done), sel: V.sel, at: run.at,
+    seed: run.map.seed, iz: mapZoom0(), t: G.time, avail: g ? [...g.front].filter((id) => canVisit(id, g)) : [], back: g ? [...g.back].filter((id) => canVisit(id, g)) : [], done: new Set(run.done), sel: V.sel, at: run.at,
     walked: new Set(run.walked), token, lit: new Set(run.lit || []), blood: run.blood && run.blood.w === run.world ? run.blood.node : null, z: V.z });
-  const q = 1.15 / V.z;
+  const q = 1.15 / mapZoom0(); // v74: the people on the road grow with the zoom too
   for (const p of V.npcs || []) { c.save(); c.translate(p.x, p.y); c.scale(q, q); c.translate(-p.x, -p.y); drawNpc(c, p, !run.talked.includes(run.world + ':' + p.i), npcReached(p.i), V.sel === 'npc' + p.i, G.time); c.restore(); }
 }
 let updateReady = false;
@@ -602,7 +602,7 @@ function mapPtrUp(e) {
 }
 function onMapTap(sx, sy) {
   if (mapView.anim) return;
-  const V = mapView, x = (sx - V.ox) / V.z, y = (sy - V.oy) / V.z, reach = 34 / V.z;
+  const V = mapView, x = (sx - V.ox) / V.z, y = (sy - V.oy) / V.z, reach = 34 / mapZoom0(); // v74: the touch area grows with the icons
   let best = null, bd = reach;
   for (const p of V.npcs || []) { if (!npcReached(p.i)) continue; const d = Math.hypot(p.x - x, p.y - y + 6); if (d < bd) { bd = d; best = 'npc' + p.i; } }
   for (const n of run.map.nodes) { if (!canVisit(n.id)) continue; const d = Math.hypot(n.px - x, n.py - y); if (d < bd) { bd = d; best = n.id; } }

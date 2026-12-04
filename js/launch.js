@@ -32,7 +32,7 @@ A.practice = () => {};
 // The user is testing the two modes that normally open once the game is finished. While SS_OPEN_MODES is true they show
 // on the title for everyone. The unlock is never written to a save: the real "finished" flag is kept and saved as it
 // was, so setting this back to false locks them again for anyone who has not finished the game.
-const SS_OPEN_MODES = true;
+const SS_OPEN_MODES = false; // v74: locked again (user: only after beating the game)
 if (SS_OPEN_MODES) {
   let realBeaten = !!unlocks.beaten; delete unlocks.beaten;
   Object.defineProperty(unlocks, 'beaten', { get: () => true, set: (v) => { realBeaten = !!v; }, enumerable: false, configurable: true });
