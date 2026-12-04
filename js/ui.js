@@ -498,7 +498,7 @@ function clampView() {
   V.oy = pw < V.h - 1 ? V.h * .46 - pw / 2 - py0 : clamp(V.oy, V.h - pw - py0 - below, -py0 + above);
 }
 // a tall phone shows the painting larger than its width allows: drag sideways to look around
-const mapZoom0 = () => { const V = mapView, X = mapXf(V.w, V.h); return clamp(Math.max(V.w, V.h) / X.S * 1.45, 1, 3); }; // closer in: the road has room for every stop
+const mapZoom0 = () => { const V = mapView, X = mapXf(V.w, V.h); return IS_PC && V.w > V.h ? clamp(V.w / X.S, 1, 3) : clamp(Math.max(V.w, V.h) / X.S * 1.45, 1, 3); }; // v72: a wide PC window: the painting covers its width // closer in: the road has room for every stop
 function focusMap(x, y) { const V = mapView; V.ox = V.w / 2 - x * V.z; V.oy = V.h * .42 - y * V.z; clampView(); }
 function zoomAt(sx, sy, nz) { const V = mapView, wx = (sx - V.ox) / V.z, wy = (sy - V.oy) / V.z; V.z = clamp(nz, 1, Math.max(3, mapZoom0() * 2.6)); V.ox = sx - wx * V.z; V.oy = sy - wy * V.z; clampView(); }
 function drawNpc(c, p, fresh, reach, sel, t) {

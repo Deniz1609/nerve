@@ -36,15 +36,15 @@ function resize() {
   // top to bottom: HUD, boss, play box, perk strip, thumb pad (the thumb never covers the box)
   const padMin = IS_PC ? 70 : clamp(view.h * .3, 170, 272), strip = 26; // a PC needs no thumb pad: the arena takes the room
   const avail = view.h - hudBottom - padMin - strip;
-  const bossH = clamp(avail * .36, 118, 250);
-  const S = Math.floor(Math.max(150, Math.min(view.w * .9, avail - bossH - 6, IS_PC ? 560 : 460)));
+  const bossH = clamp(avail * .36, 118, IS_PC ? 380 : 250); // v72: on a PC the foe and the arena grow with the monitor
+  const S = Math.floor(Math.max(150, Math.min(view.w * .9, avail - bossH - 6, IS_PC ? 1000 : 460)));
   const slack = Math.max(0, avail - bossH - 6 - S);
   box.s = S; box.u = S / 100; box.x = Math.round((view.w - S) / 2);
   bossA.top = hudBottom + slack * .25;
   box.y = Math.round(bossA.top + bossH + 6);
   bossA.bottom = box.y - 6;
   const barH = 34, artH = bossA.bottom - bossA.top - barH;
-  bossA.cx = view.w / 2; bossA.size = clamp(Math.min(artH * .8, (bossA.top + artH - 4) / 2.3), 44, 165); bossA.cy = bossA.top + artH - bossA.size * 1.15;
+  bossA.cx = view.w / 2; bossA.size = clamp(Math.min(artH * .8, (bossA.top + artH - 4) / 2.3), 44, IS_PC ? 250 : 165); bossA.cy = bossA.top + artH - bossA.size * 1.15;
   // the foe's bar hangs right under the foe and always ends above the box, whatever its height
   Object.assign(bossbarEl.style, { top: (box.y - 7) + 'px', bottom: 'auto', transform: 'translateY(-100%)' }); // anchored to the top like the canvas, so a changing toolbar cannot move it
   Object.assign(boxmsg.style, { left: box.x + 'px', top: box.y + 'px', width: S + 'px', height: S + 'px' });
