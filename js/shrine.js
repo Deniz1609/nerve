@@ -335,7 +335,7 @@ function liquid(cvs, k, t) {
   const a = dw.o1.getContext('2d'), b = dw.o2.getContext('2d');
   a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w, h); a.drawImage(cvs, 0, 0);
   b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, w, h);
-  const A = k * Math.min(w, h) * .05, sh = Math.max(2, Math.round(h / 180)), sw = Math.max(2, Math.round(w / 110));
+  const A = k * Math.min(w, h) * .05, sh = Math.max(3, Math.round(h / 110)), sw = Math.max(3, Math.round(w / 70)); // v73: fewer, wider strips
   for (let y = 0; y < h; y += sh) {
     const v = y / h, dx = A * (Math.sin(v * 21 + t * 2.1) * .5 + Math.sin(v * 53 - t * 3.3) * .32 + Math.sin(v * 8 + t * .9) * .18);
     b.drawImage(dw.o1, 0, y, w, sh, dx, y, w, sh);
@@ -359,7 +359,7 @@ function dreamSink(n, go) {
   dw.mode = 'sink'; dw.t0 = performance.now(); dw.T = T;
   wrap.style.transformOrigin = `${sx}px ${sy}px`; wrap.style.willChange = 'transform';
   wrap.style.transition = `transform ${T}s cubic-bezier(.5,0,.6,1), filter ${T}s ease-in`;
-  void wrap.offsetWidth; wrap.style.transform = 'scale(1.35)'; wrap.style.filter = 'blur(2px) saturate(.6)';
+  void wrap.offsetWidth; wrap.style.transform = 'scale(1.35)'; wrap.style.filter = 'saturate(.6)'; // v73: no blur (a blur over the whole map, redone every frame, stuttered on phones)
   const v = dreamVeil(); v.style.setProperty('--vt', T * .75 + 's'); v.style.transitionDelay = T * .25 + 's'; v.className = 'dveil';
   void v.offsetWidth; v.classList.add('on');
   dreamCarry = true;
@@ -369,12 +369,12 @@ function dreamWake(T) {
   if (reduceMotion()) { dreamCarry = false; document.querySelectorAll('.dveil').forEach((v) => v.remove()); return; }
   dw.mode = 'wake'; dw.t0 = performance.now(); dw.T = T;
   const bgs = ['#bg', '#arenabg'].map((q) => document.querySelector(q)).filter(Boolean);
-  for (const e of bgs) { e.style.transition = 'none'; e.style.filter = e.id === 'arenabg' ? 'brightness(.4) saturate(.72) blur(12px)' : 'blur(12px)'; }
+  for (const e of bgs) { e.style.transition = 'none'; e.style.opacity = '0'; } // v73: the painting fades in (a 12 px blur over the whole screen, eased away, cost every frame)
   hud.style.transition = 'none'; hud.style.opacity = '0';
   const v = dreamVeil(); v.style.transition = 'none'; v.className = 'dveil on';
   void app.offsetWidth;
   setTimeout(() => {
-    for (const e of bgs) { e.style.transition = `filter ${T}s cubic-bezier(.3,0,.2,1)`; e.style.filter = ''; }
+    for (const e of bgs) { e.style.transition = `opacity ${T * .8}s cubic-bezier(.3,0,.2,1)`; e.style.opacity = ''; }
     hud.style.transition = `opacity ${T * .35}s ease ${T * .7}s`; hud.style.opacity = '';
     v.style.transition = `opacity ${T * .7}s cubic-bezier(.35,0,.3,1)`; v.classList.remove('on');
     setTimeout(() => { if (!v.classList.contains('on')) v.remove(); }, T * 1000);
@@ -384,7 +384,7 @@ function dreamWake(T) {
 function dreamWakeEnd() {
   if (dw.mode === 'wake') dw.mode = '';
   hud.style.transition = ''; hud.style.opacity = ''; hud.style.filter = '';
-  for (const q of ['#bg', '#game', '#arenabg']) { const e = document.querySelector(q); if (e) { e.style.transition = ''; e.style.transform = ''; e.style.filter = ''; e.style.transformOrigin = ''; } }
+  for (const q of ['#bg', '#game', '#arenabg']) { const e = document.querySelector(q); if (e) { e.style.transition = ''; e.style.transform = ''; e.style.filter = ''; e.style.opacity = ''; e.style.transformOrigin = ''; } }
 }
 { const _draw = draw; draw = function () { _draw(); if (dw.mode === 'wake' && G.showArena) { const x = dwK(), k = Math.pow(1 - x, 1.6); liquid(cv, k, performance.now() / 1000); if (x >= 1) dw.mode = ''; } }; }
 { const _dmf = drawMapFrame; drawMapFrame = function () { _dmf(); if (dw.mode === 'sink' && mapView.cv) liquid(mapView.cv, Math.pow(dwK(), 1.3), performance.now() / 1000); }; }

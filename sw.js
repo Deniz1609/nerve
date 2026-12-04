@@ -1,6 +1,6 @@
 // SILENT SOULS offline cache: once the game has been opened with a connection, all of it works without one.
 // Bump CACHE whenever any file changes, so phones fetch the new version.
-const CACHE = 'heartsouls-v72';
+const CACHE = 'heartsouls-v73';
 const CORE = ['./', './index.html', './style.css', './manifest.webmanifest',
   './js/core.js', './js/lang_de.js', './js/souls.js', './js/lore.js', './js/art.js', './js/game.js', './js/casino.js', './js/ui.js', './js/shrine.js', './js/arena.js', './js/bosses2.js', './js/rites.js', './js/relics.js', './js/kings.js', './js/dance.js', './js/forge.js', './js/weight.js', './js/omens.js', './js/gilding.js', './js/desk.js', './js/vigil.js', './js/crucible.js', './js/hearts.js', './js/parry.js', './js/legion.js', './js/legion_a.js', './js/legion_b.js', './js/revise.js', './js/release.js', './js/launch.js', './js/mighty.js', './js/pc.js', './art/ui/hall.webp', './art/ui/title.webp', './art/intro.mp4', './art/intro_p.mp4',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];

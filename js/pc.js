@@ -1,6 +1,6 @@
 'use strict';
 // =====================================================================
-// SILENT SOULS v72 - pc: the game on a computer, ready for release.
+// SILENT SOULS v72/v73 - pc: the game on a computer, ready for release.
 //  1. the whole window: no column with dark sides; every screen's picture reaches the edges, its words and buttons
 //     stay in a readable middle; the arena and the foe grow with the monitor (game.js resize), the map covers the
 //     window's width (ui.js mapZoom0)
@@ -13,12 +13,16 @@
 const PC_EXE = location.hostname === 'nerve.localhost'; // the desktop app (desktop/Nerve.cs serves the game there)
 if (IS_PC) {
   // ---------------------------------------------------------------- settings and what they do
-  const PC_DEF = { gfxFull: PC_EXE, gfxRes: 'sharp', gfxFps: 60, gfxFx: 'high', gfxFpsShow: false, gfxUi: 'auto' };
+  const PC_DEF = { gfxFull: PC_EXE, gfxRes: 'sharp', gfxFps: 0, gfxFx: 'high', gfxFpsShow: false, gfxUi: 'auto' };
   for (const k of Object.keys(PC_DEF)) if (settings[k] === undefined) settings[k] = PC_DEF[k];
+  // v73: 60 was the old default; on a 144 or 165 Hz monitor it drew on an uneven 2-3-2-3 rhythm of refreshes, which
+  // reads as stutter. The new default follows the monitor.
+  if (settings.pcV !== 73) { if (settings.gfxFps === 60) settings.gfxFps = 0; settings.pcV = 73; try { saveSettings(); } catch (e) { /* not ready yet */ } }
   // resolution: how many canvas pixels per screen pixel
   const pcDpr = () => {
     const d = window.devicePixelRatio || 1;
-    return settings.gfxRes === 'perf' ? .75 : settings.gfxRes === 'bal' ? 1 : settings.gfxRes === 'native' ? Math.min(d, 3) : Math.min(d, 1.5);
+    return settings.gfxRes === 'perf' ? .75 : settings.gfxRes === 'bal' ? 1 : settings.gfxRes === 'native' ? Math.min(d, 3)
+      : Math.max(1, Math.min(d, 1.5, Math.sqrt(5.2e6 / Math.max(1, innerWidth * innerHeight)))); // v73: Sharp stays under ~5 million canvas pixels (a 4K screen at 150 % was 8.3)
   };
   window.pcDpr = pcDpr;
   { const _rs = resize; resize = function () {
@@ -40,19 +44,23 @@ if (IS_PC) {
   const pcRedraw = () => { pcUi(); resize(); if (mapView.active && run && run.map) { mapView.w = 0; layoutMap(); } };
   window.addEventListener('resize', pcUi, true); // before the game's own resize measures the HUD
 
-  // frame rate: draws at the chosen rate whatever the monitor's refresh (0 = every refresh). The steps keep an even
-  // cadence on 75/120/144/165/240 Hz screens.
-  let pcNext = 0, fpsN = 0, fpsT = 0;
+  // frame rate: v73 draws on every Nth refresh of the monitor, N chosen so the rate comes closest to the setting, so the
+  // frames are always evenly spaced (v72 counted milliseconds, and 60 on a 144 Hz monitor alternated 2 and 3 refreshes).
+  // The monitor's rate is the median of the last 31 gaps between refreshes. 0 = every refresh.
+  let fpsN = 0, fpsT = 0, rLast = 0, rN = 0, rEvery = 1, rFor = -1;
+  const rGaps = [];
   const fpsEl = document.createElement('div'); fpsEl.id = 'pcfps'; document.body.appendChild(fpsEl);
   frame = function (now) {
-    const cap = +settings.gfxFps || 0, gap = cap ? 1000 / cap : 0;
-    if (gap) {
-      if (pcNext - now > gap * 2) pcNext = now; // the clock jumped back, or the rate changed: start again from now
-      if (now < pcNext - 2) { requestAnimationFrame(frame); return; }
-      pcNext = now - pcNext > gap * 2 ? now + gap : pcNext + gap;
+    const raw = now - rLast; rLast = now; if (raw > 2 && raw < 100) { rGaps.push(raw); if (rGaps.length > 31) rGaps.shift(); }
+    const cap = +settings.gfxFps || 0;
+    if (rGaps.length >= 15 && (rN % 30 === 0 || rFor !== cap)) {
+      const m = rGaps.slice().sort((x, y) => x - y)[rGaps.length >> 1];
+      rEvery = cap ? Math.max(1, Math.round(1000 / cap / m)) : 1; rFor = cap;
     }
+    if (++rN % rEvery) { requestAnimationFrame(frame); return; }
     let dt = (now - last) / 1000; last = now;
     if (!(dt > 0)) dt = 0; if (dt > .05) dt = .05;
+    G.fdt = dt;
     try { update(dt); draw(); if (mapView.active && !mapView.hold) drawMapFrame(); fireFrame(dt); } catch (err) { console.error(err); }
     if (settings.gfxFpsShow) { fpsN++; if (now < fpsT) fpsT = now; if (now - fpsT >= 500) { fpsEl.textContent = Math.round(fpsN * 1000 / (now - fpsT)) + ' FPS'; fpsN = 0; fpsT = now; } }
     requestAnimationFrame(frame);
@@ -106,7 +114,7 @@ if (IS_PC) {
   const gfxHTML = () => `<div class="pc-gfx"><div class="pc-h">${RL('Graphics', 'Grafik')}</div>
     ${swc('pcfs', fsOn() || (!fsAsked && settings.gfxFull), RL('Fullscreen', 'Vollbild'), RL('Alt+Enter switches it. Hold Esc to leave.', 'Alt+Enter schaltet um. Esc halten zum Verlassen.'))}
     ${row(RL('Resolution', 'Auflösung'), RL('Lower is faster, higher is sharper.', 'Niedriger ist schneller, höher ist schärfer.'), seg('pcres', settings.gfxRes, [['perf', '75%'], ['bal', '100%'], ['sharp', RL('High', 'Hoch')], ['native', RL('Native', 'Nativ')]]))}
-    ${row(RL('Frame rate', 'Bildrate'), RL('Max follows your monitor.', 'Max folgt deinem Monitor.'), seg('pcfps', settings.gfxFps, [[30, '30'], [60, '60'], [120, '120'], [144, '144'], [0, 'Max']]))}
+    ${row(RL('Frame rate', 'Bildrate'), RL('Max draws every refresh of your monitor (smoothest).', 'Max zeichnet jedes Bild deines Monitors (am flüssigsten).'), seg('pcfps', settings.gfxFps, [[0, 'Max'], [144, '144'], [120, '120'], [60, '60'], [30, '30']]))}
     ${row(RL('Effects', 'Effekte'), RL('Low drops glow, sparks and moving pictures.', 'Niedrig ohne Leuchten, Funken und bewegte Bilder.'), seg('pcfx', settings.gfxFx, [['low', RL('Low', 'Niedrig')], ['high', RL('High', 'Hoch')]]))}
     ${row(RL('Interface size', 'Oberflächengröße'), RL('Auto grows it on big monitors.', 'Auto vergrößert sie auf großen Monitoren.'), seg('pcui', settings.gfxUi || 'auto', [['auto', 'Auto'], ['1', '100%'], ['1.25', '125%'], ['1.5', '150%']]))}
     ${swc('pcfpsshow', settings.gfxFpsShow, RL('Show FPS', 'FPS anzeigen'))}
@@ -126,7 +134,7 @@ if (IS_PC) {
   Object.assign(A, {
     pcfs: (el) => { fsAsked = true; const on = !fsOn(); settings.gfxFull = on; saveSettings(); el.classList.toggle('on', on); Snd.select(); if (on) fsEnter(); else fsExit(); },
     pcres: (el) => { settings.gfxRes = el.dataset.k; saveSettings(); segOn(el); pcRedraw(); },
-    pcfps: (el) => { settings.gfxFps = +el.dataset.k; saveSettings(); segOn(el); pcNext = 0; },
+    pcfps: (el) => { settings.gfxFps = +el.dataset.k; saveSettings(); segOn(el); rFor = -1; rN = 0; },
     pcfx: (el) => { settings.gfxFx = el.dataset.k; saveSettings(); segOn(el); pcFx(); },
     pcfpsshow: (el) => { settings.gfxFpsShow = !settings.gfxFpsShow; saveSettings(); el.classList.toggle('on', settings.gfxFpsShow); Snd.select(); pcFpsShow(); },
     pcui: (el) => { settings.gfxUi = el.dataset.k; saveSettings(); segOn(el); pcRedraw(); },

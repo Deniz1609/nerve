@@ -531,7 +531,7 @@ function drawMapFrame() {
   const nodes = run.map.nodes;
   let token;
   if (V.anim) {
-    const A = V.anim; A.t = Math.min(1, A.t + 1 / 60 / A.dur);
+    const A = V.anim; A.t = Math.min(1, A.t + (G.fdt || 1 / 60) / A.dur); // v73: by time, so a 144 Hz monitor walks at the same pace
     const i = Math.min(A.pts.length - 1, Math.floor(A.t * (A.pts.length - 1)));
     token = A.pts[i];
     if (Math.floor(A.t * 8) !== A.step) { A.step = Math.floor(A.t * 8); Snd.walk(); }
@@ -1510,6 +1510,7 @@ function frame(now) {
   if (++rafN % rafEvery) { requestAnimationFrame(frame); return; }
   let dt = (now - last) / 1000; last = now;
   if (!(dt > 0)) dt = 0; if (dt > .05) dt = .05;
+  G.fdt = dt;
   try { update(dt); draw(); if (mapView.active && !mapView.hold) drawMapFrame(); fireFrame(dt); } catch (err) { console.error(err); }
   requestAnimationFrame(frame);
 }

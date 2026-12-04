@@ -744,6 +744,7 @@ b.g,.g{color:var(--gold)} b.c,.c{color:var(--frost)} b.r,.r{color:#e0584a} b.t,.
 #arenabg.grand{filter:brightness(.55) saturate(.95) blur(1px);background-size:auto 215%}
 #arenabg.grand::before{content:"";position:absolute;inset:-20% -10% 30%;background:repeating-linear-gradient(100deg,transparent 0 7%,rgba(255,210,140,.16) 8% 10%,transparent 11% 19%);mix-blend-mode:screen;transform-origin:50% 0;animation:godrays 9s ease-in-out infinite alternate;filter:blur(6px)}
 #arenabg.trial{filter:brightness(.3) saturate(.5) blur(2.5px)}
+#arenabg.baked,#arenabg.baked.grand,#arenabg.baked.trial{filter:none}#arenabg.baked.grand::before{mix-blend-mode:normal}
 @keyframes godrays{from{opacity:.55;transform:rotate(-3deg) scaleX(1)}to{opacity:1;transform:rotate(3deg) scaleX(1.08)}}
 /* the title */
 .ds-logo-img{display:block;width:min(86vw,430px);height:auto;margin:0 auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.9)) drop-shadow(0 0 26px rgba(255,170,80,.18));animation:logoIn 1.6s ease-out both}

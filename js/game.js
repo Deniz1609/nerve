@@ -7,6 +7,7 @@ const app = $('#app'), cv = $('#game'), ctx = cv.getContext('2d'), bgc = $('#bg'
 const scr = $('#screen'), modal = $('#modal'), hud = $('#hud'), boxmsg = $('#boxmsg'), toastEl = $('#toast'), pausebar = $('#pausebar'), flashEl = $('#flash');
 const scoreEl = $('#score'), bossbarEl = $('#bossbar'), perkrowEl = $('#perkrow');
 
+let cvBlank = false; // v73: the fight canvas is already empty (maps and menus skip clearing it)
 const H = { x: 50, y: 50, px: 50, py: 50, inv: 0, vx: 0, vy: 0 };
 const W = { bullets: [], lasers: [], marks: [], parts: [], pops: [], swords: [], flying: [], minions: [], trail: [], haz: [], garg: [], threads: [], bolts: [] };
 const SP = []; // particles in screen pixels, for the boss area (outside the clipped box)
@@ -31,7 +32,7 @@ function hintOnce(key, html, dur = 3.6) { // tutorial hints are gone from the fi
 function resize() {
   const r = app.getBoundingClientRect();
   view.w = r.width; view.h = r.height; view.dpr = Math.min(window.devicePixelRatio || 1, IS_PC ? 1.5 : 2); // v36: a PC's big canvas stays light
-  cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr);
+  cv.width = Math.round(view.w * view.dpr); cv.height = Math.round(view.h * view.dpr); cvBlank = true;
   const hudBottom = $('.hud-top').getBoundingClientRect().bottom - r.top;
   // top to bottom: HUD, boss, play box, perk strip, thumb pad (the thumb never covers the box)
   const padMin = IS_PC ? 70 : clamp(view.h * .3, 170, 272), strip = 26; // a PC needs no thumb pad: the arena takes the room
@@ -64,6 +65,7 @@ function regrab() { const [hx, hy] = boxToPad(H.x, H.y); ptr.ox = hx - ptr.sx; p
 const bossArena = () => ({ x: (bossA.cx - box.x) / box.u, y: (bossA.cy - box.y) / box.u });
 
 // ---------------------------------------------------------------- background
+const arenaBgEl = document.getElementById('arenabg') || { className: '' };
 const BGW = 48, BGH = 86; bgc.width = BGW; bgc.height = BGH;
 const bimg = bctx.createImageData(BGW, BGH);
 const PAL = [[6, 5, 4], [11, 9, 7], [17, 13, 10], [24, 18, 13], [31, 22, 15], [40, 27, 17]]; // soot and embers
@@ -71,6 +73,7 @@ let bgT = Math.random() * 100, bgAcc = 1;
 function bgUpdate(dt) {
   bgT += dt * (G.phase === 'play' ? .55 : .35);
   bgAcc += dt; if (bgAcc < 1 / 30) return; bgAcc = 0;
+  if (G.showArena && arenaBgEl.className) return; // v73: covered by the chapter painting; redrawing it re-composited a full-screen layer 30 times a second
   G.bgDimC = lerp(G.bgDimC, G.bgDim, .1);
   const d = bimg.data, cx = BGW / 2, cy = BGH * .45, tint = G.bgTint, m = G.bgDimC;
   let i = 0;
@@ -1694,8 +1697,9 @@ function emitTrail() {
 // ---------------------------------------------------------------- drawing
 function draw() {
   const c = ctx, dpr = view.dpr;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
-  if (!G.showArena || !R) return;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (!G.showArena || !R) { if (!cvBlank) { c.clearRect(0, 0, cv.width, cv.height); cvBlank = true; } return; } // v73: maps and menus leave it alone
+  c.clearRect(0, 0, cv.width, cv.height); cvBlank = false;
   const u = box.u;
   let sx = 0, sy = 0;
   if (G.shake > 0 && settings.shake) { sx = rand(-1, 1) * G.shake * u * 1.1; sy = rand(-1, 1) * G.shake * u * 1.1; }
@@ -2322,8 +2326,7 @@ function updateBoxMsg() {
     if (G.phase === 'ready') {
       if (R.mode === 'catch') { const C = R.critter, g = CATCH_GAMES[C.game]; h = `<div class="bm-top"><small>${tl('A TRIAL')}</small><big>${g.name}</big><p>${g.how(C)}</p></div>`; }
     } else if (G.phase === 'paused') h = `<div class="bm-top"><big>${tl('Paused')}</big><p>${tl('Touch the square below to carry on.')}</p></div>`;
-    else if (G.phase === 'play') { if (G.goT > 0) h = `<div class="bm-mid go">${G.banner || tl('Fight')}</div>`; else if (G.hintT > 0 && G.hint) h = `<div class="bm-top hint">${G.hint}</div>`;
-      else if (G.atk && R.t < G.atk.until) h = `<div class="bm-atk" data-n="${G.atk.n}"><i></i><span>${G.atk.txt}</span><i></i></div>`; }
+    else if (G.phase === 'play') { if (G.goT > 0) h = `<div class="bm-mid go">${G.banner || tl('Fight')}</div>`; else if (G.hintT > 0 && G.hint) h = `<div class="bm-top hint">${G.hint}</div>`; } // v73: no attack name over the box any more (the red eyes and the tell sound announce it)
     else if (G.phase === 'bossdie') h = '';
     else if (G.phase === 'caught') h = `<div class="bm-mid clear">${tl('Prize Claimed')}</div>`;
     else if (G.phase === 'fled' && G.endT > .2) h = `<div class="bm-mid dead">${tl('You Lost')}</div>`;
@@ -2407,7 +2410,37 @@ function setArenaBg(cfg) {
   const px = n ? n.x * 100 : 55, py = n ? n.y * 100 : 22;
   el.style.backgroundImage = `url(art/bg/${String(w).padStart(2, '0')}.webp)`;
   el.style.backgroundPosition = `${px.toFixed(1)}% ${py.toFixed(1)}%`;
-  el.className = 'on' + (cfg.k === 5 || cfg.secret ? ' grand' : '') + (cfg.mode === 'catch' ? ' trial' : '');
+  const look = cfg.mode === 'catch' ? 'trial' : cfg.k === 5 || cfg.secret ? 'grand' : 'on';
+  el.className = 'on' + (look === 'grand' ? ' grand' : '') + (look === 'trial' ? ' trial' : '');
+  const src = `art/bg/${String(w).padStart(2, '0')}.webp`;
+  const want = el.dataset.want = src + '|' + look;
+  bakeArenaBg(src, look, (url) => { if (el.dataset.want === want && el.classList.contains('on')) { el.style.backgroundImage = `url(${url})`; el.classList.add('baked'); } });
+}
+// v73: the painting used to be dimmed, greyed and blurred by a CSS filter, which the phone redid over the whole screen
+// every frame (the kings' light rays move inside it). Now it is done once: drawn small (stretching it back up softens it
+// like the blur did), darkened and greyed on a canvas, and shown as a plain picture.
+const ABG_LOOK = { on: [.4, .72, 1.6, 1.75], grand: [.55, .95, 1, 2.15], trial: [.3, .5, 2.5, 1.75] }; // brightness, saturation, blur px, size
+const abgCache = new Map();
+function bakeArenaBg(src, look, done) {
+  const key = src + '|' + look;
+  if (abgCache.has(key)) { const u = abgCache.get(key); if (u) done(u); return; }
+  abgCache.set(key, null);
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const [br, sat, bl, size] = ABG_LOOK[look];
+      const shown = Math.max(400, (app.clientHeight || innerHeight) * 1.06 * size); // CSS px tall on screen
+      const h = Math.max(120, Math.round(shown / (1 + bl * 1.2))), wd = Math.round(img.naturalWidth * h / img.naturalHeight);
+      const oc = document.createElement('canvas'); oc.width = wd; oc.height = h;
+      const o = oc.getContext('2d'); o.imageSmoothingQuality = 'high';
+      o.drawImage(img, 0, 0, wd, h);
+      o.globalCompositeOperation = 'saturation'; o.fillStyle = `rgba(128,128,128,${(1 - sat).toFixed(3)})`; o.fillRect(0, 0, wd, h);
+      o.globalCompositeOperation = 'source-over'; o.fillStyle = `rgba(0,0,0,${(1 - br).toFixed(3)})`; o.fillRect(0, 0, wd, h);
+      oc.toBlob((b) => { if (!b) { abgCache.delete(key); return; } const u = URL.createObjectURL(b); abgCache.set(key, u); done(u); }, 'image/jpeg', .9);
+    } catch (e) { abgCache.delete(key); } // it stays the filtered painting
+  };
+  img.onerror = () => abgCache.delete(key);
+  img.src = src;
 }
 
 // white ash: flakes that flutter, sway and drift up as a felled foe falls apart
