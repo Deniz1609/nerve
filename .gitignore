@@ -4,3 +4,10 @@ README.md
 STORE.md
 .claude/
 .hamza_report.json
+# v75: the store builds stay on this PC (Steam and phone wrappers, the build tool)
+steam/
+mobile/
+tools/
+node_modules/
+package.json
+package-lock.json

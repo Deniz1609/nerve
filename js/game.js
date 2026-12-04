@@ -1601,7 +1601,7 @@ function die() {
   for (const b of W.bullets) { b.fade = true; b.t = 0; }
   for (const k of ['lasers', 'marks', 'swords', 'flying', 'minions', 'haz', 'garg', 'threads', 'bolts']) W[k].length = 0;
   R.sched.length = 0;
-  setTimeout(() => { if (G.phase !== 'dead' || document.querySelector('.diedband')) return; const el = document.createElement('div'); el.className = 'diedband'; el.innerHTML = `<span>${tl('YOU DIED')}</span>`; app.appendChild(el); Snd.youDied(); }, 900);
+  setTimeout(() => { if (G.phase !== 'dead' || document.querySelector('.diedband')) return; const el = document.createElement('div'); el.className = 'diedband'; el.innerHTML = `<span>${tl('SILENCED')}</span>`; app.appendChild(el); Snd.youDied(); }, 900);
 }
 // best = the furthest point reached: journey first, then chapter (boss rush runs are not counted)
 function recordBest(won) {

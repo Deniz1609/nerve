@@ -850,7 +850,7 @@ function showCashout() {
   show(`<div class="screen win-scr">
     ${C.journeyDone ? '' : topbar(C.before)}
     <div class="grow"></div>
-    <div class="win-h">${C.secret ? tl('Horror Unmade') : C.king ? tl('King Felled') : tl('Foe Vanquished')}</div>
+    <div class="win-h">${C.secret ? tl('Horror Unmade') : C.king ? tl('King Silenced') : tl('Foe Vanquished')}</div>
     <div class="win-souls"><span class="win-ico">${svg('soul', 1.6)}</span><b id="winN">0</b></div>
     <div class="win-lines">${extra}</div>
     ${notes.join('')}
@@ -1323,7 +1323,7 @@ function showEnd(won) {
   leaveArena(); Snd.setMusic('menu'); G.bgTint = won ? hexRGB('#d9ab4c') : hexRGB('#8a1a1a');
   const st = run.st, j0 = run.journey || 1;
   let head, sub, btns;
-  if (run.rush) { head = tl('YOU DIED'); sub = tl('Boss Rush · died at king {0} of {1}', run.rushIdx + 1, FINAL_WORLD); btns = `<button class="btn big" data-a="rush">${tl('Try again')}</button><button class="btn ghost" data-a="title">${tl('Main menu')}</button>`; }
+  if (run.rush) { head = tl('SILENCED'); sub = tl('Boss Rush · died at king {0} of {1}', run.rushIdx + 1, FINAL_WORLD); btns = `<button class="btn big" data-a="rush">${tl('Try again')}</button><button class="btn ghost" data-a="title">${tl('Main menu')}</button>`; }
   else { journeyNext(); const j = run.journey || j0 + 1; head = tl('The water is yours'); sub = tl('Journey {0} complete', j0); btns = `<button class="btn big" data-a="journeygo">${tl('Begin Journey {0}', j)}</button>`; }
   show(`<div class="screen">
     <div class="end-h riso">${head}</div>
@@ -1515,7 +1515,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && /^https:$|^http:$/.test(location.protocol) && !TEST) {
+if ('serviceWorker' in navigator && !window.SSN && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) && /^https:$|^http:$/.test(location.protocol) && !TEST) {
   try {
     // a new version: it takes over in the background, then the game reloads itself at the next calm moment
     // (map or title, never in a fight) and carries on where you were

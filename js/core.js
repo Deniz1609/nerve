@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 74;
+const GAME_V = 75;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -45,10 +45,12 @@ function shade(hex, amt) { // amt -1..1
 const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 // ---------- storage ----------
+// v75: the Steam build keeps saves in a file of its own (SSN.kv, from steam/preload.js) so Steam Cloud can carry them
+const SS_KV = (window.SSN && window.SSN.kv) || { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v), del: (k) => localStorage.removeItem(k) };
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('nerve.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('nerve.' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
-  del(k) { try { localStorage.removeItem('nerve.' + k); } catch (e) { /* ignore */ } },
+  get(k, d) { try { const v = SS_KV.get('nerve.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { SS_KV.set('nerve.' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
+  del(k) { try { SS_KV.del('nerve.' + k); } catch (e) { /* ignore */ } },
 };
 const settings = Object.assign({ sound: true, music: true, musVol: 1, sfxVol: 1, haptics: true, shake: true, sens: 'normal', skin: 'classic', trail: 'none' }, store.get('settings', {}));
 settings.dev = false; // v70: dev mode is gone from the released game
@@ -57,7 +59,7 @@ const saveSettings = () => store.set('settings', settings);
 const LANG = settings.lang === 'de' ? 'de' : 'en';
 const DE = {};
 // v36: a PC (a mouse that can hover): no thumb pad, mouse and keyboard controls (see desk.js)
-const IS_PC = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]pc(&|=|$)/.test(location.search)) || !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches); // ?pc forces it (testing)
+const IS_PC = !!(window.SSN && window.SSN.platform === 'steam') || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]pc(&|=|$)/.test(location.search)) || !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches); // ?pc forces it (testing)
 function tl(s, ...a) { let r = LANG === 'de' && DE[s] != null ? DE[s] : s; if (a.length) r = r.replace(/\{(\d)\}/g, (m, i) => (a[+i] == null ? '' : a[+i])); return r; }
 // permanent progress: journey = prestige level, chapter = highest open chapter in that journey,
 // rush = boss rush open, weapons/weapon = mythic blades (the Abyss Sword)
@@ -274,7 +276,7 @@ const Snd = (() => {
       [131, 196, 262, 330].forEach((f, i) => bell(f, 4.2, .055, .35 + i * .09));
       [65.4, 98].forEach((f) => tone({ f, type: 'sine', dur: 3.6, vol: .09, delay: .3, a: .5 }));
     },
-    // YOU DIED: a deep blow, a low rumble and a dark choir chord that hangs while the words are on screen
+    // the death band: a deep blow, a low rumble and a dark choir chord that hangs while the words are on screen
     youDied() {
       thud(38, 3, .7); noise({ f: 260, f2: 40, dur: 2.8, vol: .22, ft: 'lowpass' });
       sample('died', 1, .92, 0, .08);

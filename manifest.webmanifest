@@ -1,7 +1,7 @@
 {
   "name": "Silent Souls",
   "short_name": "Silent Souls",
-  "description": "A dark thumb-dodging action game: guard your heart, fell fourteen kings, rest at bonfires and spend souls on strength, weapons and spells.",
+  "description": "A dark thumb-dodging action game: guard your heart, bring down ten fallen kings, rest at bonfires and spend souls on strength, weapons and spells.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

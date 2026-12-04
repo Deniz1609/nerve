@@ -107,7 +107,7 @@ update = function (rdt) {
 // the old games' banner: a dark band across the whole screen, the words in gold, a deep toll under them
 function vanquishBanner() {
   if (!R || !R.boss) return;
-  const king = R.boss.def.king != null, secret = !!(R.cfg && R.cfg.secret), txt = secret ? tl('Horror Unmade') : king ? tl('King Felled') : tl('Foe Vanquished');
+  const king = R.boss.def.king != null, secret = !!(R.cfg && R.cfg.secret), txt = secret ? tl('Horror Unmade') : king ? tl('King Silenced') : tl('Foe Vanquished');
   document.querySelectorAll('.vanq').forEach((e) => e.remove());
   const el = document.createElement('div'); el.className = 'vanq' + (king || secret ? ' great' : '');
   el.innerHTML = `<div class="vq-band"></div><span class="vq-txt">${txt}</span>`;
