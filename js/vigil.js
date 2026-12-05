@@ -252,7 +252,7 @@ function fireBurst(id, kind) { // a column of fire where the Soul leaves or arri
 { const _onMapTapV = onMapTap;
   onMapTap = function (sx, sy) {
     if (mapView.anim || mapView.warp) return;
-    const V = mapView, x = (sx - V.ox) / V.z, y = (sy - V.oy) / V.z, reach = 34 / mapZoom0();
+    const V = mapView, x = (sx - V.ox) / V.z, y = (sy - V.oy) / V.z, reach = 34 * mapIconK() / mapZoom0();
     let best = null, bd = reach;
     for (const n of run.map.nodes) { if (!litFire(n.id) || canVisit(n.id)) continue; const d = Math.hypot(n.px - x, n.py - y); if (d < bd) { bd = d; best = n.id; } }
     if (best != null) { // only when no reachable stop is nearer
@@ -266,7 +266,7 @@ function fireBurst(id, kind) { // a column of fire where the Soul leaves or arri
   drawMapFrame = function () {
     _drawMapFrameV();
     const V = mapView, cvs = V.cv; if (!cvs || !run || !run.map || V.anim || !V.active) return;
-    const c = cvs.getContext('2d'), dpr = V.dpr, q = 1.15 / mapZoom0(), nodeR = clamp(Math.min(V.w, V.h) * .05, 14, 23), t = G.time, here = atFire();
+    const c = cvs.getContext('2d'), dpr = V.dpr, q = 1.15 * mapIconK() / mapZoom0(), nodeR = clamp(Math.min(V.w, V.h) * .05, 14, 23), t = G.time, here = atFire();
     c.save(); c.setTransform(dpr * V.z, 0, 0, dpr * V.z, dpr * V.ox, dpr * V.oy);
     for (const n of run.map.nodes) {
       if (!litFire(n.id)) continue;

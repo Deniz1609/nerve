@@ -186,6 +186,22 @@ html.pc .modal-bg .dialog{max-width:min(640px,94vw)}
 html.pc .modal-bg .dialog.pc-set{max-width:min(720px,94vw);max-height:calc(92vh / var(--pcui,1));overflow-y:auto}
 html.pc .nodepanel{left:50%;right:auto;width:min(760px,calc(100% - 24px));transform:translateX(-50%)}
 html.pc .hud-top{max-width:1100px;margin-left:auto;margin-right:auto;left:0;right:0}
+@media (min-width:700px){
+html.pc #fireov .fire-panel.big{zoom:calc(var(--pcui,1) * 1.2);width:min(900px,calc(96vw / var(--pcui,1) / 1.2))}
+html.pc #fireov .fire-panel.hub{width:min(1320px,calc(96vw / var(--pcui,1)))}
+html.pc #fireov .fire-panel.hub .bf-head h2{font-size:26px}
+html.pc #fireov .fire-panel.hub .bf-stats{width:min(760px,100%);margin-left:auto;margin-right:auto}
+html.pc #fireov .fire-panel.hub .bf-lv{width:96px}html.pc #fireov .fire-panel.hub .bf-lv b{font-size:46px}html.pc #fireov .fire-panel.hub .bf-lv small{font-size:11px}
+html.pc #fireov .fire-panel.hub .bf-souls .souls-n{font-size:22px}html.pc #fireov .fire-panel.hub .bf-hp .hrt{width:34px;height:33px}
+html.pc #fireov .fire-panel.hub .shrine{height:calc(min(42vh,460px) / var(--pcui,1));gap:24px;margin:0 0 18px}
+html.pc #fireov .fire-panel.hub .npc b{font-size:13px;padding:5px 12px}
+html.pc #fireov .fire-panel.hub .npc::before{bottom:30px}
+html.pc #fireov .fire-panel.hub .npc .npc-spr{height:calc(100% - 32px)}
+html.pc #fireov .fire-panel.hub .bf-grid{gap:12px}
+html.pc #fireov .fire-panel.hub .bf-tile{aspect-ratio:auto;height:116px;gap:10px;cursor:pointer}
+html.pc #fireov .fire-panel.hub .bf-ico{width:38px;height:38px}
+html.pc #fireov .fire-panel.hub .bf-grid .bf-lbl{font-size:13px;letter-spacing:.1em}
+}
 .pc-gfx{display:flex;flex-direction:column;gap:2px;margin:6px 0 4px}
 .pc-h{margin:10px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--line);font:600 12px var(--serif);letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
 .pc-row .seg{flex-shrink:0}.pc-seg button{min-width:44px;cursor:pointer}

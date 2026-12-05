@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 75;
+const GAME_V = 76;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -53,7 +53,6 @@ const store = {
   del(k) { try { SS_KV.del('nerve.' + k); } catch (e) { /* ignore */ } },
 };
 const settings = Object.assign({ sound: true, music: true, musVol: 1, sfxVol: 1, haptics: true, shake: true, sens: 'normal', skin: 'classic', trail: 'none' }, store.get('settings', {}));
-settings.dev = false; // v70: dev mode is gone from the released game
 const saveSettings = () => store.set('settings', settings);
 // language (tl = translate): English text is the key; js/lang_de.js fills DE and translates the data at boot. Changing it reloads.
 const LANG = settings.lang === 'de' ? 'de' : 'en';

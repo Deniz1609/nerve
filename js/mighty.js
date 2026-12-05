@@ -132,6 +132,7 @@ mightyRecord = function () {
     if (ringAuto()) G.ringFresh = true; // it was not worn during the fight that earned it
     setTimeout(() => toast(RL('Path of the Mighty: the <b>Signet of the Mighty</b> is yours. Every character can wear it.', 'Pfad der Mächtigen: der <b>Siegelring der Mächtigen</b> gehört dir. Jeder Charakter kann ihn tragen.')), 2600);
   }
+  if (settings.dev) return; // v76: a dev-mode run gets the rewards but no place on the board
   const id = String(run.mid || Date.now()), h = mtHall().filter((e) => e.id !== id);
   h.push({ id, name: '', cls: run.cls, secs: Math.max(1, Math.round(run.pt || 0)), deaths: (run.st && run.st.deaths) || 0, d: Date.now(), sent: false });
   mtSaveHall(h); G.mtAsk = id;

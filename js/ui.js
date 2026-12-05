@@ -498,6 +498,7 @@ function clampView() {
   V.oy = pw < V.h - 1 ? V.h * .46 - pw / 2 - py0 : clamp(V.oy, V.h - pw - py0 - below, -py0 + above);
 }
 // a tall phone shows the painting larger than its width allows: drag sideways to look around
+const mapIconK = () => IS_PC ? clamp(innerHeight / 560, 1.4, 2.6) : 1; // v76: map icons on a PC are much bigger (the window is far taller than a phone's map)
 const mapZoom0 = () => { const V = mapView, X = mapXf(V.w, V.h); return IS_PC && V.w > V.h ? clamp(V.w / X.S, 1, 3) : clamp(Math.max(V.w, V.h) / X.S * 1.45, 1, 3); }; // v72: a wide PC window: the painting covers its width // closer in: the road has room for every stop
 function focusMap(x, y) { const V = mapView; V.ox = V.w / 2 - x * V.z; V.oy = V.h * .42 - y * V.z; clampView(); }
 function zoomAt(sx, sy, nz) { const V = mapView, wx = (sx - V.ox) / V.z, wy = (sy - V.oy) / V.z; V.z = clamp(nz, 1, Math.max(3, mapZoom0() * 2.6)); V.ox = sx - wx * V.z; V.oy = sy - wy * V.z; clampView(); }
@@ -540,9 +541,9 @@ function drawMapFrame() {
   } else { const sa = standAt(); token = { x: nodes[sa].px, y: nodes[sa].py }; }
   const g = V.anim ? null : mapGraph();
   drawMapScene(c, V.w, V.h, run.world - 1, nodes, run.map.links, {
-    seed: run.map.seed, iz: mapZoom0(), t: G.time, avail: g ? [...g.front].filter((id) => canVisit(id, g)) : [], back: g ? [...g.back].filter((id) => canVisit(id, g)) : [], done: new Set(run.done), sel: V.sel, at: run.at,
+    seed: run.map.seed, iz: mapZoom0() / mapIconK(), t: G.time, avail: g ? [...g.front].filter((id) => canVisit(id, g)) : [], back: g ? [...g.back].filter((id) => canVisit(id, g)) : [], done: new Set(run.done), sel: V.sel, at: run.at,
     walked: new Set(run.walked), token, lit: new Set(run.lit || []), blood: run.blood && run.blood.w === run.world ? run.blood.node : null, z: V.z });
-  const q = 1.15 / mapZoom0(); // v74: the people on the road grow with the zoom too
+  const q = 1.15 * mapIconK() / mapZoom0(); // v74: the people on the road grow with the zoom too
   for (const p of V.npcs || []) { c.save(); c.translate(p.x, p.y); c.scale(q, q); c.translate(-p.x, -p.y); drawNpc(c, p, !run.talked.includes(run.world + ':' + p.i), npcReached(p.i), V.sel === 'npc' + p.i, G.time); c.restore(); }
 }
 let updateReady = false;
@@ -602,7 +603,7 @@ function mapPtrUp(e) {
 }
 function onMapTap(sx, sy) {
   if (mapView.anim) return;
-  const V = mapView, x = (sx - V.ox) / V.z, y = (sy - V.oy) / V.z, reach = 34 / mapZoom0(); // v74: the touch area grows with the icons
+  const V = mapView, x = (sx - V.ox) / V.z, y = (sy - V.oy) / V.z, reach = 34 * mapIconK() / mapZoom0(); // v74: the touch area grows with the icons
   let best = null, bd = reach;
   for (const p of V.npcs || []) { if (!npcReached(p.i)) continue; const d = Math.hypot(p.x - x, p.y - y + 6); if (d < bd) { bd = d; best = 'npc' + p.i; } }
   for (const n of run.map.nodes) { if (!canVisit(n.id)) continue; const d = Math.hypot(n.px - x, n.py - y); if (d < bd) { bd = d; best = n.id; } }
@@ -1364,12 +1365,12 @@ function openHow() {
 function openSettings() {
   const vol = (k, label) => { const v = Math.round(volOf(k) * 100); return `<div class="set-row set-vol"><div>${label}</div><label class="vol"><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" aria-label="${label}" style="--v:${v}%"><b>${v}%</b></label></div>`; };
   const sw = (k, label, sub) => `<div class="set-row"><div>${label}${sub ? `<small>${sub}</small>` : ''}</div><button class="sw ${settings[k] ? 'on' : ''}" data-a="tog" data-k="${k}" aria-label="${label}"></button></div>`;
-  openModal(`<div class="dialog"><h2 class="riso">${tl('Settings')}</h2><div class="set">
+  openModal(`<div class="dialog"><h2 class="riso" data-a="devtap">${tl('Settings')}</h2><div class="set">
     ${sw('music', tl('Music'))}${vol('musVol', tl('Music volume'))}${sw('sound', tl('Sound effects'))}${vol('sfxVol', tl('Sound effects volume'))}${sw('haptics', tl('Vibration'), tl('Not every phone supports it'))}${sw('shake', tl('Screen shake'))}
     <div class="set-row"><div>${tl('Language')}</div><div class="seg"><button class="${LANG === 'en' ? 'on' : ''}" data-a="lang" data-k="en">English</button><button class="${LANG === 'de' ? 'on' : ''}" data-a="lang" data-k="de">Deutsch</button></div></div>
   </div>
   <button class="btn ghost" data-a="how">${tl('How to play')}</button>
-  <div class="set-test"><button class="btn ghost small" data-a="resetall">${tl('Reset progress')}</button></div>
+  <div class="set-test">${settings.dev || settings.devShown ? `<small>${tl('TEST TOOLS')}</small>` : ''}<div class="row">${settings.dev || settings.devShown ? `<button class="btn ghost small ${settings.dev ? 'devon' : ''}" data-a="devmode">${tl('Dev mode')}: ${settings.dev ? tl('On') : tl('Off')}</button>` : ''}<button class="btn ghost small" data-a="resetall">${tl('Reset progress')}</button></div></div>
   <button class="btn" data-a="close">${tl('Done')}</button></div>`, true);
 }
 // v39: the volume sliders take effect while you drag them
@@ -1401,9 +1402,27 @@ function resetAll() {
 }
 // dev mode: endless souls, every chapter one tap away, every foe open
 function devSouls() { if (settings.dev && run && !run.rush) run.souls = Math.max(run.souls || 0, 999999999); }
+// v76: dev mode is back (hidden: tap the Settings title five times). The map menu then fights any foe of any chapter.
+function devChapters() {
+  openModal(`<div class="dialog"><h2 class="riso">${tl('Dev mode')}</h2><p class="st-note">${tl('Pick a chapter, then the foe you want to fight.')}</p>
+    <div class="dev-ch">${WORLDS.map((W, i) => `<button class="btn ghost small ${run.world === i + 1 ? 'on' : ''}" data-a="devch" data-k="${i + 1}">${i + 1}. ${W.name}</button>`).join('')}</div>
+    <button class="btn" data-a="close">${tl('Back')}</button></div>`, true);
+}
+function devFoes(w) {
+  const go = () => {
+    const nodes = run.map.nodes.filter((n) => (n.type === 'level' && n.boss && BOSSES[n.boss]) || n.type === 'secret').sort((a, b) => (a.k - b.k) || (a.id - b.id));
+    const kind = (n) => n.type === 'secret' ? tl('Horror') : n.k === 5 ? tl('King') : n.k === 4 ? tl('Commander') : n.champ ? tl('Champion') : '';
+    const name = (n) => n.type === 'secret' ? (BOSSES[WORLDS[w - 1].secret] || {}).name || '???' : BOSSES[n.boss].name;
+    openModal(`<div class="dialog"><h2 class="riso">${w}. ${WORLDS[w - 1].name}</h2><p class="st-note">${tl('Fight any foe.')}</p>
+      <div class="dev-ch">${nodes.map((n) => `<button class="btn ghost small" data-a="devfoe" data-k="${n.id}">${name(n)}${kind(n) ? ` <small>· ${kind(n)}</small>` : ''}</button>`).join('')}${nodes.some((n) => n.type === 'secret') || !BOSSES[WORLDS[w - 1].secret] ? '' : `<button class="btn ghost small" data-a="devhorror">${BOSSES[WORLDS[w - 1].secret].name} <small>· ${tl('Horror')}</small></button>`}</div>
+      <div class="row"><button class="btn ghost" data-a="devchs">${tl('Chapters')}</button><button class="btn" data-a="close">${tl('Back')}</button></div></div>`, true);
+  };
+  if (run.world !== w) { closeModal(); run.blood = null; enterChapter(w); refreshStats(); run.hp = stats.maxHP; devSouls(); saveRun(); Snd.kindle(); showMap(); setTimeout(go, 60); } else go();
+}
 function openRunMenu() {
-  sheetActs = [{ fn: () => { closeModal(); openSettings(); } }, { fn: () => { closeModal(); saveRun(); showTitle(); } }, { fn: closeModal }];
+  sheetActs = [{ fn: () => { closeModal(); openSettings(); } }, { fn: () => { closeModal(); saveRun(); showTitle(); } }, { fn: closeModal }, { fn: () => { closeModal(); devChapters(); } }];
   openModal(`<div class="dialog"><h2 class="riso">${tl('Menu')}</h2>
+    ${settings.dev && !run.rush && !run.mighty ? `<button class="btn ghost devon" data-a="sheet" data-i="3">${tl('Dev mode')}: ${tl('Fight any foe')}</button>` : ''}
     <button class="btn ghost" data-a="sheet" data-i="0">${tl('Settings')}</button>
     <button class="btn ghost" data-a="sheet" data-i="1">${tl('Save and return to the main menu')}</button>
     <button class="btn" data-a="sheet" data-i="2">${tl('Back')}</button></div>`, true);
@@ -1442,6 +1461,14 @@ const A = {
   how: openHow, settings: openSettings, close: closeModal, runmenu: openRunMenu,
   lang: (el) => setLang(el.dataset.k),
   resetall: resetAll,
+  devtap: () => { const t = Date.now(); A._dt = (A._dt || []).filter((x) => t - x < 2500).concat(t); if (A._dt.length < 5 || settings.devShown) return; settings.devShown = true; saveSettings(); A._dt = []; Snd.select(); closeModal(); openSettings(); toast(tl('Test tools are shown in Settings.')); },
+  devmode: () => { if (settings.dev) { settings.dev = false; saveSettings(); closeModal(); toast(tl('Dev mode is off.')); return; }
+    confirmBox(tl('Turn on dev mode?'), tl('For testing: every chapter, item and the Boss Rush, endless souls, and any foe of any chapter at any time (map menu, top right). Steam achievements and the Mighty board are off while it is on.'), tl('Turn on'), () => { settings.dev = true; saveSettings(); unlockAll(); devSouls(); if (run) saveRun(); toast(tl('Dev mode is on: open the map menu to fight any foe.')); }); },
+  devchs: () => devChapters(),
+  devhorror: () => { if (!run) return; const w = run.world, j = run.journey || 1; closeModal(); refreshStats(); run.hp = stats.maxHP; devSouls(); saveRun();
+    prepFight(Object.assign({ mode: 'boss', boss: WORLDS[w - 1].secret, secret: true, k: 5, hp: Math.round(bossHP(w, 5, j) * 1.15 / 5) * 5, d: levelD(w, 5, j) + .3, dmg: bossDamage(w, 5, j, true), debuff: null, node: run.at }, fightExtras(w, 5, j), { side: true })); },
+  devch: (el) => { const n = +el.dataset.k; if (!run || !n) return; devFoes(n); },
+  devfoe: (el) => { const n = run && run.map.nodes[+el.dataset.k]; if (!n) return; closeModal(); refreshStats(); run.hp = stats.maxHP; devSouls(); saveRun(); enterNode(n); },
   stab: (el) => { invTab = el.dataset.k; renderFire(); }, sitem: (el) => storageItem(el.dataset.k, el.dataset.i),
   enter: enterSelected,
   talk: (el) => talkTo(+el.dataset.k),

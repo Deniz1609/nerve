@@ -51,7 +51,7 @@ else if (ssOwned.supporter) ssGrant('supporter', true);
 
 // ---------------------------------------------------------------- achievements (Steam)
 // The API names must match the achievements made in Steamworks (STORE.md lists them with their texts).
-function ssAch(id) { try { if (window.SSN && window.SSN.achieve) window.SSN.achieve(id); } catch (e) { /* no Steam */ } }
+function ssAch(id) { if (settings.dev) return; try { if (window.SSN && window.SSN.achieve) window.SSN.achieve(id); } catch (e) { /* no Steam */ } }
 function ssAchSync() { // achievements earned before this build (or offline) are handed in again; Steam ignores repeats
   if (unlocks.beaten) ssAch('GAME_BEATEN');
   if (unlocks.rushDone) ssAch('BOSS_RUSH');
