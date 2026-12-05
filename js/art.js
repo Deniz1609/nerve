@@ -553,10 +553,20 @@ function mapBackdrop(w, h, worldIdx) {
   const c = cv.getContext('2d'); c.scale(k, k);
   const X = mapXf(w, h), C = Math.max(w, h);
   c.fillStyle = '#0a0806'; c.fillRect(0, 0, w, h);
-  c.drawImage(im, X.ox, X.oy, X.S, X.S);
+  if (X.ox > 0) { const o = im.naturalWidth * .006; c.drawImage(im, o, 0, im.naturalWidth - o * 2, im.naturalHeight, X.ox, X.oy, X.S, X.S); } else c.drawImage(im, X.ox, X.oy, X.S, X.S); // v77: wide windows leave out the light outer columns some paintings have
   const ext = X.S * .3, iw = im.naturalWidth, ih = im.naturalHeight;
   c.save(); c.translate(0, X.oy + X.S); c.scale(1, -1); c.drawImage(im, 0, ih * (1 - .3), iw, ih * .3, X.ox, -ext, X.S, ext); c.restore();
   c.save(); c.translate(0, X.oy); c.scale(1, -1); c.drawImage(im, 0, 0, iw, ih * .3, X.ox, 0, X.S, ext); c.restore();
+  if (X.ox > 0) { // v77: a wide window shows the painting zoomed out: its sides continue as a darkening mirror image
+    const sw = Math.min(X.ox, X.S * .45), sx = sw / X.S * iw, o = iw * .006; // o: some paintings have a light outer column; leave it out of the mirror
+    c.save(); c.translate(X.ox, 0); c.scale(-1, 1); c.drawImage(im, o, 0, sx, ih, 0, X.oy, sw, X.S); c.restore();
+    c.save(); c.translate(X.ox + X.S, 0); c.scale(-1, 1); c.drawImage(im, iw - o - sx, 0, sx, ih, -sw, X.oy, sw, X.S); c.restore();
+    for (const [x0, dir] of [[X.ox, -1], [X.ox + X.S, 1]]) {
+      const e = X.S * .07, g = c.createLinearGradient(x0 - dir * e, 0, x0 + dir * sw, 0), f = e / (e + sw); // one smooth fall into the dark, starting a little inside the painting
+      g.addColorStop(0, 'rgba(8,6,5,0)'); g.addColorStop(f, 'rgba(8,6,5,.4)'); g.addColorStop(f + (1 - f) * .02, 'rgba(8,6,5,.5)'); g.addColorStop(1, 'rgba(8,6,5,.96)');
+      c.fillStyle = g; c.fillRect(Math.min(x0 - dir * e, x0 + dir * sw), 0, sw + e, h);
+    }
+  }
   for (const [y0, dir] of [[X.oy + X.S, 1], [X.oy, -1]]) { const g = c.createLinearGradient(0, y0, 0, y0 + dir * ext); g.addColorStop(0, 'rgba(8,6,5,0)'); g.addColorStop(1, 'rgba(8,6,5,.92)'); c.fillStyle = g; c.fillRect(0, Math.min(y0, y0 + dir * ext), w, ext); }
   if (false) { for (const [y0, dir] of [[X.oy, 1], [X.oy + X.S, -1]]) { const g = c.createLinearGradient(0, y0, 0, y0 + dir * 26); g.addColorStop(0, 'rgba(6,4,12,.55)'); g.addColorStop(1, 'rgba(6,4,12,0)'); c.fillStyle = g; c.fillRect(0, Math.min(y0, y0 + dir * 26), w, 26); } }
   const v = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .75); v.addColorStop(0, 'rgba(6,4,12,0)'); v.addColorStop(1, 'rgba(6,4,12,.45)'); c.fillStyle = v; c.fillRect(0, 0, w, h);

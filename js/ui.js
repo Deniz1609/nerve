@@ -494,12 +494,14 @@ function clampView() {
   const V = mapView, X = mapXf(V.w, V.h); V.z = clamp(V.z, mapZoom0(), Math.max(3, mapZoom0() * 2.6));
   const pw = X.S * V.z, px0 = X.ox * V.z, py0 = X.oy * V.z;
   V.ox = pw <= V.w ? (V.w - pw) / 2 - px0 : clamp(V.ox, V.w - pw - px0, -px0);
-  const below = 110, above = 30; // a little room past the edges, painted as a soft continuation
+  const room = X.oy * V.z, below = Math.min(110, room), above = Math.min(30, room); // a little room past the edges, painted as a soft continuation (v77: only as much as is painted: a wide PC window has none)
   V.oy = pw < V.h - 1 ? V.h * .46 - pw / 2 - py0 : clamp(V.oy, V.h - pw - py0 - below, -py0 + above);
 }
 // a tall phone shows the painting larger than its width allows: drag sideways to look around
-const mapIconK = () => IS_PC ? clamp(innerHeight / 560, 1.4, 2.6) : 1; // v76: map icons on a PC are much bigger (the window is far taller than a phone's map)
-const mapZoom0 = () => { const V = mapView, X = mapXf(V.w, V.h); return IS_PC && V.w > V.h ? clamp(V.w / X.S, 1, 3) : clamp(Math.max(V.w, V.h) / X.S * 1.45, 1, 3); }; // v72: a wide PC window: the painting covers its width // closer in: the road has room for every stop
+const mapIconK = () => IS_PC ? clamp(innerHeight / 680, 1.25, 2.2) : 1; // v76: map icons on a PC are much bigger (the window is far taller than a phone's map); v77 a little smaller again
+// v77: the dev mode switch shows in Settings in the browser and the desktop exe; the store builds keep it hidden (tap the title 5 times)
+const devShownNow = () => settings.dev || settings.devShown || (typeof SS_PLAT !== 'undefined' && SS_PLAT === 'web');
+const mapZoom0 = () => { const V = mapView, X = mapXf(V.w, V.h); return IS_PC && V.w > V.h ? clamp(V.w / X.S * .74, 1, 3) : clamp(Math.max(V.w, V.h) / X.S * 1.45, 1, 3); }; // v72: a wide PC window: the painting covers its width // closer in: the road has room for every stop
 function focusMap(x, y) { const V = mapView; V.ox = V.w / 2 - x * V.z; V.oy = V.h * .42 - y * V.z; clampView(); }
 function zoomAt(sx, sy, nz) { const V = mapView, wx = (sx - V.ox) / V.z, wy = (sy - V.oy) / V.z; V.z = clamp(nz, 1, Math.max(3, mapZoom0() * 2.6)); V.ox = sx - wx * V.z; V.oy = sy - wy * V.z; clampView(); }
 function drawNpc(c, p, fresh, reach, sel, t) {
@@ -1370,7 +1372,7 @@ function openSettings() {
     <div class="set-row"><div>${tl('Language')}</div><div class="seg"><button class="${LANG === 'en' ? 'on' : ''}" data-a="lang" data-k="en">English</button><button class="${LANG === 'de' ? 'on' : ''}" data-a="lang" data-k="de">Deutsch</button></div></div>
   </div>
   <button class="btn ghost" data-a="how">${tl('How to play')}</button>
-  <div class="set-test">${settings.dev || settings.devShown ? `<small>${tl('TEST TOOLS')}</small>` : ''}<div class="row">${settings.dev || settings.devShown ? `<button class="btn ghost small ${settings.dev ? 'devon' : ''}" data-a="devmode">${tl('Dev mode')}: ${settings.dev ? tl('On') : tl('Off')}</button>` : ''}<button class="btn ghost small" data-a="resetall">${tl('Reset progress')}</button></div></div>
+  <div class="set-test">${devShownNow() ? `<small>${tl('TEST TOOLS')}</small>` : ''}<div class="row">${devShownNow() ? `<button class="btn ghost small ${settings.dev ? 'devon' : ''}" data-a="devmode">${tl('Dev mode')}: ${settings.dev ? tl('On') : tl('Off')}</button>` : ''}<button class="btn ghost small" data-a="resetall">${tl('Reset progress')}</button></div></div>
   <button class="btn" data-a="close">${tl('Done')}</button></div>`, true);
 }
 // v39: the volume sliders take effect while you drag them
