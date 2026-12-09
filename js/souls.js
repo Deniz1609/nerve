@@ -16,8 +16,9 @@ const STAT_INFO = {
 };
 const BASE_STATS = { vig: 10, mnd: 10, str: 10, dex: 10, int: 10 };
 const STAT_CAP = 70;
-// every stat at 10 is level 10; each point above that is one level
-const charLevel = (s) => 10 + STAT_KEYS.reduce((a, k) => a + s[k] - 10, 0);
+// every attribute at 10 is level 10; each point above that is one level. v78: three attributes, so Strength and
+// Dexterity count once (as Might), and so do Mind and Intelligence (as Spirit); see simple.js
+const charLevel = (s) => 10 + (s.vig - 10) + (Math.max(s.str, s.dex) - 10) + (Math.max(s.mnd, s.int) - 10);
 // souls to go from level L to L+1, on the old games' curve (v34): a level costs thousands, and more each time.
 // n counts the levels above where the classes start (about level 22).
 const levelCostRaw = (n) => { const L = n + 22; return Math.round(.02 * L * L * L + 3.06 * L * L + 105.6 * L - 895); };

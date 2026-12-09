@@ -1,6 +1,6 @@
 'use strict';
 // the version shown in the top left corner; keep it equal to the number in sw.js (heartsouls-vNN)
-const GAME_V = 77;
+const GAME_V = 78;
 // =====================================================================
 // NERVE - core: utils, storage, audio, icons, game data
 // =====================================================================
@@ -199,7 +199,7 @@ const Snd = (() => {
   // the first touch unlocks both players (iOS only lets a touch start audio)
   function unlock() { for (const p of players) if (!p.unlocked) { p.unlocked = true; if (p !== cur) { p.a.src = p.a.src || trackSrc(); const pr = p.a.play(); if (pr && pr.then) pr.then(() => { if (p !== cur) p.a.pause(); }).catch(() => {}); } } }
   return {
-    init, sync, get ctx() { return ac; },
+    init, sync, tone, bell, noise, thud, whoosh, get ctx() { return ac; }, get bus() { return sfx; }, // the voices too, for sounds built in later files
     setMusic(m) { mode = m; sync(); },
     setArea(i) { area = i; },
     setKing(i) { king = i; },

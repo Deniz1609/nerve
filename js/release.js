@@ -351,6 +351,8 @@ const RL_TIPS = {
   champion: [['Champion', 'A stronger foe off the main road. It leaves better materials.'], ['Champion', 'Ein stärkerer Feind abseits des Hauptwegs. Er hinterlässt besseres Material.']],
   king: [['King', 'The ruler of this chapter. Beat it to open the next one. Kings leave their soul.'], ['König', 'Der Herrscher dieses Kapitels. Besiege ihn, um das nächste zu öffnen. Könige hinterlassen ihre Seele.']],
   trial: [['Trial', 'A test of skill with its own rules. Winning gives a prize.'], ['Prüfung', 'Eine Geschicklichkeitsprobe mit eigenen Regeln. Ein Sieg bringt einen Preis.']],
+  prcstar: [['Stars', 'Get through an attack once without a hit and it earns its star. Stars belong to the game, not to a character.'], ['Sterne', 'Übersteh einen Angriff einmal ohne Treffer, dann bekommt er seinen Stern. Die Sterne gehören dem Spiel, nicht einer Figur.']],
+  prcking: [["King's strength", 'Kings throw every attack with more of it and a little faster. Practise it that way here.'], ['Stärke eines Königs', 'Könige werfen jeden Angriff mit mehr davon und etwas schneller. Hier übst du ihn so.']],
   shop: [['Merchant', 'Visit to buy weapons, spells and materials.'], ['Händler', 'Komm vorbei, um Waffen, Zauber und Material zu kaufen.']],
 };
 const rlTip = (k) => { const T = RL_TIPS[k]; return T ? T[LANG === 'de' ? 1 : 0] : null; };

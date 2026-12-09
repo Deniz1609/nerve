@@ -11,3 +11,6 @@ tools/
 node_modules/
 package.json
 package-lock.json
+# Claude's notes stay on this PC
+CLAUDE.md
+HISTORY.md

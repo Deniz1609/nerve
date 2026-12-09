@@ -396,56 +396,129 @@ function drawThumbSprite(c, x, y, s, t) {
 }
 
 // ---------------------------------------------------------------- Practice: every attack on its own, over and over
-const PRC = { active: false, w: 1, snap: null, owned: false, tag: null };
-function practiceItems() {
-  const pats = Object.keys(PAT).filter((t) => t !== 'mobs').map((t) => ['pat', t, tl(PAT_NAME[t] || t)]);
-  const mobs = Object.keys(MOBS).map((m) => ['mob', m, tl(MOBS[m].name)]);
-  const haz = Object.keys(HAZARDS).map((h) => ['haz', h, tl(HAZARDS[h].name)]);
-  const by = (a, b) => a[2].localeCompare(b[2]);
-  return [[tl('Foe attacks'), pats.sort(by)], [tl('Minions'), mobs.sort(by)], [tl('Obstacles'), haz.sort(by)]];
+// v78: back on the title, with the attacks listed under the chapter where each is first met. Get through an attack
+// once without a hit and it earns its star. Every chapter fights at the same strength, so the only choice is a foe's
+// strength or a king's (kings throw more of each attack, and faster). The stars are kept apart from every character;
+// the character itself keeps nothing and loses nothing.
+const PRC = { active: false, king: false, tab: 0, snap: null, owned: false, tag: null };
+const PRC_KEY = 'nerve.practice';
+const PRC_REC = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(PRC_KEY)); } catch (e) { o = null; }
+  o = o && typeof o === 'object' ? o : {}; o.star = o.star || {}; o.run = o.run || {}; return o; })();
+function prcSave() { try { localStorage.setItem(PRC_KEY, JSON.stringify(PRC_REC)); } catch (e) { } } // a private window keeps them until it closes
+const PRC_STAR = '<svg class="prc-star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.4l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L10 14.8l-5.3 2.9 1.1-5.9L1.4 7.7l6-.8z" fill="currentColor"/></svg>';
+let PRC_HOME = null;
+function prcHome() { // each attack's chapter: the first chapter whose foes know it (the secret foes do not count)
+  if (PRC_HOME) return PRC_HOME;
+  const home = {};
+  WORLDS.forEach((wo, i) => {
+    const ids = new Set(), walk = (v, dp) => { if (v == null || dp > 3) return; if (typeof v === 'string') { if (BOSSES[v]) ids.add(v); }
+      else if (Array.isArray(v)) v.forEach((x) => walk(x, dp + 1)); else if (typeof v === 'object') Object.values(v).forEach((x) => walk(x, dp + 1)); };
+    for (const k of ['main', 'stops', 'sides', 'bosses', 'final', 'champ', 'extra']) walk(wo[k], 0);
+    for (const k of ids) { const b = BOSSES[k]; if (b.secret) continue; for (const p of b.pool || []) if (PAT[p] && p !== 'mobs' && home[p] == null) home[p] = i + 1; }
+  });
+  return (PRC_HOME = home);
 }
+function prcHere() { // the chapter the last character is in
+  let r = run; if (!r) { const li = lastSlot(); r = li != null ? loadSlot(li) : null; }
+  return clamp(Math.round((r && r.world) || 1), 1, FINAL_WORLD);
+}
+function practiceItems() { // one list per chapter, then the minions and the obstacles
+  const home = prcHome(), by = (a, b) => a[2].localeCompare(b[2]);
+  const ch = Array.from({ length: FINAL_WORLD }, (_, i) => [tl('Chapter {0}', i + 1), []]);
+  for (const t of Object.keys(PAT)) if (home[t]) ch[home[t] - 1][1].push(['pat', t, tl(PAT_NAME[t] || t)]);
+  ch.forEach((c) => c[1].sort(by));
+  const mobs = Object.keys(MOBS).map((m) => ['mob', m, tl(MOBS[m].name)]).sort(by);
+  const haz = Object.keys(HAZARDS).map((h) => ['haz', h, tl(HAZARDS[h].name)]).sort(by);
+  return [...ch, [tl('Minions'), mobs], [tl('Obstacles'), haz]];
+}
+function prcRunList(id) {
+  const it = practiceItems(), N = FINAL_WORLD, t = +id;
+  return id === 'all' ? it.flatMap(([, l]) => l) : t <= N ? it[t - 1][1] : it.slice(N).flatMap(([, l]) => l);
+}
+function prcRunName(id) { const t = +id; return id === 'all' ? tl('All attacks') : t <= FINAL_WORLD ? tl('Chapter {0}', t) + ' · ' + tl('The whole chapter') : tl('Minions and obstacles'); }
+const prcHas = (it) => !!PRC_REC.star[it[0] + ':' + it[1]];
 function showPractice() {
   PRC.active = false; closeModal(); leaveArena(); R = null;
-  const seg = Array.from({ length: FINAL_WORLD }, (_, i) => `<button class="${PRC.w === i + 1 ? 'on' : ''}" data-a="prch" data-k="${i + 1}">${i + 1}</button>`).join('');
-  const secs = practiceItems().map(([h, list]) => `<h3 class="prc-h">${h} <small>${list.length}</small></h3><div class="prc-list">${list.map(([k, id, name]) => `<button class="prc-item" data-a="prgo" data-k="${k}:${id}"><span>${name}</span>${svg('rest', 1.2)}</button>`).join('')}</div>`).join('');
-  show(`<div class="screen prc-scr"><div class="sec-h"><span class="riso">${tl('Practice')}</span></div>
-    <p class="st-note">${tl('Pick an attack: it comes again and again, and every hit is counted. Nothing is lost or saved.')}</p>
-    <div class="prc-ch"><small>${tl('Strength of chapter')}</small><div class="seg">${seg}</div></div>
-    <button class="prc-item prc-all" data-a="prgo" data-k="all:all"><span><b>${tl('All attacks')}</b><small>${tl('Every attack, minion and obstacle in the game, one after another, like one long fight.')}</small></span>${svg('rest', 1.2)}</button>
-    ${secs}<div class="grow"></div><button class="btn ghost" data-a="title">${tl('Back')}</button></div>`);
+  if (!PRC.tab) PRC.tab = prcHere();
+  const N = FINAL_WORLD, items = practiceItems(), tab = clamp(PRC.tab, 1, N + 1), isCh = tab <= N;
+  const lists = [...items.slice(0, N).map((c) => c[1]), items.slice(N).flatMap((c) => c[1])], cnt = (l) => l.filter(prcHas).length;
+  const atk = lists.slice(0, N).flat(), pc = (a, b) => (b ? Math.round(a / b * 100) : 0);
+  const tabs = lists.map((l, i) => { const s = cnt(l), full = l.length > 0 && s === l.length;
+    return `<button class="prc-tab${i + 1 === tab ? ' on' : ''}${full ? ' full' : ''}" data-a="prtab" data-k="${i + 1}" aria-label="${i < N ? tl('Chapter {0}', i + 1) : tl('Minions and obstacles')}">${i < N ? i + 1 : '+'}<i><b style="width:${pc(s, l.length)}%"></b></i></button>`; }).join('');
+  const L = lists[tab - 1], s = cnt(L);
+  const card = (it) => `<button class="prc-item${prcHas(it) ? ' got' : ''}" data-a="prgo" data-k="${it[0]}:${it[1]}"><canvas class="prc-ico" width="64" height="64" data-ico="${it[0]}:${it[1]}"></canvas><span>${it[2]}</span>${prcHas(it) ? PRC_STAR : ''}</button>`;
+  const best = (k) => { const b = PRC_REC.run[k]; return b == null ? '' : `<em>${b === 0 ? tl('Best: flawless') : b === 1 ? tl('Best: 1 hit') : tl('Best: {0} hits', b)}</em>`; };
+  const secs = isCh ? `<div class="prc-list">${L.map(card).join('')}</div>`
+    : items.slice(N).map(([h, l]) => `<h3 class="prc-h">${h} <small>${l.length}</small></h3><div class="prc-list">${l.map(card).join('')}</div>`).join('');
+  show(`<div class="screen prc-scr"><div class="sec-h prc-top"><span class="riso">${tl('Practice')}</span><span class="prc-tot" data-tip="prcstar">${PRC_STAR}${cnt(atk)} / ${atk.length}</span></div>
+    <p class="st-note">${tl('Pick an attack: it comes again and again. Get through it once without a hit and it earns its star. Your character keeps nothing and loses nothing.')}</p>
+    <div class="prc-tabs">${tabs}</div>
+    <div class="prc-head"><h3>${isCh ? `${tl('Chapter {0}', tab)} · ${WORLDS[tab - 1].name}` : tl('Minions and obstacles')}</h3>
+      <div class="prc-prog" data-tip="prcstar">${PRC_STAR}<span>${s} / ${L.length}</span><span class="bar"><b style="width:${pc(s, L.length)}%"></b></span></div></div>
+    <button class="prc-king${PRC.king ? ' on' : ''}" data-a="prking" data-tip="prcking" role="switch" aria-checked="${PRC.king}"><span><b>${tl("King's strength")}</b><small>${tl('Every attack as a king throws it: more of it, and faster.')}</small></span><i></i></button>
+    <button class="prc-item prc-all" data-a="prgo" data-k="run:${tab}"><span><b>${isCh ? tl('The whole chapter') : tl('All of them')}</b><small>${tl('All {0}, one after another, like one long fight.', L.length)}</small>${best(String(tab))}</span>${svg('rest', 1.2)}</button>
+    ${secs}
+    <button class="prc-item prc-all" data-a="prgo" data-k="run:all"><span><b>${tl('All attacks')}</b><small>${tl('Every attack, minion and obstacle in the game, one after another, like one long fight.')}</small>${best('all')}</span>${svg('rest', 1.2)}</button>
+    <div class="grow"></div><button class="btn ghost" data-a="title">${tl('Back')}</button></div>`);
+  prcIcons();
+}
+function prcIcons() { // the attacks painted from their own shapes, the older ones and the minions from their pictures
+  for (const cv of document.querySelectorAll('.prc-scr canvas.prc-ico')) {
+    const [k, id] = cv.dataset.ico.split(':'), c = cv.getContext('2d');
+    if (k === 'pat' && PAT[id] && PAT[id].lg && typeof lgIcon === 'function') { lgIcon(c, id, 64); continue; }
+    if (k === 'pat' && typeof OMEN !== 'undefined' && OMEN[id] && typeof omIcon === 'function') { omIcon(c, id, 64); continue; }
+    const src = k === 'pat' ? `art/pat/${id}.webp` : k === 'mob' ? `art/hz/i-${id}.webp` : `art/hz/${(typeof HAZ_ICON !== 'undefined' && HAZ_ICON[id]) || 'r-' + id}.webp`;
+    const im = new Image(); im.onload = () => c.drawImage(im, 0, 0, 64, 64); im.onerror = () => prcGlyph(c, id); im.src = src;
+  }
+}
+function prcGlyph(c, id) { // for the few with no picture: a split sky gets its bolt, the checkmate its board
+  c.save(); c.scale(.64, .64); const g = c.createRadialGradient(50, 50, 4, 50, 50, 50); g.addColorStop(0, 'rgba(232,180,90,.32)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 100, 100);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  if (id === 'hinge') { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = (i + j) % 2 ? '#3a2c1c' : '#c8a860'; c.fillRect(22 + i * 14, 22 + j * 14, 14, 14); } c.strokeStyle = '#f3d27a'; c.lineWidth = 2.5; c.strokeRect(22, 22, 56, 56); }
+  else if (id === 'storm') { c.fillStyle = '#ffe27a'; c.strokeStyle = '#7a5a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(56, 10); c.lineTo(30, 54); c.lineTo(47, 54); c.lineTo(38, 90); c.lineTo(70, 42); c.lineTo(52, 42); c.closePath(); c.fill(); c.stroke(); }
+  else { c.strokeStyle = '#e0b458'; c.lineWidth = 5; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(50, 50, 14 + i * 12, i * 1.9, i * 1.9 + 4.2); c.stroke(); } }
+  c.restore();
 }
 function practiceStart(key) {
   const [kind, id] = key.split(':');
   if (!run) { const li = lastSlot(); if (li == null) return deny(tl('Make a character first: practice uses your gear.')); run = loadSlot(li); PRC.owned = true; } else PRC.owned = false;
   PRC.snap = JSON.stringify(run); PRC.active = true;
-  const w = PRC.w; run.world = w; refreshStats(); run.hp = stats.maxHP;
-  const cfg = Object.assign({ mode: 'boss', boss: WORLDS[w - 1].bosses[0], k: 2, hp: 9e6, d: levelD(w, 2), dmg: 1, debuff: null, node: null, practice: true }, fightExtras(w, 2));
+  const w = prcHere(), kk = PRC.king ? 5 : 2; run.world = w; refreshStats(); run.hp = stats.maxHP; // a king's strength: levelD gives kings more from 5 on
+  const cfg = Object.assign({ mode: 'boss', boss: WORLDS[w - 1].bosses[0], k: kk, hp: 9e6, d: levelD(w, kk), dmg: 1, debuff: null, node: null, practice: true }, fightExtras(w, kk));
   cfg.haz = [];
   startLevel(cfg);
   document.querySelectorAll('.dream,.dveil').forEach((e) => e.remove()); if (typeof dreamWakeEnd === 'function') dreamWakeEnd();
   G.phase = 'ready'; G.say = null;
-  R.practice = { kind, id, n: 0, hits: 0, wait: .6 }; R.pool = []; R.haz = []; R.mobs = kind === 'mob' ? [id] : []; R.side = null; R.spells = []; R.swordT = 1e9;
-  if (kind === 'all') { R.practice.all = practiceItems().flatMap(([, l]) => l); R.practice.i = 0; R.mobs = []; } // v55: every item once, in the list's order
-  const name = kind === 'all' ? tl('All attacks') : kind === 'pat' ? tl(PAT_NAME[id] || id) : kind === 'mob' ? tl(MOBS[id].name) : tl(HAZARDS[id].name);
+  R.practice = { kind, id, n: 0, hits: 0, wait: .6, cur: null }; R.pool = []; R.haz = []; R.mobs = kind === 'mob' ? [id] : []; R.side = null; R.spells = []; R.swordT = 1e9;
+  if (kind === 'run') { R.practice.all = prcRunList(id); R.practice.i = 0; R.practice.runKey = id; R.mobs = []; } // every item once, in the list's order
+  const name = kind === 'run' ? prcRunName(id) : kind === 'pat' ? tl(PAT_NAME[id] || id) : kind === 'mob' ? tl(MOBS[id].name) : tl(HAZARDS[id].name);
   PRC.tag = document.createElement('div'); PRC.tag.className = 'prtag';
-  PRC.tag.innerHTML = `<div><small>${tl('PRACTICE')} · ${tl('Chapter {0}', w)}</small><b>${name}</b><span class="prt-n"></span></div>${kind === 'all' ? `<span class="prt-nav"><button class="btn ghost small prt-arr" data-a="prprev" aria-label="${tl('Previous attack')}">${PRT_ARR(-1)}</button><button class="btn ghost small prt-arr" data-a="prnext" aria-label="${tl('Next attack')}">${PRT_ARR(1)}</button></span>` : ''}<button class="btn ghost small" data-a="prend">${tl('End')}</button>`;
+  PRC.tag.innerHTML = `<div><small>${tl('PRACTICE')}${PRC.king ? ' · ' + tl("KING'S STRENGTH") : ''}</small><b>${name}</b><span class="prt-n"></span></div>${kind === 'run' ? `<span class="prt-nav"><button class="btn ghost small prt-arr" data-a="prprev" aria-label="${tl('Previous attack')}">${PRT_ARR(-1)}</button><button class="btn ghost small prt-arr" data-a="prnext" aria-label="${tl('Next attack')}">${PRT_ARR(1)}</button></span>` : ''}<button class="btn ghost small" data-a="prend">${tl('End')}</button>`;
   app.appendChild(PRC.tag);
 }
 function practiceFire(Q) {
-  if (Q.all) { // the run through everything: the next item, or the end
+  if (Q.all) { // the run through a list: the next item, or the end
     if (Q.i >= Q.all.length) {
       Q.done = true; Snd.victory && Snd.victory(); announce(Q.hits ? tl('All {0} done', Q.all.length) : tl('Flawless'));
+      if (!Q.jumped) { const b = PRC_REC.run[Q.runKey]; if (b == null || Q.hits < b) { PRC_REC.run[Q.runKey] = Q.hits; prcSave(); } } // a run you skipped through sets no record
       return;
     }
     Q.queued = false; const it = Q.all[Q.i++]; Q.kind = it[0]; Q.id = it[1]; R.mobs = Q.kind === 'mob' ? [Q.id] : [];
     const b = PRC.tag && PRC.tag.querySelector('b'); if (b) b.textContent = it[2];
   }
-  Q.n++;
+  Q.n++; Q.cur = { key: Q.kind + ':' + Q.id, hits: 0, t: 0 };
   if (Q.kind === 'pat') { R.n++; R.lastType = Q.id; announce(tl(PAT_NAME[Q.id] || Q.id)); R.main.pre = { type: Q.id, t: 0, dur: .45 }; }
   else if (Q.kind === 'mob') { R.mobs = [Q.id]; R.lastMob = null; R.main.pre = { type: 'mobs', t: 0, dur: .3 }; }
   else { const keep = R.haz; R.haz = [Q.id]; R.lastHaz = null; R.wantGates = false; try { if (Q.id === 'gates' && SET.gates) SET.gates.spawn(R.d); else hazSpawn(); } finally { R.haz = keep; } announce(tl(HAZARDS[Q.id].name)); }
 }
-// v68: in the run through everything, skip ahead or go back one attack. What is on the field stops at once
+function prcRound(Q) { // an attack has run its course: a clean run is flawless, and the first clean one earns the star
+  const c = Q.cur; Q.cur = null; if (!c || c.hits) return;
+  if (PRC_REC.star[c.key]) { pop(H.x, H.y - 8, tl('FLAWLESS'), '#f3d27a', true); Snd.blip && Snd.blip(); return; }
+  PRC_REC.star[c.key] = 1; prcSave();
+  pop(H.x, H.y - 8, tl('STAR EARNED'), '#ffe7a0', true); Snd.levelup && Snd.levelup(); buzz(30);
+  burstParts(H.x, H.y, 26, '#f3d27a', 46, .7, 1.2);
+}
+// v68: in a run through a list, skip ahead or go back one attack. What is on the field stops at once
 const PRT_ARR = (dir) => `<svg viewBox="0 0 20 20" width="16" height="16"><path d="${dir < 0 ? 'M12.5 4.5L7 10l5.5 5.5' : 'M7.5 4.5L13 10l-5.5 5.5'}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function practiceClear() {
   popAllBullets(); W.haz.length = 0; if (W.lg) W.lg.length = 0;
@@ -458,7 +531,7 @@ function practiceJump(dir) {
   const Q = R && R.practice; if (!PRC.active || !Q || !Q.all) return;
   const N = Q.all.length, cur = Q.done ? N : Q.queued ? Q.i : Q.i - 1; // the item on show now
   const to = clamp(cur + dir, 0, N - 1); if (to === cur && !Q.done) return;
-  practiceClear(); Q.done = false; Q.i = to;
+  practiceClear(); Q.done = false; Q.i = to; Q.cur = null; Q.jumped = true;
   if (G.phase === 'play') { Q.wait = .9; practiceFire(Q); }
   else { Q.queued = true; const b = PRC.tag && PRC.tag.querySelector('b'); if (b) b.textContent = Q.all[to][2]; } // fires once the fight runs
 }
@@ -477,18 +550,21 @@ function practiceEnd() {
     if (G.phase === 'play') {
       R.main.gap = 99; R.hazT = 99; R.swordT = 1e9; if (R.side) R.side.gap = 99; run.hp = stats.maxHP;
       const inBox = W.bullets.some((b) => b.x > -3 && b.x < 103 && b.y > -3 && b.y < 103);
-      if (attacksLive() || R.main.p || R.main.pre || W.haz.length || inBox) Q.wait = .9;
+      const busy = attacksLive() || R.main.p || R.main.pre || W.haz.length || inBox;
+      if (Q.cur && (Q.cur.t += h) > .4 && !busy) prcRound(Q);
+      if (busy) Q.wait = .9;
       else if (!Q.done && (Q.wait -= h) <= 0) { Q.wait = .9; practiceFire(Q); }
     }
-    const el = PRC.tag && PRC.tag.querySelector('.prt-n'),
-      txt = !Q.all ? tl('Run {0} · hits {1}', Q.n, Q.hits) : Q.done ? tl('All {0} done · hits {1}', Q.all.length, Q.hits) : tl('Attack {0} of {1} · hits {2}', Q.i + (Q.queued ? 1 : 0), Q.all.length, Q.hits);
+    const el = PRC.tag && PRC.tag.querySelector('.prt-n'), star = !Q.all && PRC_REC.star[Q.kind + ':' + Q.id] ? ' ✦' : '',
+      txt = !Q.all ? tl('Run {0} · hits {1}', Q.n, Q.hits) + star : Q.done ? tl('All {0} done · hits {1}', Q.all.length, Q.hits) : tl('Attack {0} of {1} · hits {2}', Q.i + (Q.queued ? 1 : 0), Q.all.length, Q.hits);
     if (el && el.textContent !== txt) el.textContent = txt;
   }; }
 { const _hurtC = hurt;
   hurt = function (...a) {
     if (!(PRC.active && R && R.practice)) return _hurtC.apply(this, a);
     if (H.inv > 0 || G.phase !== 'play') return false;
-    R.practice.hits++; H.inv = .9; Snd.fx('hurt1', .45); buzz(25); G.flash = Math.max(G.flash || 0, .25); pop(H.x, H.y - 6, tl('HIT'), '#ff6a5a', true);
+    R.practice.hits++; if (R.practice.cur) R.practice.cur.hits++;
+    H.inv = .9; Snd.fx('hurt1', .45); buzz(25); G.flash = Math.max(G.flash || 0, .25); pop(H.x, H.y - 6, tl('HIT'), '#ff6a5a', true);
     return false;
   }; }
 { const _saveRunC = saveRun; saveRun = function (...a) { if (PRC.active) return; return _saveRunC.apply(this, a); }; }
@@ -496,14 +572,14 @@ function practiceEnd() {
   showTitle = function (...a) {
     if (PRC.active) { PRC.active = false; if (PRC.tag) { PRC.tag.remove(); PRC.tag = null; } }
     const r = _showTitleC.apply(this, a);
-    const g = document.querySelector('.ds-grid');
-    if (g && !g.querySelector('[data-a="practice"]')) {
-      const i = g.children.length + 1;
-      g.insertAdjacentHTML('beforeend', `<button class="plate" data-a="practice" style="--i:${i}"><span class="pl-ico">${PRACTICE_ICON}</span><span class="pl-sep"></span><span class="pl-lbl">${tl('Practice')}</span></button>`);
-      g.classList.toggle('odd', g.children.length % 2 === 1);
-    }
+    prcPlate();
     return r;
   }; }
+function prcPlate() { // the Practice plate at the end of the title's menu
+  const g = document.querySelector('.ds-grid'); if (!g || g.querySelector('[data-a="practice"]')) return;
+  g.insertAdjacentHTML('beforeend', `<button class="plate" data-a="practice" style="--i:${g.children.length + 1}"><span class="pl-ico">${PRACTICE_ICON}</span><span class="pl-sep"></span><span class="pl-lbl">${tl('Practice')}</span></button>`);
+  g.classList.toggle('odd', g.children.length % 2 === 1);
+}
 // a straw dummy on a post, a target painted on its chest, an arrow stuck in it
 const PRACTICE_ICON = `<svg viewBox="0 0 48 48"><defs><linearGradient id="prW" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a2a"/><stop offset="1" stop-color="#3a2210"/></linearGradient><radialGradient id="prS" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f0d890"/><stop offset=".6" stop-color="#b8903a"/><stop offset="1" stop-color="#5a4010"/></radialGradient></defs>
   <rect x="22.4" y="20" width="3.2" height="25" fill="url(#prW)" stroke="#1a0e06" stroke-width=".8"/><rect x="15" y="44" width="18" height="2.4" rx="1" fill="#3a2210"/>
@@ -516,12 +592,15 @@ const PRACTICE_ICON = `<svg viewBox="0 0 48 48"><defs><linearGradient id="prW" x
   <path d="M33 22l-8.4 6.4" stroke="#e8dcc0" stroke-width="1.1"/><path d="M33 22l3.2-1.2-1 3z" fill="#8a1a10"/><path d="M34.4 20.8l2.6-2.2M35.2 21.8l2.8-1.4" stroke="#c84030" stroke-width=".9"/></svg>`;
 Object.assign(A, {
   practice: () => { Snd.select(); showPractice(); },
-  prch: (el) => { PRC.w = +el.dataset.k || 1; Snd.select(); const y = scr.scrollTop; showPractice(); scr.scrollTop = y; const s = scr.querySelector('.screen'); if (s) s.scrollTop = y; },
+  prtab: (el) => { PRC.tab = +el.dataset.k || 1; Snd.select(); prcKeep(); },
+  prking: () => { PRC.king = !PRC.king; Snd.select(); prcKeep(); },
   prgo: (el) => { Snd.select(); practiceStart(el.dataset.k); },
   prend: () => { Snd.select(); practiceEnd(); },
   prprev: () => { Snd.select(); practiceJump(-1); },
   prnext: () => { Snd.select(); practiceJump(1); },
 });
+function prcKeep() { const s0 = scr.querySelector('.screen'), y = scr.scrollTop, y2 = s0 ? s0.scrollTop : 0; showPractice(); scr.scrollTop = y; const s1 = scr.querySelector('.screen'); if (s1) s1.scrollTop = y2; }
+prcPlate(); // the first title is up before this file runs
 
 // ---------------------------------------------------------------- the look
 { const st = document.createElement('style'); st.textContent = `
@@ -533,20 +612,45 @@ Object.assign(A, {
 @keyframes mfGlow{50%{opacity:.45;transform:scale(1.08)}}
 .map-fire:active{transform:translateX(-50%) scale(.94)}
 .map-scr .nodepanel{bottom:calc(var(--sb) + 122px)}
-.prc-scr .prc-ch{display:flex;flex-direction:column;gap:6px}
-.prc-ch small{font:600 10px var(--serif);letter-spacing:.24em;text-transform:uppercase;color:#a99878}
-.prc-ch .seg{display:flex;flex-wrap:wrap}
-.prc-ch .seg button{flex:1 0 9%;min-width:30px}
+.prc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.prc-tot{display:flex;align-items:center;gap:5px;font:600 14px var(--serif);letter-spacing:.04em;color:#f3d27a}
+.prc-star{width:14px;height:14px;flex-shrink:0;color:#f3d27a}
+.prc-tabs{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;margin-top:2px}
+.prc-tab{position:relative;min-height:40px;padding:0 0 4px;background:linear-gradient(180deg,#1b150f,#0d0a07);border:1px solid rgba(200,160,90,.25);color:#cdbf9f;font:600 15px var(--serif)}
+.prc-tab.on{border-color:#e0b458;color:#fff3cf;background:linear-gradient(180deg,#3d2c15,#1a1208);box-shadow:inset 0 0 12px rgba(224,180,88,.3)}
+.prc-tab.full{color:#f3d27a}
+.prc-tab.full::after{content:'';position:absolute;right:3px;top:3px;width:5px;height:5px;border-radius:50%;background:#f3d27a}
+.prc-tab i{position:absolute;left:4px;right:4px;bottom:4px;height:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.prc-tab i b{display:block;height:100%;background:#d9ab4c}
+.prc-head{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.prc-head h3{margin:0;font:600 15px var(--serif);letter-spacing:.05em;color:#e9cf86}
+.prc-prog{display:flex;align-items:center;gap:7px;font:600 12px var(--body);color:#d8ccb0}
+.prc-prog .bar{flex:1;height:5px;background:rgba(255,255,255,.08);overflow:hidden}
+.prc-prog .bar b{display:block;height:100%;background:linear-gradient(90deg,#9a6e24,#f3d27a)}
+.prc-king{display:flex;align-items:center;gap:10px;width:100%;margin-top:6px;padding:9px 10px;background:linear-gradient(180deg,#17120e,#0d0a07);border:1px solid rgba(200,160,90,.22);color:#e6dccb;text-align:left}
+.prc-king span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.prc-king b{font:600 13px var(--serif);letter-spacing:.06em;color:#e9cf86}
+.prc-king small{font:400 11.5px/1.3 var(--body);color:#b3a68c}
+.prc-king i{position:relative;flex:0 0 auto;width:38px;height:22px;border-radius:11px;background:#2a221a;border:1px solid rgba(200,160,90,.35);transition:background .15s}
+.prc-king i::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#8a7a60;transition:transform .15s,background .15s}
+.prc-king.on{border-color:rgba(224,180,88,.6)}
+.prc-king.on i{background:#6a4a18}
+.prc-king.on i::after{transform:translateX(16px);background:#f3d27a}
 .prc-h{margin:10px 0 0;font:600 12px var(--serif);letter-spacing:.24em;text-transform:uppercase;color:#c8a860}
 .prc-h small{color:#7a6a50;letter-spacing:.1em}
 .prc-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.prc-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 10px;background:linear-gradient(180deg,#17120e,#0d0a07);border:1px solid rgba(200,160,90,.22);color:#e6dccb;font:500 14px var(--body);text-align:left}
+.prc-item{display:flex;align-items:center;gap:8px;min-height:48px;padding:7px 8px;background:linear-gradient(180deg,#17120e,#0d0a07);border:1px solid rgba(200,160,90,.22);color:#e6dccb;font:500 13px/1.25 var(--body);text-align:left}
+.prc-item>span{flex:1;min-width:0}
 .prc-item svg{width:15px;height:15px;color:#c8a860;flex-shrink:0}
+.prc-item svg.prc-star{color:#f3d27a}
+.prc-item.got{border-color:rgba(243,210,122,.5);background:linear-gradient(180deg,#221a0f,#110c07)}
 .prc-item:active{border-color:#d9ab4c}
-.prc-all{margin-top:4px;padding:12px 12px;border-color:rgba(217,171,76,.55)}
+.prc-ico{width:32px;height:32px;flex-shrink:0;border-radius:6px;background:radial-gradient(circle,#2a221c,#0e0a08)}
+.prc-all{margin-top:8px;padding:12px;border-color:rgba(217,171,76,.55)}
 .prc-all span{display:flex;flex-direction:column;gap:3px}
 .prc-all b{font:600 15px var(--serif);letter-spacing:.06em;color:#e9cf86}
 .prc-all small{font:400 12px var(--body);color:#b3a68c;line-height:1.35}
+.prc-all em{font:600 12px var(--body);font-style:normal;color:#f3d27a}
 .prtag{position:absolute;left:8px;right:8px;top:calc(var(--st) + 6px);z-index:25;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;background:rgba(8,6,4,.82);border:1px solid rgba(217,171,76,.4);pointer-events:auto}
 .prtag div{display:flex;flex-direction:column;min-width:0}
 .prtag small{font:600 9px var(--serif);letter-spacing:.22em;color:#a99878}
@@ -566,8 +670,12 @@ if (typeof LANG !== 'undefined' && LANG === 'de') {
   Object.assign(MOBS.archer, { name: 'Knochenschütze', desc: 'Zielt auf dich; wird die Linie rot, steht sie fest und <b class="r">eine Reihe Pfeile</b> folgt ihr.' });
   Object.assign(MOBS.knight, { name: 'Grabritter', desc: 'Geht auf dich zu, hebt das Schwert und <b class="r">fegt einen markierten Bogen</b>. Geh hinter ihn oder außer Reichweite.' });
   Object.assign(DE, {
-    'Practice': 'Übung', 'Foe attacks': 'Angriffe der Feinde', 'Minions': 'Schergen', 'Obstacles': 'Hindernisse', 'Strength of chapter': 'Stärke von Kapitel',
-    'Pick an attack: it comes again and again, and every hit is counted. Nothing is lost or saved.': 'Wähl einen Angriff: Er kommt wieder und wieder, und jeder Treffer wird gezählt. Nichts geht verloren, nichts wird gespeichert.',
+    'Practice': 'Übung', 'Minions': 'Schergen', 'Obstacles': 'Hindernisse', 'Minions and obstacles': 'Schergen und Hindernisse',
+    'Pick an attack: it comes again and again. Get through it once without a hit and it earns its star. Your character keeps nothing and loses nothing.': 'Wähl einen Angriff: Er kommt wieder und wieder. Übersteh ihn einmal ohne Treffer, dann bekommt er seinen Stern. Deine Figur behält nichts und verliert nichts.',
+    "King's strength": 'Stärke eines Königs', 'Every attack as a king throws it: more of it, and faster.': 'Jeder Angriff so, wie ein König ihn wirft: mehr davon und schneller.', "KING'S STRENGTH": 'STÄRKE EINES KÖNIGS',
+    'The whole chapter': 'Das ganze Kapitel', 'All of them': 'Alle zusammen', 'All {0}, one after another, like one long fight.': 'Alle {0}, einer nach dem anderen, wie ein langer Kampf.',
+    'Best: flawless': 'Bestwert: makellos', 'Best: 1 hit': 'Bestwert: 1 Treffer', 'Best: {0} hits': 'Bestwert: {0} Treffer',
+    'FLAWLESS': 'MAKELLOS', 'STAR EARNED': 'STERN ERHALTEN',
     'Make a character first: practice uses your gear.': 'Erstelle zuerst eine Figur: Die Übung nutzt deine Ausrüstung.',
     'PRACTICE': 'ÜBUNG', 'Run {0} · hits {1}': 'Durchgang {0} · Treffer {1}', 'End': 'Beenden', 'HIT': 'TREFFER',
     'All attacks': 'Alle Angriffe', 'Every attack, minion and obstacle in the game, one after another, like one long fight.': 'Jeder Angriff, jeder Scherge und jedes Hindernis des Spiels, einer nach dem anderen, wie ein langer Kampf.',

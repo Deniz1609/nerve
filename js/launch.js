@@ -1,7 +1,7 @@
 'use strict';
 // =====================================================================
 // SILENT SOULS v71 - launch: the studio's mark before the title, the game's new name and title, a Barrage that
-// always keeps its open lane open, and no more Practice.
+// always keeps its open lane open (v78: Practice is back).
 // =====================================================================
 
 // ---------------------------------------------------------------- 1. the name
@@ -13,20 +13,15 @@ function ssLogo() {
   if (lg && !lg.querySelector('.ss-title')) lg.innerHTML = '<h1 class="ss-title" aria-label="Silent Souls"><img src="art/ui/title.webp" alt="Silent Souls" draggable="false"></h1>';
 }
 
-// ---------------------------------------------------------------- 2. no Practice
-// The plate on the title is taken away; the rest of the menu closes up behind it.
+// ---------------------------------------------------------------- 2. the title
+// v78: the Practice plate is back (crucible.js); here only the title lettering goes on.
 { const _showTitleL = showTitle;
   showTitle = function (...a) {
     const r = _showTitleL.apply(this, a);
     ssLogo();
-    const g = document.querySelector('.ds-grid'), p = g && g.querySelector('[data-a="practice"]');
-    if (p) { p.remove(); g.classList.toggle('odd', g.children.length % 2 === 1); [...g.children].forEach((el, i) => el.style.setProperty('--i', i + 1)); }
     return r;
   }; }
-A.practice = () => {};
-{ const g = document.querySelector('.ds-grid'), p = g && g.querySelector('[data-a="practice"]'); // the title may already be up
-  if (p) { p.remove(); g.classList.toggle('odd', g.children.length % 2 === 1); }
-  ssLogo(); }
+ssLogo(); // the title may already be up
 
 // ---------------------------------------------------------------- 2b. TEMPORARY: Boss Rush and Path of the Mighty open
 // The user is testing the two modes that normally open once the game is finished. While SS_OPEN_MODES is true they show

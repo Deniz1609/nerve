@@ -468,7 +468,6 @@ function lgIcon(c, id, S2) {
   else { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + rnd(), r = 12 + rnd() * 26; lgDrawShot(c, { x: 50 + Math.cos(a) * r, y: 50 + Math.sin(a) * r, vx: Math.cos(a), vy: Math.sin(a), r: 5, t: 1, sh: def.sh || 'orb', th: def.th }); } }
   c.restore();
 }
-PRC.w = FINAL_WORLD;
 { const _pi = prepInfo; prepInfo = function () { _pi();
   modal.querySelectorAll('img').forEach((im) => { const m = /art\/pat\/(\w+)\.webp/.exec(im.getAttribute('src') || ''); if (!m || !PAT[m[1]] || !PAT[m[1]].lg) return;
     const cv2 = document.createElement('canvas'); cv2.className = 'om-ico'; cv2.width = 72; cv2.height = 72; im.replaceWith(cv2); lgIcon(cv2.getContext('2d'), m[1], 72); }); }; }
